@@ -165,19 +165,36 @@
     "description": "How this resume differs from the one you confirmed in setup.",
     "none": "This is your main resume.",
     "same": "Nothing changed.",
-    "added": "Lines added",
-    "removed": "Lines left out",
+    "added": "Added",
+    "removed": "Left out",
+    "skills": {
+      "added": "Skills added:",
+      "removed": "Skills left out:"
+    },
+    "unknown": {
+      "added_one": "1 more item was added that is no longer in Your story.",
+      "added_other": "{{count}} more items were added that are no longer in Your story.",
+      "removed_one": "1 more item was left out that is no longer in Your story.",
+      "removed_other": "{{count}} more items were left out that are no longer in Your story."
+    },
     "reordered": "The order of some lines changed.",
     "reworded": "Lines reworded",
     "before": "Before:",
-    "after": "Now:",
-    "unknownLine": "A line from your story"
+    "after": "Now:"
+  },
+  "storyWaiting": {
+    "title_one": "1 item in Your story is waiting for you",
+    "title_other": "{{count}} items in Your story are waiting for you",
+    "noAchievements": "None of your achievements is confirmed yet, so every resume shows only job titles and skills. Confirm what is true, and the next resumes will use it.",
+    "someConfirmed": "A resume uses only what you confirmed. Confirm what is true, and the next resumes can use it.",
+    "action": "Open Your story"
   },
   "dataSheet": {
     "caption": "Every value that will be sent with this application",
     "field": "Field",
     "value": "Value",
-    "missing": "Missing"
+    "missing": "Missing",
+    "notGiven": "Not given (optional, left off the form)"
   },
   "jobText": {
     "label": "Job description"

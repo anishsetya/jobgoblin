@@ -52,6 +52,9 @@
     "title": "Your story",
     "description": "This is what Claude found in your resume. Keep what is true, fix what is off, and drop what does not belong. Only what you confirm is ever used in a resume.",
     "counts": "{{confirmed}} confirmed, {{waiting}} waiting for you.",
+    "decideEachOne": "Confirm or drop every item before you go on, including the achievements under each job and project. An item left waiting never reaches a resume.",
+    "confirmAllWaiting_one": "Confirm the 1 waiting item",
+    "confirmAllWaiting_other": "Confirm all {{count}} waiting items",
     "allDone": "All done. You confirmed {{count}} items.",
     "empty": {
       "title": "We did not find anything yet",

@@ -394,14 +394,28 @@ For every part of `ResumeBody`:
 
 ### 8.4 Submit a draft (`server/services/resumes.ts`)
 
+**Tailoring plan first** (`server/services/tailoringPlans.ts`, `core/tailoringPlan.ts`). A tailor run runs on haiku at `--effort xhigh`. Before drafting, it reads the whole posting (`get_job`) and calls `record_tailoring_plan` with the posting's `mustHaves`, the ones Your story `covered` (each with a `keyword` spelled as the story spells it and the `itemIds` whose text shows it), the real `gaps`, the `bestItemIds` (achievements, strongest first) and an `angle`. `checkTailoringPlan` refuses:
+- a covered keyword that is not in the text of an item it cites (`plan-keyword`),
+- a gap that a confirmed item shows (`plan-gap-in-story`),
+- a must-have that is neither covered nor a gap (`plan-unaccounted`),
+- a best item that is not a confirmed achievement (`plan-untraced`),
+- any plan when no achievement is confirmed (`no-achievements`, and the run fails the task with a note saying what to confirm).
+
+The plan is stored in `tailoring_plans` (one row per application) and returned in `get_tailoring_context`.
+
 `submitResumeDraft(ctx, { applicationId, body })`:
 
 1. Parse with the schema (`schema`); refuse a Long shot that has no `tailor-requested` event.
-2. `traceResume`, then `findBannedTerms` over every text, then `checkLimits` as a backstop.
+2. `traceResume`, then `findBannedTerms` over every text, then `checkDraftAgainstPlan`, then `checkLimits` as a backstop. Against the plan, a draft is refused when:
+   - no plan is recorded (`no-plan`),
+   - it has no bullets although achievements are confirmed (`no-bullets`),
+   - one of the plan's top 3 best items is missing (`best-missing`),
+   - fewer than 75% of the covered keywords are readable on the page (`keywords`),
+   - a line names a gap (`gap-claimed`).
 3. Build the header from the contact section; `versionId = resumeVersionId(body, headerHash(header), TEMPLATE_VERSION)`.
 4. Render the preview PDF and `readPdf` it: exactly one page (`pages`), and `findBannedTerms` over its text (`banned-in-pdf`).
 5. One transaction: insert `resume_versions` if new; insert or keep `application_resumes` (draft); set `applications.resume_version`; move Scored or Long shot → Tailored (run) → Awaiting approval (server), or Tailored → Awaiting approval for a request edit; history event `resume-drafted`.
-6. Return `{ versionId, shortId, status }`, or `ok: false` with every error at once so the run can fix them in one go.
+6. Return `{ versionId, shortId, status, coverage }`, or `ok: false` with every error at once so the run can fix them in one go.
 
 Draft previews live in `<appData>/previews/<versionId>.pdf`, rebuilt freely and never sent anywhere but the dashboard.
 
@@ -451,8 +465,9 @@ The dashboard sends each of these decisions once per click: Approve, Skip, Reque
 | `get_job` | `{ jobId }` | `{ jobId, company, title, location, region, url, text /* wrapped */, questions }` | hunt, paste, tailor, answers, ask |
 | `get_fit_context` | {} | `{ rubric, targets, storyItems /* every confirmed item */ }` | hunt, paste |
 | `record_fit` | `FitInput` | `{ applicationId, band, status }` | hunt, paste |
-| `get_tailoring_context` | `{ applicationId }` | `{ application: { id, company, title }, master: ResumeBody, storyItems, mustHaves, gaps, bannedTerms, jobSummary, editNote, answeredQuestions: Answer[] }` | tailor |
-| `submit_resume_draft` | `{ applicationId, body }` | `{ versionId, shortId, status }` or errors | tailor |
+| `get_tailoring_context` | `{ applicationId }` | `{ application: { id, company, title }, master: ResumeBody, storyItems, mustHaves, gaps, bannedTerms, jobSummary, editNote, answeredQuestions: Answer[], plan: TailoringPlan \| null }` | tailor |
+| `record_tailoring_plan` | `{ applicationId, mustHaves, covered, gaps, bestItemIds, angle }` | `{ applicationId, bestItemsRequired, keywordsToShow, keywordsTotal }` or errors | tailor |
+| `submit_resume_draft` | `{ applicationId, body }` | `{ versionId, shortId, status, coverage }` or errors | tailor |
 | `save_answers` | `{ applicationId, answers }` | `{ saved }` | answers |
 | `list_ready` | {} | `{ applications: { applicationId, company, title, fitScore, band }[] }` | ask |
 | `get_approved` | `{ applicationId }` | `{ application, jobSummary, questions, dataSheet /* personal values as "{key}" */, answeredQuestions, resume /* the approved ResumeBody, no contact details */ }` | answers |

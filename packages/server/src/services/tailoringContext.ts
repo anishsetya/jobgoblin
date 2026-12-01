@@ -1,6 +1,7 @@
 // Everything a tailor run needs to make one resume (get_tailoring_context): the application, the default
 // resume to start from, every confirmed story item, what the fit found, the banned words, the job brief, the
-// person's edit note if this is an edit request, and the answers to questions the run asked earlier.
+// person's edit note if this is an edit request, the answers to questions the run asked earlier, and the
+// tailoring plan if one was recorded before (an edit request can keep it or record a new one).
 // Spec: ARCHITECTURE.md section 9 (get_tailoring_context).
 import type { Answer, GetTailoringContextOutput, ResumeBody } from "@jobgoblin/schemas";
 import { buildMasterResume } from "@jobgoblin/core";
@@ -8,6 +9,7 @@ import {
   getFit,
   getMasterResume,
   getProfileSection,
+  getTailoringPlan,
   listQuestionsForApplication,
   listStoryItemsByStatus,
 } from "@jobgoblin/storage";
@@ -35,6 +37,7 @@ export function getTailoringContext(
     jobSummary: summarizeJob(job),
     editNote: run.input.editNote ?? null,
     answeredQuestions: answeredQuestionsOf(ctx, application.id),
+    plan: getTailoringPlan(ctx.db, application.id),
   };
 }
 

@@ -19,6 +19,7 @@ import { ErrorNotice } from "@/components/ErrorNotice";
 import { FitSummary } from "@/components/FitSummary";
 import { RequestEditDialog } from "@/components/RequestEditDialog";
 import { ResumeDiffSummary } from "@/components/ResumeDiffSummary";
+import { StoryWaitingNotice } from "@/components/StoryWaitingNotice";
 import { ResumePreview } from "@/components/ResumePreview";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -140,6 +141,7 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
           <FitSummary fit={fit} storyItems={storyItems} />
+          <StoryWaitingNotice />
           <ResumeDiffSummary diff={diff} storyItems={storyItems} />
           <Card title={t("review:dataSheet.title")} description={t("review:dataSheet.description")}>
             {dataSheet === null ? (

@@ -20,6 +20,7 @@ const STEP_FOR_TOOL: Record<McpToolName, string> = {
   get_fit_context: "Getting Your story and targets ready",
   record_fit: "Scoring how well a job fits",
   get_tailoring_context: "Getting the job and Your story ready for a resume",
+  record_tailoring_plan: "Matching the posting to Your story",
   submit_resume_draft: "Checking every bullet against your profile",
   save_answers: "Writing answers to the application questions",
   list_ready: "Looking at the applications that are ready",

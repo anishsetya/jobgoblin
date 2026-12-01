@@ -1,20 +1,23 @@
-// A run submits a resume draft (submit_resume_draft). The draft is checked against Your story, the banned
-// words and the limits; rendered; read back to make sure it is exactly one page with no banned word in the
-// printed text; and only then saved, with the application moving to "Awaiting approval" for the person.
+// A run submits a resume draft (submit_resume_draft). The draft is checked against Your story, its tailoring
+// plan, the banned words and the limits; rendered; read back to make sure it is exactly one page with no
+// banned word in the printed text; and only then saved, with the application moving to "Awaiting approval".
+// The reply tells the run how many of the plan's covered keywords the resume shows.
 // Every problem is returned at once as a value, so the run can fix the whole draft and submit again.
 // Truthfulness control: nothing reaches the person's review unless it traces to what they confirmed.
 // Spec: ARCHITECTURE.md section 8.4.
 import {
   ResumeBody,
   type Application,
+  type KeywordCoverage,
   type ResumeCheckError,
   type ResumeHeader,
   type SubmitResumeDraftOutput,
 } from "@jobgoblin/schemas";
-import { findBannedTerms, headerHash } from "@jobgoblin/core";
+import { findBannedTerms, headerHash, measureKeywordCoverage } from "@jobgoblin/core";
 import { readPdf, TEMPLATE_VERSION } from "@jobgoblin/render";
 import {
   getProfileSection,
+  getTailoringPlan,
   insertApplicationResumeIfNew,
   insertResumeVersionIfNew,
   listHistoryEvents,
@@ -62,7 +65,14 @@ export async function submitResumeDraft(
   finishApplicationChange(ctx, application.id);
 
   const shortId = chooseShortId(ctx.db, versionId);
-  return succeeded({ versionId, shortId, status: "Awaiting approval" });
+  return succeeded({ versionId, shortId, status: "Awaiting approval", coverage: coverageOf(ctx, application.id, parsed.data) });
+}
+
+// A draft only gets this far with a plan (checkDraftContent refuses one without), so the plan is there.
+function coverageOf(ctx: ServerContext, applicationId: string, body: ResumeBody): KeywordCoverage {
+  const plan = getTailoringPlan(ctx.db, applicationId);
+  if (plan === null) return { shown: 0, total: 0, missing: [] };
+  return measureKeywordCoverage(body, plan, listStoryItems(ctx.db));
 }
 
 // A long shot is tailored only when the person clicks Tailor, which logs a "tailor-requested" event.

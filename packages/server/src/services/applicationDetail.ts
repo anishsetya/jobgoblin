@@ -35,6 +35,14 @@ export function getApplicationDetail(ctx: ServerContext, applicationId: string):
   const sheet = current === null ? null : buildCurrentDataSheet(ctx, application, job, current.versionId);
   const answers = listAnswers(ctx.db, applicationId);
   const untracedLines = current === null ? [] : findUntracedLines(ctx, current.stored.body);
+  const master = readMasterBody(ctx);
+  // The diff names lines the resume left out, so the master's items are sent too, or Review could only say
+  // "a line from your story" instead of the line itself.
+  const shownItemIds = [
+    ...citedItemIds(current?.stored.body ?? null),
+    ...citedItemIds(master),
+    ...(fit?.matchedItemIds ?? []),
+  ];
 
   return {
     application,
@@ -43,8 +51,8 @@ export function getApplicationDetail(ctx: ServerContext, applicationId: string):
     resume: current?.stored ?? null,
     resumeHeader: current?.header ?? null,
     versions: listApplicationResumes(ctx.db, applicationId),
-    diff: current === null ? null : diffAgainstMaster(current.stored.body, readMasterBody(ctx)),
-    storyItems: listStoryItemsByIds(ctx.db, [...citedItemIds(current?.stored.body ?? null), ...(fit?.matchedItemIds ?? [])]),
+    diff: current === null ? null : diffAgainstMaster(current.stored.body, master),
+    storyItems: listStoryItemsByIds(ctx.db, shownItemIds),
     untracedLines,
     dataSheet: sheet?.dataSheet ?? null,
     dataSheetHash: sheet?.hash ?? null,

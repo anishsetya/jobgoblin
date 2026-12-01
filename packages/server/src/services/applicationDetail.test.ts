@@ -23,7 +23,8 @@ describe("getApplicationDetail", () => {
 
     expect(detail).toMatchObject({ resume: null, dataSheet: null, dataSheetHash: null, diff: null, approval: null });
     expect(detail.actions).toMatchObject({ canTailor: true, canSkip: true, canApprove: false, canAsk: true });
-    expect(detail.storyItems.map((item) => item.id)).toEqual(["ach-northwind-tracking-api"]);
+    // The fit's matched item, and the master's items, so a diff can name a line the resume leaves out.
+    expect(detail.storyItems.map((item) => item.id)).toEqual(expect.arrayContaining(["ach-northwind-tracking-api", "exp-northwind"]));
   });
 
   it("shows a resume awaiting approval with its data sheet, hash, diff and the stories it cites", async () => {

@@ -6,6 +6,7 @@ export * from "./profile";
 export * from "./job";
 export * from "./fit";
 export * from "./resume";
+export * from "./tailoringPlan";
 export * from "./application";
 export * from "./dataSheet";
 export * from "./submission";

@@ -1,6 +1,8 @@
-// Today: the inbox that answers "what do I do now?". Find jobs and Add a job at the top, then what
-// Needs you, what is Running (a card per run), and a small Done today summary.
+// Today: the inbox that answers "what do I do now?". Find jobs and Add a job at the top, then what is
+// Running (a card per run, newest first), what Needs you, and a small Done today summary. Running comes
+// before Needs you: under a long Needs you list, a person who pressed Find jobs saw nothing happen.
 // Spec: PRD "Screens: Today", ARCHITECTURE.md section 12. Live updates keep every part current.
+import type { Run } from "@jobgoblin/schemas";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +14,7 @@ import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
 import { NeedsYouList } from "@/components/NeedsYouList";
 import { RunCard } from "@/components/RunCard";
+import { StoryWaitingNotice } from "@/components/StoryWaitingNotice";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useUsageNotice } from "@/components/useUsageNotice";
@@ -82,6 +85,7 @@ export function TodayScreen() {
       </div>
 
       <ErrorNotice error={startHunt.error} />
+      <StoryWaitingNotice />
       {addedMessage !== null && (
         <p role="status" className="rounded-md border border-line bg-surface p-3 text-sm">
           {addedMessage}
@@ -96,6 +100,19 @@ export function TodayScreen() {
         />
       ) : (
         <>
+          {running.length > 0 && (
+            <section aria-labelledby="running-heading" className="space-y-3">
+              <h2 id="running-heading" className="text-lg font-semibold">
+                {t("today:running.title")}
+              </h2>
+              <div className="space-y-3">
+                {newestFirst(running).map((run) => (
+                  <RunCard key={run.id} run={run} />
+                ))}
+              </div>
+            </section>
+          )}
+
           <section aria-labelledby="needs-you-heading" className="space-y-3">
             <h2 id="needs-you-heading" className="text-lg font-semibold">
               {t("today:needsYou.title")}
@@ -106,19 +123,6 @@ export function TodayScreen() {
               <p className="text-sm text-muted">{t("today:needsYou.empty")}</p>
             )}
           </section>
-
-          {running.length > 0 && (
-            <section aria-labelledby="running-heading" className="space-y-3">
-              <h2 id="running-heading" className="text-lg font-semibold">
-                {t("today:running.title")}
-              </h2>
-              <div className="space-y-3">
-                {running.map((run) => (
-                  <RunCard key={run.id} run={run} />
-                ))}
-              </div>
-            </section>
-          )}
 
           <Card title={t("today:done.title")}>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -137,4 +141,9 @@ export function TodayScreen() {
       {usageNotice}
     </div>
   );
+}
+
+// The run the person just started is the one they look for, so it comes first.
+function newestFirst(runs: readonly Run[]): Run[] {
+  return [...runs].sort((left, right) => right.queuedAt.localeCompare(left.queuedAt));
 }

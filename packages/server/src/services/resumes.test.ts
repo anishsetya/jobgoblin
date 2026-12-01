@@ -6,7 +6,7 @@ import { getApplication, getApplicationResume, listHistoryEvents } from "@jobgob
 import { requestTailor } from "./tailoring";
 import { submitResumeDraft } from "./resumes";
 import {
-  aScoredApplication,
+  aPlannedApplication,
   alexMasterBody,
   closeTestContexts,
   createTestContext,
@@ -26,7 +26,7 @@ function withBulletText(src: string, text: string): ResumeBody {
 describe("submitResumeDraft", () => {
   it("passes the master resume and moves the application to Awaiting approval", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx);
+    const applicationId = aPlannedApplication(ctx);
 
     const outcome = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
 
@@ -36,7 +36,7 @@ describe("submitResumeDraft", () => {
 
   it("saves the resume as a draft version for the application and logs it", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx);
+    const applicationId = aPlannedApplication(ctx);
 
     const outcome = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
 
@@ -48,7 +48,7 @@ describe("submitResumeDraft", () => {
 
   it("keeps a preview PDF in the app data folder", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx);
+    const applicationId = aPlannedApplication(ctx);
 
     const outcome = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
 
@@ -58,7 +58,7 @@ describe("submitResumeDraft", () => {
 
   it("returns an untraced bullet as a value, not an exception", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx);
+    const applicationId = aPlannedApplication(ctx);
     const body = alexMasterBody();
     body.sections.experience[0]?.bullets.push({ src: "ach-made-up", text: "Invented a new database" });
 
@@ -71,7 +71,7 @@ describe("submitResumeDraft", () => {
 
   it("returns an inflated verb as a value", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx);
+    const applicationId = aPlannedApplication(ctx);
     const body = withBulletText("ach-northwind-oncall", "Led the on-call rotation and wrote 15 runbooks for incident response");
 
     const outcome = await submitResumeDraft(ctx, { applicationId, body });
@@ -81,7 +81,7 @@ describe("submitResumeDraft", () => {
 
   it("reports every problem at once so the run can fix them in one go", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx);
+    const applicationId = aPlannedApplication(ctx);
     const body = withBulletText("ach-northwind-oncall", "Led the on-call rotation as a ninja");
     body.sections.experience[0]?.bullets.push({ src: "ach-made-up", text: "Invented a new database" });
 
@@ -93,7 +93,7 @@ describe("submitResumeDraft", () => {
 
   it("returns a body that is not a resume as schema errors", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx);
+    const applicationId = aPlannedApplication(ctx);
 
     const outcome = await submitResumeDraft(ctx, { applicationId, body: { headline: "no" } });
 
@@ -102,7 +102,7 @@ describe("submitResumeDraft", () => {
 
   it("refuses a long shot that the person did not ask to have tailored", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx, {}, { score: 55 });
+    const applicationId = aPlannedApplication(ctx, {}, { score: 55 });
 
     const outcome = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
 
@@ -112,7 +112,7 @@ describe("submitResumeDraft", () => {
 
   it("accepts a long shot once the person has clicked Tailor", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx, {}, { score: 55 });
+    const applicationId = aPlannedApplication(ctx, {}, { score: 55 });
     requestTailor(ctx, applicationId);
 
     const outcome = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
@@ -122,7 +122,7 @@ describe("submitResumeDraft", () => {
 
   it("refuses a draft for an application that is past tailoring", async () => {
     const ctx = createTestContext();
-    const applicationId = aScoredApplication(ctx, {}, { score: 20 });
+    const applicationId = aPlannedApplication(ctx, {}, { score: 20 });
 
     await expect(submitResumeDraft(ctx, { applicationId, body: alexMasterBody() })).rejects.toMatchObject({
       code: "not-draftable",

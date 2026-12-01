@@ -1,10 +1,13 @@
-// MCP tools for tailoring a resume: get_tailoring_context and submit_resume_draft (tailor runs).
+// MCP tools for tailoring a resume: get_tailoring_context, record_tailoring_plan and submit_resume_draft
+// (tailor runs). The plan comes first: a draft is refused until the run has read the whole posting and
+// recorded what it will cover, what it can't, and which achievements fit best.
 // Spec: ARCHITECTURE.md section 9.
 import { z } from "zod";
 import { ResumeBody, ResumeShortId, ResumeVersionId } from "../resume";
 import { ApplicationStatus } from "../status";
 import { StoryItem } from "../story";
 import { Answer } from "../submission";
+import { KeywordCoverage, TailoringPlan, TailoringPlanContent } from "../tailoringPlan";
 import { ApplicationRef } from "./applicationRef";
 
 // get_tailoring_context: what a run needs to tailor one resume.
@@ -17,14 +20,30 @@ export const GetTailoringContextOutput = z.object({
   application: ApplicationRef,
   master: ResumeBody, // the default selection from Your story, to start from
   storyItems: z.array(StoryItem), // every confirmed item
-  mustHaves: z.array(z.string()),
+  mustHaves: z.array(z.string()), // from the hunt's fit, read from the start of the posting only
   gaps: z.array(z.string()),
   bannedTerms: z.array(z.string()),
   jobSummary: z.string(),
   editNote: z.string().nullable(), // what the person asked to change, when this is a request edit
   answeredQuestions: z.array(Answer), // questions the run asked earlier and the person has answered
+  plan: TailoringPlan.nullable(), // the plan recorded earlier for this application, if any
 });
 export type GetTailoringContextOutput = z.infer<typeof GetTailoringContextOutput>;
+
+// record_tailoring_plan: the run's reading of the whole posting, checked against Your story. When a check
+// fails the reply is ok: false with every error at once. Recording again replaces the earlier plan.
+export const RecordTailoringPlanInput = TailoringPlanContent.extend({
+  applicationId: z.string(),
+});
+export type RecordTailoringPlanInput = z.infer<typeof RecordTailoringPlanInput>;
+
+export const RecordTailoringPlanOutput = z.object({
+  applicationId: z.string(),
+  bestItemsRequired: z.array(z.string()), // achievement ids that every draft must show
+  keywordsToShow: z.number().int().nonnegative(), // how many covered keywords a draft must show at least
+  keywordsTotal: z.number().int().nonnegative(),
+});
+export type RecordTailoringPlanOutput = z.infer<typeof RecordTailoringPlanOutput>;
 
 // submit_resume_draft: check and render a draft. When a check fails the reply is ok: false with
 // every ResumeCheckError at once, so the run can fix them all in one go.
@@ -38,5 +57,6 @@ export const SubmitResumeDraftOutput = z.object({
   versionId: ResumeVersionId,
   shortId: ResumeShortId,
   status: ApplicationStatus, // Awaiting approval once the draft passes
+  coverage: KeywordCoverage, // how many of the plan's covered keywords the resume shows
 });
 export type SubmitResumeDraftOutput = z.infer<typeof SubmitResumeDraftOutput>;

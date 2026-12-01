@@ -3,11 +3,15 @@
 // Truthfulness control: only the person can confirm an item; a run can only propose pending ones (storyProposals.ts).
 // Spec: ARCHITECTURE.md sections 5.2 and 11 (/api/story).
 import type { AddStoryItemRequest, EditStoryItemRequest, StoryItem, StoryItemKind } from "@jobgoblin/schemas";
+import { buildMasterResume } from "@jobgoblin/core";
 import {
+  getSetting,
   getStoryItem,
   insertStoryItem,
   listStoryItems,
+  listStoryItemsByStatus,
   newId,
+  saveMasterResume,
   setStoryItemStatus,
   updateStoryItem,
 } from "@jobgoblin/storage";
@@ -97,6 +101,15 @@ function refuseWrongParent(ctx: ServerContext, kind: StoryItemKind, parentId: st
 
 // Resumes and fits read Your story, so a change here also changes what Review can show.
 function finishStoryChange(ctx: ServerContext): void {
+  rebuildMasterResume(ctx);
   announceProfileChange(ctx);
   saveChangesSoon(ctx);
+}
+
+// The master resume is what tailoring starts from. Once setup is done it follows Your story, so an
+// achievement confirmed later in Profile reaches the next resume instead of waiting for a setup that is over.
+function rebuildMasterResume(ctx: ServerContext): void {
+  if (!getSetting(ctx.db, "setupComplete")) return; // during setup, finishSetup builds it
+  const confirmed = listStoryItemsByStatus(ctx.db, "confirmed");
+  saveMasterResume(ctx.db, buildMasterResume(confirmed), ctx.now().toISOString());
 }

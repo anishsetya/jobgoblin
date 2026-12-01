@@ -99,8 +99,14 @@ export type StartRunRequest = z.infer<typeof StartRunRequest>;
 // "Agent" lets the hunt run start its screener subagent.
 export type BuiltInTool = "WebSearch" | "WebFetch" | "Agent";
 
+// How hard the model thinks before it answers. The runner passes it as `--effort`; null leaves Claude
+// Code's default. Tailoring is a careful edit of one page, so it runs at xhigh even on haiku.
+export const RunEffort = z.enum(["low", "medium", "high", "xhigh", "max"]);
+export type RunEffort = z.infer<typeof RunEffort>;
+
 export type RunKindSettings = {
   model: ModelTier;
+  effort: RunEffort | null;
   maxTurns: number;
   timeoutMinutes: number;
   builtInTools: readonly BuiltInTool[]; // passed as `--tools`; an empty list means none
@@ -109,17 +115,19 @@ export type RunKindSettings = {
 // The fixed settings of each run kind, from the runner table. Data only: packages/server turns these
 // into command-line flags.
 //   hunt:   the model is the main one; its screener subagent runs on haiku.
-//   tailor: starts on haiku. The one retry run, after drafts fail every check, is started on sonnet.
+//   tailor: starts on haiku at xhigh effort: per application it reads the whole posting, records a plan,
+//           then drafts (about 5 turns each). The one retry run, after drafts fail every check, is on sonnet.
 export const RUN_KIND_SETTINGS: Record<RunKind, RunKindSettings> = {
-  setup: { model: "sonnet", maxTurns: 40, timeoutMinutes: 10, builtInTools: [] },
+  setup: { model: "sonnet", effort: null, maxTurns: 40, timeoutMinutes: 10, builtInTools: [] },
   hunt: {
     model: "sonnet",
+    effort: null,
     maxTurns: 120,
     timeoutMinutes: 30,
     builtInTools: ["WebSearch", "WebFetch", "Agent"],
   },
-  paste: { model: "haiku", maxTurns: 15, timeoutMinutes: 5, builtInTools: [] },
-  tailor: { model: "haiku", maxTurns: 80, timeoutMinutes: 20, builtInTools: [] },
-  answers: { model: "sonnet", maxTurns: 30, timeoutMinutes: 10, builtInTools: [] },
-  ask: { model: "sonnet", maxTurns: 20, timeoutMinutes: 5, builtInTools: [] },
+  paste: { model: "haiku", effort: null, maxTurns: 15, timeoutMinutes: 5, builtInTools: [] },
+  tailor: { model: "haiku", effort: "xhigh", maxTurns: 120, timeoutMinutes: 30, builtInTools: [] },
+  answers: { model: "sonnet", effort: null, maxTurns: 30, timeoutMinutes: 10, builtInTools: [] },
+  ask: { model: "sonnet", effort: null, maxTurns: 20, timeoutMinutes: 5, builtInTools: [] },
 };

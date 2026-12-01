@@ -65,6 +65,12 @@ export type ResumeHeader = z.infer<typeof ResumeHeader>;
 //   cap           the per-company or reapply limit would be broken
 //   pages         the rendered PDF is not exactly one page
 //   banned-in-pdf a banned term appears in the rendered PDF's text
+// Checked against the tailoring plan (packages/core tailoringPlan.ts):
+//   no-plan         no tailoring plan was recorded for this application yet
+//   no-bullets      Your story has confirmed achievements, but the draft shows none
+//   best-missing    one of the plan's top achievements is not on the resume
+//   keywords        too few of the plan's covered keywords are readable on the resume
+//   gap-claimed     the resume mentions a must-have the plan named as a gap
 export const ResumeCheckErrorCode = z.enum([
   "schema",
   "untraced",
@@ -74,6 +80,11 @@ export const ResumeCheckErrorCode = z.enum([
   "cap",
   "pages",
   "banned-in-pdf",
+  "no-plan",
+  "no-bullets",
+  "best-missing",
+  "keywords",
+  "gap-claimed",
 ]);
 export type ResumeCheckErrorCode = z.infer<typeof ResumeCheckErrorCode>;
 

@@ -58,7 +58,7 @@ describe("migrations", () => {
     expect(tables).toEqual([
       "answers", "application_resumes", "applications", "approvals", "companies", "feed_cache", "fits",
       "history_events", "jobs", "master_resume", "profile", "questions", "resume_versions", "run_tasks",
-      "runs", "settings", "story_items", "submissions", "uploads",
+      "runs", "settings", "story_items", "submissions", "tailoring_plans", "uploads",
     ]);
     db.close();
   });
