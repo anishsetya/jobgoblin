@@ -1,9 +1,10 @@
 // One application: its detail, and every action the person can take on it.
 // Routes: GET /api/apps/:id, GET /api/apps/:id/resume.pdf, and POST approve, skip, undo-skip, withdraw,
-// request-edit, tailor, ask, status and submitted. Spec: ARCHITECTURE.md sections 8 and 11.
+// request-edit, tailor, ask, status and submitted; POST /api/resumes/remake. Spec: ARCHITECTURE.md sections 8 and 11.
 import {
   Application,
   ApplicationDetail,
+  RemakeResumesResponse,
   Run,
   Submission,
   type StatusChangeRequest,
@@ -12,7 +13,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { saveBlobAs } from "@/lib/download";
 import { apiFetch, apiFetchBlob, withQuery } from "./client";
-import { invalidateApplication } from "./invalidate";
+import { invalidateApplication, invalidateApplicationLists } from "./invalidate";
 import { queryKeys } from "./keys";
 import { rememberRun } from "./runs";
 
@@ -99,6 +100,24 @@ export function useTailorApplication(applicationId: string) {
 
 export function useAskAboutApplication(applicationId: string) {
   return useRunStartingAction(applicationId, "/ask", (question: string) => ({ question }));
+}
+
+// "Make it again" (one application) or "Make them again" (no ids: every resume made before the last change to
+// Your story). One tailor run makes them all.
+export function useRemakeResumes() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (applicationIds?: string[]) =>
+      apiFetch("/api/resumes/remake", {
+        method: "POST",
+        json: applicationIds === undefined ? {} : { applicationIds },
+        schema: RemakeResumesResponse,
+      }),
+    onSuccess: async (_response, applicationIds) => {
+      await invalidateApplicationLists(queryClient);
+      for (const applicationId of applicationIds ?? []) await invalidateApplication(queryClient, applicationId);
+    },
+  });
 }
 
 // Status moves by the person (OA, Phone screen, Rejected, ...). The server accepts only the moves

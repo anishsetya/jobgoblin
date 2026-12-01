@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { Application } from "./application";
 import { Approval, DataSheet } from "./dataSheet";
+import { DraftReport, StorySummary } from "./draftReport";
 import { Band, Fit } from "./fit";
 import { Job, Region } from "./job";
 import { ApplicationResume, ResumeDiff, ResumeHeader, ResumeVersion, Sha256Hex } from "./resume";
@@ -69,6 +70,7 @@ export const TodayResponse = z.object({
   }),
   setupComplete: z.boolean(),
   usageNoticeSeen: z.boolean(), // false until the person has read the plan-usage notice before a first run
+  story: StorySummary, // waiting items, confirmed achievements and resumes made before the last story change
 });
 export type TodayResponse = z.infer<typeof TodayResponse>;
 
@@ -181,6 +183,8 @@ export const ApplicationDetail = z.object({
   diff: ResumeDiff.nullable(), // the current resume against the master resume
   storyItems: z.array(StoryItem), // the items the resume cites, plus the items the fit matched
   untracedLines: z.array(UntracedResumeLine), // empty unless Your story changed after the resume was made
+  draftReport: DraftReport.nullable(), // what the server noticed about the current draft (page fill, notes)
+  resumeOutOfDate: z.boolean(), // awaiting approval, and made before the last change to Your story
   dataSheet: DataSheet.nullable(),
   dataSheetHash: Sha256Hex.nullable(), // sent back on approve, so approval covers exactly this sheet
   approval: Approval.nullable(),

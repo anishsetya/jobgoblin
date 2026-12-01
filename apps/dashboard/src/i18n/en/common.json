@@ -189,6 +189,15 @@
     "someConfirmed": "A resume uses only what you confirmed. Confirm what is true, and the next resumes can use it.",
     "action": "Open Your story"
   },
+  "storyNotice": {
+    "onHoldTitle": "No resumes are being made yet",
+    "onHold": "None of your achievements is confirmed, so a resume would show only job titles and skills. Confirm what is true in Your story, and the jobs you found get resumes after your next search.",
+    "outOfDateTitle_one": "1 resume was made before your last change to Your story",
+    "outOfDateTitle_other": "{{count}} resumes were made before your last change to Your story",
+    "outOfDate": "They may leave out what you confirmed since. Making them again uses Your story as it is now.",
+    "remakeAll_one": "Make it again",
+    "remakeAll_other": "Make all {{count}} again"
+  },
   "dataSheet": {
     "caption": "Every value that will be sent with this application",
     "field": "Field",

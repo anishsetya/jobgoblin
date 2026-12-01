@@ -12,6 +12,11 @@
   "shortcuts": "Keys: A approve, E request an edit, S skip, J next, K previous.",
   "missingValues": "Add these before you approve: {{labels}}.",
   "addMissing": "Open Form answers",
+  "outOfDate": {
+    "title": "This resume was made before your last change to Your story",
+    "body": "It may leave out an achievement you confirmed since, or use one you changed. Make it again to use Your story as it is now.",
+    "action": "Make it again"
+  },
   "untraced": {
     "title": "This resume uses something that is no longer in Your story",
     "description": "You dropped or changed these lines after the resume was made, so it can't be approved:",

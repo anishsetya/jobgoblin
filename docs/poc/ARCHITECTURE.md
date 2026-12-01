@@ -213,11 +213,12 @@ ApiError = { code, message, action, field? }   // field: the form field a refusa
 NeedsYouKind = "review" | "question" | "ready-to-submit" | "long-shot" | "not-tailored" | "follow-up-due" | "run-attention"
 RunNextStep = "open-settings" | "try-again"
 NeedsYouItem = { kind, id, applicationId, runId, title, detail, nextStep: RunNextStep | null /* run-attention only */, createdAt }
-TodayResponse = { needsYou: NeedsYouItem[], running: Run[], doneToday: { found, tailored, approved, applied }, setupComplete: boolean, usageNoticeSeen: boolean }
+TodayResponse = { needsYou: NeedsYouItem[], running: Run[], doneToday: { found, tailored, approved, applied }, setupComplete: boolean, usageNoticeSeen: boolean, story: StorySummary }
+StorySummary = { waiting, confirmedAchievements, outOfDateResumes }   // see 8.3
 PipelineRow = Application + { overdue: boolean, location, region }
 ApplicationActions = { canApprove, canSkip, canUndoSkip, canRequestEdit, canTailor, canWithdraw, canMarkSubmitted, canAsk }   // booleans computed by the server with core
 AnswersState = "waiting-for-approval" | "being-written" | "waiting-for-answer" | "written" | "no-questions" | "not-written"   // see 8.5
-ApplicationDetail = { application, job, fit, resume: ResumeVersion | null, resumeHeader: ResumeHeader | null, versions: ApplicationResume[], diff: ResumeDiff | null, storyItems: StoryItem[] /* items the resume cites plus items the fit matched */, untracedLines: { path, text }[] /* resume lines whose item was dropped or changed since the draft */, dataSheet: DataSheet | null, dataSheetHash: string | null, approval: Approval | null, answers: Answer[], answersState: AnswersState, submission: Submission | null, questions: Question[], history: HistoryEvent[], askResults: { question, answer, at }[], allowedStatusMoves: ApplicationStatus[], actions: ApplicationActions }
+ApplicationDetail = { application, job, fit, resume: ResumeVersion | null, resumeHeader: ResumeHeader | null, versions: ApplicationResume[], diff: ResumeDiff | null, storyItems: StoryItem[] /* items the resume cites plus items the fit matched */, untracedLines: { path, text }[] /* resume lines whose item was dropped or changed since the draft */, draftReport: DraftReport | null, resumeOutOfDate: boolean /* awaiting approval and made before the last change to Your story */, dataSheet: DataSheet | null, dataSheetHash: string | null, approval: Approval | null, answers: Answer[], answersState: AnswersState, submission: Submission | null, questions: Question[], history: HistoryEvent[], askResults: { question, answer, at }[], allowedStatusMoves: ApplicationStatus[], actions: ApplicationActions }
 ApproveRequest = { dataSheetHash, submitMode: "manual" }
 SubmittedRequest = { proofType, proof, attachedSha256: string | null, confirmDifferentFile?: boolean }
 StatusChangeRequest = { to, followUpOn?: string | null, note?: string }
@@ -391,6 +392,9 @@ For every part of `ResumeBody`:
 - `POST /api/apps/:id/tailor` (person) accepts Scored or Long shot, runs `checkLimits` first (ApiError `cap`), logs a `tailor-requested` event, and queues a tailor run.
 - `POST /api/apps/:id/request-edit { note }` moves Awaiting approval → Tailored (person, via request_edit) and queues a tailor run with `input.editNote`.
 - An application may sit in only one active (queued, running or waiting) run at a time.
+- **No confirmed achievement, no tailoring** (services/storyState.ts): with none, a resume would have no bullets. Admission after a hunt queues nothing and gives no job a note of its own, Tailor, Request edit and remake refuse with 
+o-achievements, and Today says it once (TodayResponse.story).
+- **Stale resumes**: each accepted draft stores core.storyVersionOf(storyItems), a fingerprint of the confirmed items, in draft_reports. A resume awaiting approval whose fingerprint differs from Your story now is esumeOutOfDate; Review offers **Make it again** and Today **Make all N again** (POST /api/resumes/remake), which move each back to Tailored (via request_edit) and queue one tailor run with an edit note saying Your story changed.
 
 ### 8.4 Submit a draft (`server/services/resumes.ts`)
 

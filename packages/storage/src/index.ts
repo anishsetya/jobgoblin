@@ -69,6 +69,7 @@ export {
 export { listApplications, listFollowUpsDue, listTrackerRows, type TrackerRow } from "./tables/applicationQueries";
 export { getFit, saveFit } from "./tables/fits";
 export { getTailoringPlan, saveTailoringPlan } from "./tables/tailoringPlans";
+export { addDraftNotes, getDraftReport, saveDraftReport } from "./tables/draftReports";
 export {
   findApprovedPdfForVersion,
   getApplicationResume,

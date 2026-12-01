@@ -6,6 +6,7 @@
 import type { Answer, ApplicationDetail, DataSheet, ResumeBody } from "@jobgoblin/schemas";
 import { allowedMoves, diffAgainstMaster, fillPlaceholders } from "@jobgoblin/core";
 import {
+  getDraftReport,
   getFit,
   getLatestApproval,
   getSubmissionForApplication,
@@ -23,6 +24,7 @@ import { resolveCurrentResume } from "./currentResume";
 import { buildCurrentDataSheet } from "./dataSheets";
 import { loadApplicationOrFail, loadJobOfApplication } from "./loaders";
 import { findUntracedLines } from "./resumeTrace";
+import { currentStoryVersion, isResumeOutOfDate } from "./storyState";
 import { readMasterBody } from "./tailoringContext";
 
 export function getApplicationDetail(ctx: ServerContext, applicationId: string): ApplicationDetail {
@@ -54,6 +56,8 @@ export function getApplicationDetail(ctx: ServerContext, applicationId: string):
     diff: current === null ? null : diffAgainstMaster(current.stored.body, master),
     storyItems: listStoryItemsByIds(ctx.db, shownItemIds),
     untracedLines,
+    draftReport: current === null ? null : getDraftReport(ctx.db, applicationId, current.versionId),
+    resumeOutOfDate: isResumeOutOfDate(ctx, application, currentStoryVersion(ctx)),
     dataSheet: sheet?.dataSheet ?? null,
     dataSheetHash: sheet?.hash ?? null,
     approval,

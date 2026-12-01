@@ -13,7 +13,7 @@ import {
   type ResumeHeader,
   type SubmitResumeDraftOutput,
 } from "@jobgoblin/schemas";
-import { findBannedTerms, headerHash, measureKeywordCoverage } from "@jobgoblin/core";
+import { findBannedTerms, headerHash, measureKeywordCoverage, storyVersionOf } from "@jobgoblin/core";
 import { readPdf, TEMPLATE_VERSION } from "@jobgoblin/render";
 import {
   getProfileSection,
@@ -22,6 +22,7 @@ import {
   insertResumeVersionIfNew,
   listHistoryEvents,
   listStoryItems,
+  saveDraftReport,
   updateApplicationFields,
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
@@ -123,6 +124,15 @@ function saveDraft(
       createdAt: now,
     });
     insertApplicationResumeIfNew(ctx.db, { applicationId: application.id, versionId, createdAt: now });
+    // The fingerprint of Your story this draft was made from, so Review can say when the story changed since.
+    saveDraftReport(ctx.db, {
+      applicationId: application.id,
+      versionId,
+      storyVersion: storyVersionOf(listStoryItems(ctx.db)),
+      pageFill: null,
+      notes: [],
+      createdAt: now,
+    });
     updateApplicationFields(ctx.db, application.id, { resumeVersion: versionId, tailorError: null }, now);
 
     // A first draft goes Scored or Long shot to Tailored (the run), then on to Awaiting approval (the server).

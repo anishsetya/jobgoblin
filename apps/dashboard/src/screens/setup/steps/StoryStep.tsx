@@ -2,35 +2,22 @@
 // waits here for the person to keep it (Confirm), fix it (Edit) or remove it (Drop). Only confirmed items are
 // ever used in a resume or a fit score, so Continue waits until nothing is left waiting: a person who
 // confirmed each job but not the achievements under it used to get resumes with no bullets. Spec: PRD P2.
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useConfirmStoryItem, useStory } from "@/api/story";
+import { useStory } from "@/api/story";
+import { ConfirmAllButton } from "@/components/ConfirmAllButton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
 import { StoryList } from "@/components/StoryList";
-import { Button } from "@/components/ui/Button";
 import { SetupFrame } from "../SetupFrame";
 
 export function StoryStep() {
   const { t } = useTranslation();
   const story = useStory();
-  const confirmItem = useConfirmStoryItem();
-  const [confirmError, setConfirmError] = useState<unknown>(null);
 
   const items = story.data ?? [];
   const confirmedCount = items.filter((item) => item.status === "confirmed").length;
-  const waitingItems = items.filter((item) => item.status === "pending");
-  const waitingCount = waitingItems.length;
-
-  async function confirmAllWaiting(): Promise<void> {
-    setConfirmError(null);
-    try {
-      await Promise.all(waitingItems.map((item) => confirmItem.mutateAsync(item.id)));
-    } catch (error) {
-      setConfirmError(error);
-    }
-  }
+  const waitingCount = items.filter((item) => item.status === "pending").length;
 
   function renderStory() {
     if (story.isPending) return <LoadingNote />;
@@ -61,10 +48,7 @@ export function StoryStep() {
         {waitingCount > 0 && (
           <div className="space-y-2">
             <p className="text-sm">{t("setup:story.decideEachOne")}</p>
-            <Button size="small" disabled={confirmItem.isPending} onClick={() => void confirmAllWaiting()}>
-              {t("setup:story.confirmAllWaiting", { count: waitingCount })}
-            </Button>
-            <ErrorNotice error={confirmError} />
+            <ConfirmAllButton items={items} label={(count) => t("setup:story.confirmAllWaiting", { count })} />
           </div>
         )}
         {renderStory()}

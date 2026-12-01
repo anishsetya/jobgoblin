@@ -69,6 +69,20 @@ export function rejectStoryItem(ctx: ServerContext, itemId: string): StoryItem {
   return decide(ctx, itemId, "rejected");
 }
 
+// "Confirm all": every listed item that is still waiting, in one transaction and with one rebuild of the master
+// resume, so confirming 20 items is one request instead of 20 (#4). Items already decided are left as they are.
+export function confirmStoryItems(ctx: ServerContext, itemIds: readonly string[]): StoryItem[] {
+  const items = itemIds.map((itemId) => loadItemOrFail(ctx, itemId));
+  const updatedAt = ctx.now().toISOString();
+  const confirmed = ctx.db.transaction(() =>
+    items
+      .filter((item) => item.status === "pending")
+      .map((item) => setStoryItemStatus(ctx.db, { id: item.id, status: "confirmed", updatedAt }) ?? item),
+  );
+  finishStoryChange(ctx);
+  return confirmed;
+}
+
 function decide(ctx: ServerContext, itemId: string, status: "confirmed" | "rejected"): StoryItem {
   loadItemOrFail(ctx, itemId);
   const item = setStoryItemStatus(ctx.db, { id: itemId, status, updatedAt: ctx.now().toISOString() });

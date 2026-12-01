@@ -14,7 +14,7 @@ import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
 import { NeedsYouList } from "@/components/NeedsYouList";
 import { RunCard } from "@/components/RunCard";
-import { StoryWaitingNotice } from "@/components/StoryWaitingNotice";
+import { StoryNotice } from "@/components/StoryNotice";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useUsageNotice } from "@/components/useUsageNotice";
@@ -33,7 +33,7 @@ export function TodayScreen() {
   if (today.isPending) return <LoadingNote />;
   if (today.isError) return <ErrorNotice error={today.error} onRetry={() => void today.refetch()} />;
 
-  const { needsYou, running, doneToday, setupComplete } = today.data;
+  const { needsYou, running, doneToday, setupComplete, story } = today.data;
 
   if (!setupComplete) {
     return (
@@ -85,7 +85,7 @@ export function TodayScreen() {
       </div>
 
       <ErrorNotice error={startHunt.error} />
-      <StoryWaitingNotice />
+      {setupComplete && <StoryNotice summary={story} />}
       {addedMessage !== null && (
         <p role="status" className="rounded-md border border-line bg-surface p-3 text-sm">
           {addedMessage}
