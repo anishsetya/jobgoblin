@@ -12,6 +12,14 @@
   "shortcuts": "Keys: A approve, E request an edit, S skip, J next, K previous.",
   "missingValues": "Add these before you approve: {{labels}}.",
   "addMissing": "Open Form answers",
+  "tailorNote": {
+    "title": "What the tailoring did",
+    "youAsked": "You asked:",
+    "remade": "Made again from Your story as it is now.",
+    "itSaid": "Claude's note:",
+    "missing": "Something it could not add because Your story does not have it?",
+    "addToStory": "Add it to Your story"
+  },
   "notes": {
     "title": "About this page",
     "fill": "The resume fills {{percent}}% of the page.",

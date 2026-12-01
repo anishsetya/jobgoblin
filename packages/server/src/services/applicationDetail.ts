@@ -3,13 +3,15 @@
 // the approval, the answers and where they stand, the history, and which buttons are allowed.
 // The data sheet is rebuilt from the profile on every request, so what the person sees is what Approve will check.
 // Spec: ARCHITECTURE.md section 5.9 (ApplicationDetail) and 8.5.
-import type { Answer, ApplicationDetail, DataSheet, ResumeBody, ResumeHeaderGap } from "@jobgoblin/schemas";
+import type { Answer, ApplicationDetail, DataSheet, ResumeBody, ResumeHeaderGap, TailorRunNote } from "@jobgoblin/schemas";
 import { allowedMoves, diffAgainstMaster, fillPlaceholders } from "@jobgoblin/core";
 import {
+  findLatestRunTaskOfKind,
   getDraftReport,
   getFit,
   getLatestApproval,
   getProfileSection,
+  getRun,
   getSubmissionForApplication,
   listAnswers,
   listApplicationResumes,
@@ -27,6 +29,7 @@ import { buildCurrentDataSheet } from "./dataSheets";
 import { loadApplicationOrFail, loadJobOfApplication } from "./loaders";
 import { findUntracedLines } from "./resumeTrace";
 import { currentStoryVersion, isResumeOutOfDate } from "./storyState";
+import { REMAKE_NOTE } from "./tailoring";
 import { readMasterBody } from "./tailoringContext";
 
 export function getApplicationDetail(ctx: ServerContext, applicationId: string): ApplicationDetail {
@@ -61,6 +64,7 @@ export function getApplicationDetail(ctx: ServerContext, applicationId: string):
     draftReport: current === null ? null : getDraftReport(ctx.db, applicationId, current.versionId),
     resumeOutOfDate: isResumeOutOfDate(ctx, application, currentStoryVersion(ctx)),
     headerGaps: current === null ? [] : findHeaderGaps(ctx, current.stored.body),
+    tailorNote: tailorNoteOf(ctx, applicationId),
     dataSheet: sheet?.dataSheet ?? null,
     dataSheetHash: sheet?.hash ?? null,
     approval,
@@ -85,6 +89,19 @@ function citedItemIds(body: ResumeBody | null): string[] {
   }
   ids.push(...body.skills.map((skill) => skill.src), ...body.education.map((school) => school.src));
   return ids;
+}
+
+// The note of the latest tailor task that finished this resume, with the person's request when it was an edit.
+// The run's note used to be stored but never shown, so a partly met edit looked fully done (#32).
+function tailorNoteOf(ctx: ServerContext, applicationId: string): TailorRunNote | null {
+  const latest = findLatestRunTaskOfKind(ctx.db, applicationId, "tailor");
+  if (latest === null || latest.task.state !== "done") return null;
+  const run = getRun(ctx.db, latest.task.runId);
+  const note = latest.task.note?.trim() ?? "";
+  const editNote = run?.input.editNote ?? null;
+  if (note === "" && editNote === null) return null;
+  const request = editNote === null ? null : editNote === REMAKE_NOTE ? "remake" : "edit";
+  return { note: note === "" ? null : note, request, editNote: request === "edit" ? editNote : null, endedAt: run?.endedAt ?? null };
 }
 
 // What the header would print but can't: an empty location or link in Form answers, or no headline at all.

@@ -177,6 +177,17 @@ export type UntracedResumeLine = z.infer<typeof UntracedResumeLine>;
 export const ResumeHeaderGap = z.enum(["location", "linkedin", "github", "headline"]);
 export type ResumeHeaderGap = z.infer<typeof ResumeHeaderGap>;
 
+// What the latest tailor run said about this resume (#32): its own note (what it led with, what it could not do,
+// such as "Rust was not added: Your story has no Rust item"), and what the person asked for when this was a request
+// edit ("edit") or a remake after a change to Your story ("remake").
+export const TailorRunNote = z.object({
+  note: z.string().nullable(),
+  request: z.enum(["edit", "remake"]).nullable(),
+  editNote: z.string().nullable(), // the person's words, for a request edit
+  endedAt: z.iso.datetime().nullable(),
+});
+export type TailorRunNote = z.infer<typeof TailorRunNote>;
+
 // Everything the Review, Open application and Application screens need, in one response.
 export const ApplicationDetail = z.object({
   application: Application,
@@ -191,6 +202,7 @@ export const ApplicationDetail = z.object({
   draftReport: DraftReport.nullable(), // what the server noticed about the current draft (page fill, notes)
   resumeOutOfDate: z.boolean(), // awaiting approval, and made before the last change to Your story
   headerGaps: z.array(ResumeHeaderGap), // empty unless the header lacks a location, a link or a headline
+  tailorNote: TailorRunNote.nullable(), // what the latest tailor run said, when it said anything
   dataSheet: DataSheet.nullable(),
   dataSheetHash: Sha256Hex.nullable(), // sent back on approve, so approval covers exactly this sheet
   approval: Approval.nullable(),

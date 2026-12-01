@@ -249,6 +249,33 @@ describe("the resume quality runs (epic #58)", () => {
     expect(suggested).toEqual([expect.objectContaining({ parentId: "exp-northwind", data: expect.objectContaining({ tools: ["Go"], numbers: ["40"] }) })]);
   }, RUN_TIMEOUT_MS);
 });
+describe("tool calls Claude Code could not read (#27)", () => {
+  it("keeps going after a couple, and the draft still arrives", async () => {
+    const server = await startedServer({ FAKE_CLAUDE_UNREADABLE_CALLS: "2" });
+    const applicationId = aScoredApplication(server.ctx);
+
+    const run = requestTailor(server.ctx, applicationId);
+    await waitForQueueToEmpty(server);
+
+    expect(getRun(server.ctx.db, run.id)?.status).toBe("done");
+    expect(getApplication(server.ctx.db, applicationId)?.status).toBe("Awaiting approval");
+  }, RUN_TIMEOUT_MS);
+
+  it("stops a run that keeps sending them, and its application gets the retry on sonnet", async () => {
+    const server = await startedServer({ FAKE_CLAUDE_UNREADABLE_CALLS: "4" });
+    const applicationId = aScoredApplication(server.ctx);
+
+    const run = requestTailor(server.ctx, applicationId);
+    await waitForQueueToEmpty(server); // the run, then its retry (which meets the same fake and stops too)
+
+    expect(getRun(server.ctx.db, run.id)).toMatchObject({
+      status: "failed",
+      outcomeMessage: "This run was stopped because Claude kept sending requests that could not be read",
+    });
+    expect(listRecentRuns(server.ctx.db, 10).some((other) => other.retryOf === run.id && other.model === "sonnet")).toBe(true);
+  }, RUN_TIMEOUT_MS);
+});
+
 describe("a run that does not go well", () => {
   it.each([
     ["usage-limit", "blocked", "Your Claude plan limit is reached. It resets"],

@@ -13,6 +13,8 @@ import {
   SubmitResumeDraftInput,
   SubmitResumeDraftOutput,
 } from "@jobgoblin/schemas";
+import { listStoryItems } from "@jobgoblin/storage";
+import { draftInputPath, resumeBodyFromDraftInput } from "../../services/draftInput";
 import { submitResumeDraft } from "../../services/resumes";
 import { getTailoringContext } from "../../services/tailoringContext";
 import { recordDraftReview } from "../../services/draftReview";
@@ -61,7 +63,9 @@ export const submitResumeDraftTool = defineTool({
   readOnly: false,
   handle: async (call, input) => {
     assertRunMayUseApplication(call, input.applicationId);
-    const outcome = await submitResumeDraft(call.ctx, { ...input, editNote: call.run.input.editNote ?? null });
+    const body = resumeBodyFromDraftInput(input, listStoryItems(call.ctx.db));
+    const submitted = await submitResumeDraft(call.ctx, { applicationId: input.applicationId, body, editNote: call.run.input.editNote ?? null });
+    const outcome = submitted.ok ? submitted : { ...submitted, errors: submitted.errors.map((error) => ({ ...error, path: draftInputPath(error.path) })) };
     return replyFromOutcome(
       outcome,
       "The draft is saved and waits for the person. If notes say a kept line dropped a detail, that is shown to the person; next time keep it. Call complete_task for this application with outcome done.",

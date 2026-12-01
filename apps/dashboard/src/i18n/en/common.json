@@ -159,7 +159,8 @@
     "hardSkip": "Skipped because: {{reason}}",
     "flags": "Things to check",
     "gaps": "Not shown in your story",
-    "matched": "From your story"
+    "matched": "From your story",
+    "notOnResume": "(left off this resume)"
   },
   "diff": {
     "title": "Changes from your main resume",

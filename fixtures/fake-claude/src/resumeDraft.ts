@@ -104,7 +104,7 @@ export function dropPartsNamedByErrors(
   // Find every part first: removing one bullet would shift the index in the path of the next error.
   const removals: Removal[] = [];
   for (const error of errors) {
-    const removal = error.path === undefined ? null : findPartToRemove(draft, error.path);
+    const removal = error.path === undefined ? null : findPartToRemove(draft, bodyPathOf(error.path));
     if (removal !== null) removals.push(removal);
   }
 
@@ -113,6 +113,13 @@ export function dropPartsNamedByErrors(
     if (remove(draft, removal)) droppedCount += 1;
   }
   return { body: draft, droppedCount };
+}
+
+// submit_resume_draft takes the draft flat (#27), so its errors name places that way: "experience[0].bullets[2]",
+// "skillIds[3]". The fake keeps its draft as a ResumeBody, so it reads them as "sections.experience[0].bullets[2]".
+function bodyPathOf(inputPath: string): string {
+  if (/^(experience|projects)\[/.test(inputPath)) return `sections.${inputPath}`;
+  return inputPath.replace(/^skillIds\[/, "skills[").replace(/^educationIds\[/, "education[");
 }
 
 // Walks the path. The last array element it passes through is the part to drop, so a path that points
@@ -193,4 +200,23 @@ export function addAchievementsNamedByPageShort(
     }
   }
   return { body, addedCount };
+}
+
+// The draft as submit_resume_draft takes it: flat, with skills and schools as ids (#27).
+export function asDraftInput(applicationId: string, body: ResumeBody): {
+  applicationId: string;
+  headline: ResumeBody["headline"];
+  experience: ResumeEntry[];
+  projects: ResumeEntry[];
+  skillIds: string[];
+  educationIds: string[];
+} {
+  return {
+    applicationId,
+    headline: body.headline,
+    experience: body.sections.experience,
+    projects: body.sections.projects,
+    skillIds: body.skills.map((skill) => skill.src),
+    educationIds: body.education.map((school) => school.src),
+  };
 }

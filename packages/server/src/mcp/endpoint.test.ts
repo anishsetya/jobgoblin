@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { ServerContext } from "../context";
 import { createTestApp, closeTestContexts, type Caller } from "../http/testSupport";
 import { aRun } from "../runner/testSupport";
+import { draftInputFromResumeBody } from "../services/draftInput";
 import {
   alexMasterBody,
   anHonestPlan,
@@ -197,7 +198,7 @@ describe("submit_resume_draft", () => {
     const applicationId = aScoredApplication(ctx);
     const run = aGoingRun(ctx, "tailor", [applicationId]);
 
-    const reply = await callTool(call, run.token, "submit_resume_draft", { applicationId, body: alexMasterBody() });
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, alexMasterBody()));
 
     expect(reply).toMatchObject({ ok: false, errors: [{ code: "no-plan" }] });
   });
@@ -208,7 +209,7 @@ describe("submit_resume_draft", () => {
     const run = aGoingRun(ctx, "tailor", [applicationId]);
     const untraced = { ...alexMasterBody(), headline: { src: "no-such-story-item", text: "Engineer" } };
 
-    const reply = await callTool(call, run.token, "submit_resume_draft", { applicationId, body: untraced });
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, untraced));
 
     expect(reply).toMatchObject({ ok: false, errors: [{ code: "untraced", path: "headline" }] });
     expect(reply.next).toContain("complete_task");
@@ -219,7 +220,7 @@ describe("submit_resume_draft", () => {
     const applicationId = aScoredApplication(ctx);
     const run = aGoingRun(ctx, "tailor", []);
 
-    const reply = await callTool(call, run.token, "submit_resume_draft", { applicationId, body: alexMasterBody() });
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, alexMasterBody()));
 
     expect(reply).toMatchObject({ ok: false, errors: [{ code: "not-in-this-run" }] });
   });
@@ -229,7 +230,7 @@ describe("submit_resume_draft", () => {
     const applicationId = aPlannedApplication(ctx);
     const run = aGoingRun(ctx, "tailor", [applicationId]);
 
-    const reply = await callTool(call, run.token, "submit_resume_draft", { applicationId, body: alexMasterBody() });
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, alexMasterBody()));
 
     expect(reply).toMatchObject({ ok: true, data: { status: "Awaiting approval", coverage: { missing: [] } } });
   });

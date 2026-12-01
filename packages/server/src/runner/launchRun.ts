@@ -25,6 +25,12 @@ import { stopProcessPolitelyThenForce } from "./stopRun";
 import { checkInitEvent, parseStreamLine, type ResultEvent, type StreamEvent } from "./streamJson";
 
 const STOPPED_FOR_SAFETY: RunEnd = { status: "failed", outcomeMessage: OUTCOME_MESSAGES.stoppedForSafety };
+const STOPPED_FOR_UNREADABLE_CALLS: RunEnd = { status: "failed", outcomeMessage: OUTCOME_MESSAGES.stoppedForUnreadableCalls };
+
+// Claude Code refuses a tool call whose input it can't read before the server sees it, so the playbook's "at most
+// 3 tries" can't be enforced by the server (#27). The runner sees the refusals in the stream: after this many in a
+// row the run is stopped, and its unfinished applications get the usual one retry (on sonnet).
+export const MAX_UNREADABLE_CALLS_IN_A_ROW = 4;
 const CANCELLED: RunEnd = { status: "cancelled", outcomeMessage: OUTCOME_MESSAGES.cancelled };
 const MILLISECONDS_PER_MINUTE = 60_000;
 
@@ -92,7 +98,14 @@ async function whyClaudeIsBlocked(claudeCli: ClaudeCli): Promise<string | null> 
 // ---------------------------------------------------------------------------------------------
 
 // What the lines of the stream told us, filled in while the process runs.
-type StreamFindings = { result: ResultEvent | null; unsafeReason: string | null; timedOut: boolean };
+type StreamFindings = {
+  result: ResultEvent | null;
+  unsafeReason: string | null;
+  timedOut: boolean;
+  unreadableInARow: number;
+  unreadableTotal: number;
+  stoppedForUnreadableCalls: boolean;
+};
 
 async function superviseProcess(deps: LaunchDeps, run: Run, handle: RunHandle, command: string[]): Promise<Run> {
   const { ctx } = deps;
@@ -104,7 +117,14 @@ async function superviseProcess(deps: LaunchDeps, run: Run, handle: RunHandle, c
   const environment = buildRunEnvironment(process.env, ctx.runTokens.issue(run.id));
   const transcriptPath = path.join(directory, TRANSCRIPT_FILE_NAME);
 
-  const findings: StreamFindings = { result: null, unsafeReason: null, timedOut: false };
+  const findings: StreamFindings = {
+    result: null,
+    unsafeReason: null,
+    timedOut: false,
+    unreadableInARow: 0,
+    unreadableTotal: 0,
+    stoppedForUnreadableCalls: false,
+  };
   let spawned: SpawnedRun | null = null; // set just below; no line can arrive before it is
 
   const stopProcess = (immediately: boolean): Promise<void> => {
@@ -121,6 +141,9 @@ async function superviseProcess(deps: LaunchDeps, run: Run, handle: RunHandle, c
       if (unsafeReason !== null) {
         ctx.logger.warn({ runId: run.id, reason: unsafeReason }, "A run was stopped for safety.");
         void stopProcess(true);
+      } else if (noteUnreadableCalls(event, findings)) {
+        ctx.logger.warn({ runId: run.id, unreadableToolCalls: findings.unreadableTotal }, "A run kept sending tool calls that could not be read.");
+        void stopProcess(false);
       }
     } catch (error) {
       ctx.logger.error({ err: error, runId: run.id }, "A line of a run's output could not be handled.");
@@ -165,6 +188,29 @@ function noteStreamEvent(
   return reason;
 }
 
+// A stop the runner made itself says why; anything else is read from how the run ended.
+function chooseEnd(input: { stoppedForSafety: boolean; stoppedForUnreadable: boolean; facts: Parameters<typeof classifyRunEnd>[0] }): RunEnd {
+  if (input.stoppedForSafety) return STOPPED_FOR_SAFETY;
+  if (input.stoppedForUnreadable) return STOPPED_FOR_UNREADABLE_CALLS;
+  return classifyRunEnd(input.facts);
+}
+
+// Counts the calls Claude Code refused as unreadable. Returns true once, when the run should be stopped.
+function noteUnreadableCalls(event: StreamEvent, findings: StreamFindings): boolean {
+  if (event.kind !== "tool-results") return false;
+  for (const result of event.results) {
+    if (result.isUnreadableInput) {
+      findings.unreadableInARow += 1;
+      findings.unreadableTotal += 1;
+    } else {
+      findings.unreadableInARow = 0;
+    }
+  }
+  if (findings.stoppedForUnreadableCalls || findings.unreadableInARow < MAX_UNREADABLE_CALLS_IN_A_ROW) return false;
+  findings.stoppedForUnreadableCalls = true;
+  return true;
+}
+
 function recordEnd(deps: LaunchDeps, run: Run, handle: RunHandle, findings: StreamFindings, exit: RunExit): Run {
   const { ctx } = deps;
   if (exit.startError !== null) ctx.logger.error({ runId: run.id, reason: exit.startError }, "Claude Code could not be started.");
@@ -179,7 +225,11 @@ function recordEnd(deps: LaunchDeps, run: Run, handle: RunHandle, findings: Stre
     cancelled: handle.cancelRequested,
     tasks: listRunTasks(ctx.db, run.id),
   };
-  const end = stoppedForSafety ? STOPPED_FOR_SAFETY : classifyRunEnd(facts);
+  if (findings.unreadableTotal > 0) {
+    ctx.logger.info({ runId: run.id, kind: run.kind, model: run.model, unreadableToolCalls: findings.unreadableTotal }, "Claude Code refused tool calls it could not read.");
+  }
+  const stoppedForUnreadable = findings.stoppedForUnreadableCalls && !handle.cancelRequested;
+  const end = chooseEnd({ stoppedForSafety, stoppedForUnreadable, facts });
   if (end.status === "failed" && !stoppedForSafety) {
     ctx.logger.warn({ runId: run.id, kind: run.kind, exitCode: exit.exitCode, stderr: exit.stderrTail }, "A run stopped before finishing.");
   }

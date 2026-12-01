@@ -29,7 +29,12 @@ export type ResultEvent = {
 
 export type OtherEvent = { kind: "other" };
 
-export type StreamEvent = InitEvent | ToolUseEvent | ResultEvent | OtherEvent;
+// The results Claude Code fed back to the model for its tool calls. A call whose input Claude Code could not read
+// ("InputValidationError: ... could not be parsed as JSON") never reaches the server, so this is the only place
+// it can be seen (#27).
+export type ToolResultsEvent = { kind: "tool-results"; results: { isError: boolean; isUnreadableInput: boolean }[] };
+
+export type StreamEvent = InitEvent | ToolUseEvent | ToolResultsEvent | ResultEvent | OtherEvent;
 
 // The schemas are lenient on purpose: they name only the fields the runner uses, and give a default to any
 // field a newer Claude Code might leave out. They are not a contract with Claude Code; they are a reader.
@@ -47,6 +52,20 @@ const AssistantLine = z.object({
 });
 
 const ToolUseBlock = z.object({ type: z.literal("tool_use"), name: z.string() });
+
+const UserLine = z.object({
+  type: z.literal("user"),
+  message: z.object({ content: z.union([z.array(z.unknown()), z.string()]).default([]) }),
+});
+
+const ToolResultBlock = z.object({
+  type: z.literal("tool_result"),
+  is_error: z.boolean().default(false),
+  content: z.unknown().optional(),
+});
+
+// How Claude Code words a tool call it refused before running it, because the input was not valid.
+const UNREADABLE_INPUT = /InputValidationError/;
 
 const ResultLine = z.object({
   type: z.literal("result"),
@@ -67,6 +86,7 @@ export function parseStreamLine(line: string): StreamEvent {
   const type = "type" in json ? json.type : undefined;
   if (type === "system") return readInit(json);
   if (type === "assistant") return readToolUses(json);
+  if (type === "user") return readToolResults(json);
   if (type === "result") return readResult(json);
   return OTHER;
 }
@@ -101,6 +121,20 @@ function readToolUses(json: object): StreamEvent {
     if (toolUse.success) toolNames.push(toolUse.data.name);
   }
   return toolNames.length === 0 ? OTHER : { kind: "tool-use", toolNames };
+}
+
+function readToolResults(json: object): StreamEvent {
+  const parsed = UserLine.safeParse(json);
+  if (!parsed.success || typeof parsed.data.message.content === "string") return OTHER;
+
+  const results: ToolResultsEvent["results"] = [];
+  for (const block of parsed.data.message.content) {
+    const toolResult = ToolResultBlock.safeParse(block);
+    if (!toolResult.success) continue;
+    const text = JSON.stringify(toolResult.data.content ?? "");
+    results.push({ isError: toolResult.data.is_error, isUnreadableInput: toolResult.data.is_error && UNREADABLE_INPUT.test(text) });
+  }
+  return results.length === 0 ? OTHER : { kind: "tool-results", results };
 }
 
 function readResult(json: object): StreamEvent {

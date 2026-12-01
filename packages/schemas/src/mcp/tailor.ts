@@ -3,7 +3,7 @@
 // recorded what it will cover, what it can't, and which achievements fit best.
 // Spec: ARCHITECTURE.md section 9.
 import { z } from "zod";
-import { ResumeBody, ResumeShortId, ResumeVersionId } from "../resume";
+import { ResumeBody, ResumeEntry, ResumeShortId, ResumeVersionId, SourcedText } from "../resume";
 import { DraftNote } from "../draftReport";
 import { ApplicationStatus } from "../status";
 import { StoryItem } from "../story";
@@ -48,9 +48,17 @@ export type RecordTailoringPlanOutput = z.infer<typeof RecordTailoringPlanOutput
 
 // submit_resume_draft: check and render a draft. When a check fails the reply is ok: false with
 // every ResumeCheckError at once, so the run can fix them all in one go.
+// The draft is sent flat, not as a nested ResumeBody: Haiku's first call was often malformed JSON (an extra closing
+// brace in 2 KB of input) that Claude Code refused before the server saw it (#27). Two fewer levels of nesting, and
+// skills and schools as ids (their text comes from Your story), make the input smaller and simpler to write.
+// The server turns it into a ResumeBody (services/draftInput.ts).
 export const SubmitResumeDraftInput = z.object({
   applicationId: z.string(),
-  body: ResumeBody,
+  headline: SourcedText.nullable().describe("A headline item id and its text, or null."),
+  experience: z.array(ResumeEntry).describe("Experience entries, newest first: each { src: experience id, bullets: [{ src: achievement id, text }] }."),
+  projects: z.array(ResumeEntry).describe("Project entries: each { src: project id, bullets: [{ src: achievement id, text }] }."),
+  skillIds: z.array(z.string()).describe("Skill item ids in the order to print. Each prints as its item's text."),
+  educationIds: z.array(z.string()).describe("Education item ids, in the order to print."),
 });
 export type SubmitResumeDraftInput = z.infer<typeof SubmitResumeDraftInput>;
 

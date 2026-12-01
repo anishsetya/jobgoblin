@@ -13,12 +13,14 @@
 // With FAKE_CLAUDE_INVENT_BULLET=1 the first draft carries two lies the server must refuse.
 // With reviewDrafts in the run input, a reviewer finding is recorded after each accepted draft (#57).
 // An edit note asking to add something Your story lacks is completed with a note saying it was not added (#32).
+// With FAKE_CLAUDE_UNREADABLE_CALLS=<n>, n draft calls Claude Code would refuse as unreadable come first (#27).
 // With FAKE_CLAUDE_REWORD=1 one bullet is reworded ("... that ..." becomes "..., which ...") with every fact kept.
 // Spec: ARCHITECTURE.md section 14 (tailor).
 import type { GetTailoringContextOutput, ResumeBody, ToolError } from "@jobgoblin/schemas";
 import {
   addAchievementsNamedByPageShort,
   addPartsThatCannotBeTraced,
+  asDraftInput,
   dropLastBulletOfFirstEntry,
   dropPartsNamedByErrors,
   putMustHavesFirst,
@@ -134,7 +136,9 @@ async function submitDraft(
   draft: ResumeBody,
   options: { mustBeRefused: boolean; plan: PlanContent; storyItems: GetTailoringContextOutput["storyItems"] },
 ): Promise<TaskResult> {
-  const firstReply = await session.call("submit_resume_draft", { applicationId, body: draft });
+  // Haiku's first draft call was often unreadable JSON that Claude Code refused (#27); the fake can play that.
+  for (let count = 0; count < session.settings.unreadableDraftCalls; count++) session.sendUnreadableCall("submit_resume_draft");
+  const firstReply = await session.call("submit_resume_draft", asDraftInput(applicationId, draft));
   if (firstReply.ok) {
     if (options.mustBeRefused) {
       // The made-up parts were accepted: the truth trace is broken. Say so instead of passing quietly.
@@ -151,13 +155,13 @@ async function submitDraft(
   const replanned = await recordPlan(session, applicationId, keepBestItemsOnDraft(options.plan, repair.body));
   if ("failure" in replanned) return replanned.failure;
 
-  const secondReply = await session.call("submit_resume_draft", { applicationId, body: repair.body });
+  const secondReply = await session.call("submit_resume_draft", asDraftInput(applicationId, repair.body));
   if (secondReply.ok) return { outcome: "done" };
 
   // Dropping parts can leave the page short while Your story has more: add back what the server names.
   const refill = addAchievementsNamedByPageShort(repair.body, secondReply.errors, options.storyItems);
   if (refill.addedCount === 0) return failedBecauseOf(secondReply.errors);
-  const thirdReply = await session.call("submit_resume_draft", { applicationId, body: refill.body });
+  const thirdReply = await session.call("submit_resume_draft", asDraftInput(applicationId, refill.body));
   if (thirdReply.ok) return { outcome: "done" };
   return failedBecauseOf(thirdReply.errors);
 }
