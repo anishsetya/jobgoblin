@@ -4,6 +4,7 @@
 // Spec: ARCHITECTURE.md section 9.
 import { z } from "zod";
 import { ResumeBody, ResumeShortId, ResumeVersionId } from "../resume";
+import { DraftNote } from "../draftReport";
 import { ApplicationStatus } from "../status";
 import { StoryItem } from "../story";
 import { Answer } from "../submission";
@@ -58,5 +59,7 @@ export const SubmitResumeDraftOutput = z.object({
   shortId: ResumeShortId,
   status: ApplicationStatus, // Awaiting approval once the draft passes
   coverage: KeywordCoverage, // how many of the plan's covered keywords the resume shows
+  pageFill: z.number().min(0).max(1), // how far down the page the resume reaches
+  notes: z.array(DraftNote), // what Review will tell the person about this draft (it was still accepted)
 });
 export type SubmitResumeDraftOutput = z.infer<typeof SubmitResumeDraftOutput>;

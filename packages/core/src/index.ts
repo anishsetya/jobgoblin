@@ -14,6 +14,7 @@ export * from "./resumeDiff";
 export * from "./salary";
 export * from "./stateMachine";
 export * from "./stepText";
+export * from "./storyStrength";
 export * from "./storyVersion";
 export * from "./strongVerbs";
 export * from "./tailoringPlan";

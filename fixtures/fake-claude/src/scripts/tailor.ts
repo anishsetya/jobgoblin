@@ -6,7 +6,8 @@
 //   2. get_tailoring_context  the master resume, the must-haves, and the edit note if the person asked for one
 //   3. get_job                the whole posting (the fake reads it but plans from the must-haves it was given)
 //   4. record_tailoring_plan  covered must-haves, gaps and best achievements; repaired once if the server refuses
-//   5. submit_resume_draft    the draft; when the server refuses parts of it, drop those parts and submit once more
+//   5. submit_resume_draft    the draft; when the server refuses parts of it, drop those parts and submit once more,
+//                             and if the page is then short, add the achievements the server names (a third try)
 //   6. complete_task          done, failed or waiting
 // With FAKE_CLAUDE_ASK_FIRST=1 the first application gets ask_person after step 2 and is completed as waiting.
 // With FAKE_CLAUDE_INVENT_BULLET=1 the first draft carries two lies the server must refuse.
@@ -14,6 +15,7 @@
 // Spec: ARCHITECTURE.md section 14 (tailor).
 import type { GetTailoringContextOutput, ResumeBody, ToolError } from "@jobgoblin/schemas";
 import {
+  addAchievementsNamedByPageShort,
   addPartsThatCannotBeTraced,
   dropLastBulletOfFirstEntry,
   dropPartsNamedByErrors,
@@ -55,7 +57,7 @@ async function tailorOneApplication(
   const honestDraft = addItemsForCoveredKeywords(reorderedDraft, plan.content, context.storyItems);
   const mustBeRefused = session.settings.inventBullet;
   const firstDraft = mustBeRefused ? addPartsThatCannotBeTraced(honestDraft) : honestDraft;
-  return submitDraft(session, applicationId, firstDraft, { mustBeRefused, plan: plan.content });
+  return submitDraft(session, applicationId, firstDraft, { mustBeRefused, plan: plan.content, storyItems: context.storyItems });
 }
 
 // The job id is on the second line of the job summary: "Job id: greenhouse:acmecloud:1001".
@@ -102,7 +104,7 @@ async function submitDraft(
   session: ScriptSession,
   applicationId: string,
   draft: ResumeBody,
-  options: { mustBeRefused: boolean; plan: PlanContent },
+  options: { mustBeRefused: boolean; plan: PlanContent; storyItems: GetTailoringContextOutput["storyItems"] },
 ): Promise<TaskResult> {
   const firstReply = await session.call("submit_resume_draft", { applicationId, body: draft });
   if (firstReply.ok) {
@@ -123,7 +125,13 @@ async function submitDraft(
 
   const secondReply = await session.call("submit_resume_draft", { applicationId, body: repair.body });
   if (secondReply.ok) return { outcome: "done" };
-  return failedBecauseOf(secondReply.errors);
+
+  // Dropping parts can leave the page short while Your story has more: add back what the server names.
+  const refill = addAchievementsNamedByPageShort(repair.body, secondReply.errors, options.storyItems);
+  if (refill.addedCount === 0) return failedBecauseOf(secondReply.errors);
+  const thirdReply = await session.call("submit_resume_draft", { applicationId, body: refill.body });
+  if (thirdReply.ok) return { outcome: "done" };
+  return failedBecauseOf(thirdReply.errors);
 }
 
 function keepBestItemsOnDraft(plan: PlanContent, draft: ResumeBody): PlanContent {

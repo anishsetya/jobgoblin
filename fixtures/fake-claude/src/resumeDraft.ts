@@ -3,7 +3,7 @@
 // The one exception, addPartsThatCannotBeTraced, makes a resume that the truth trace must refuse,
 // so tests can watch the server say no and the run repair itself.
 // Spec: ARCHITECTURE.md sections 8.2 (truth trace) and 14 (tailor).
-import type { ResumeBody, ResumeEntry, SourcedText, ToolError } from "@jobgoblin/schemas";
+import type { ResumeBody, ResumeEntry, SourcedText, StoryItem, ToolError } from "@jobgoblin/schemas";
 import { mentionsTerm } from "./textMatching";
 
 // Bullets (and skills) that mention a must-have move to the front. Their order is otherwise unchanged,
@@ -159,4 +159,38 @@ function remove(draft: ResumeBody, removal: Removal): boolean {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+// A page-short error names the strongest achievements the draft leaves out, as "id" ("text"). Real Claude
+// would choose among them for the job; the fake adds every one named, word for word, under its own entry
+// (adding the entry when the draft left it out). Returns how many it added.
+const NAMED_ITEM = /"([^"]+)" \("/g;
+
+export function addAchievementsNamedByPageShort(
+  draft: ResumeBody,
+  errors: readonly ToolError[],
+  storyItems: readonly StoryItem[],
+): { body: ResumeBody; addedCount: number } {
+  const body = structuredClone(draft);
+  const byId = new Map(storyItems.map((item) => [item.id, item]));
+  let addedCount = 0;
+  for (const error of errors) {
+    if (error.code !== "page-short") continue;
+    for (const match of error.message.matchAll(NAMED_ITEM)) {
+      const item = byId.get(match[1] ?? "");
+      if (item?.kind !== "achievement" || item.parentId === null) continue;
+      const parent = byId.get(item.parentId);
+      if (parent === undefined) continue;
+      const entries = parent.kind === "project" ? body.sections.projects : body.sections.experience;
+      let entry = entries.find((candidate) => candidate.src === parent.id);
+      if (entry === undefined) {
+        entry = { src: parent.id, bullets: [] };
+        entries.push(entry);
+      }
+      if (entry.bullets.some((bullet) => bullet.src === item.id)) continue;
+      entry.bullets.push({ src: item.id, text: item.data.text });
+      addedCount += 1;
+    }
+  }
+  return { body, addedCount };
 }

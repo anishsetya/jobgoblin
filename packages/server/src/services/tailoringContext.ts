@@ -15,6 +15,7 @@ import {
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { loadApplicationOrFail, loadJobOfApplication, loadRunOrFail } from "./loaders";
+import { hiddenItemIds, masterOptions } from "./masterResume";
 import { summarizeJob } from "./untrustedText";
 
 export function getTailoringContext(
@@ -25,7 +26,9 @@ export function getTailoringContext(
   const run = loadRunOrFail(ctx, request.runId);
   const job = loadJobOfApplication(ctx, application);
   const fit = getFit(ctx.db, application.id);
-  const storyItems = listStoryItemsByStatus(ctx.db, "confirmed");
+  // A line the person hid from their resumes is not offered (#55).
+  const hidden = hiddenItemIds(ctx);
+  const storyItems = listStoryItemsByStatus(ctx.db, "confirmed").filter((item) => !hidden.has(item.id));
 
   return {
     application: { id: application.id, company: application.company, title: application.title },
@@ -53,5 +56,5 @@ export function answeredQuestionsOf(ctx: ServerContext, applicationId: string): 
 // The default resume (the master) that tailoring starts from and Review compares against. Setup saves it;
 // before that, one is built from what is confirmed so far.
 export function readMasterBody(ctx: ServerContext): ResumeBody {
-  return getMasterResume(ctx.db)?.body ?? buildMasterResume(listStoryItemsByStatus(ctx.db, "confirmed"));
+  return getMasterResume(ctx.db)?.body ?? buildMasterResume(listStoryItemsByStatus(ctx.db, "confirmed"), masterOptions(ctx));
 }

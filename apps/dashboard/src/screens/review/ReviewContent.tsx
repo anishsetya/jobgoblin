@@ -15,6 +15,7 @@ import {
 import { ApplicationHeader } from "@/components/ApplicationHeader";
 import { BandBadge } from "@/components/BandBadge";
 import { DataSheetTable } from "@/components/DataSheetTable";
+import { DraftNotesCard } from "@/components/DraftNotesCard";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { FitSummary } from "@/components/FitSummary";
 import { RequestEditDialog } from "@/components/RequestEditDialog";
@@ -145,6 +146,7 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
           <StoryWaitingNotice />
           {detail.resumeOutOfDate && <ResumeOutOfDateNotice applicationId={application.id} />}
           <ResumeDiffSummary diff={diff} storyItems={storyItems} />
+          <DraftNotesCard report={detail.draftReport} headerGaps={detail.headerGaps} />
           <Card title={t("review:dataSheet.title")} description={t("review:dataSheet.description")}>
             {dataSheet === null ? (
               <p className="text-sm text-muted">{t("review:dataSheet.none")}</p>

@@ -57,7 +57,7 @@ describe("migrations", () => {
     expect(readSchemaVersion(db)).toBe(newestMigrationNumber());
     expect(tables).toEqual([
       "answers", "application_resumes", "applications", "approvals", "companies", "draft_reports", "feed_cache", "fits",
-      "history_events", "jobs", "master_resume", "profile", "questions", "resume_versions", "run_tasks",
+      "history_events", "jobs", "master_preferences", "master_resume", "profile", "questions", "resume_versions", "run_tasks",
       "runs", "settings", "story_items", "submissions", "tailoring_plans", "uploads",
     ]);
     db.close();

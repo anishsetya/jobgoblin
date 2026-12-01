@@ -19,6 +19,7 @@ import { claudeRoutes } from "./routes/claude";
 import { eventRoutes } from "./routes/events";
 import { exportRoutes } from "./routes/export";
 import { jobsRoutes } from "./routes/jobs";
+import { masterResumeRoutes } from "./routes/masterResume";
 import { openRoutes } from "./routes/open";
 import { pipelineRoutes } from "./routes/pipeline";
 import { profileRoutes } from "./routes/profile";
@@ -73,6 +74,7 @@ function mountApi(app: Hono<AppEnv>, ctx: ServerContext): void {
   app.route("/api", questionRoutes(ctx));
   app.route("/api", profileRoutes(ctx));
   app.route("/api", storyRoutes(ctx));
+  app.route("/api", masterResumeRoutes(ctx));
   app.route("/api", setupRoutes(ctx));
   app.route("/api", settingsRoutes(ctx));
   app.route("/api", backupRoutes(ctx));

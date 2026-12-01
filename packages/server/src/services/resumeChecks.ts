@@ -9,6 +9,7 @@ import type { Application, Job, ResumeBody, ResumeCheckError, StoryItem } from "
 import { checkDraftAgainstPlan, checkLimits, findBannedTerms, traceResume, type TextToCheck } from "@jobgoblin/core";
 import { getProfileSection, getSettings, getTailoringPlan, listLimitCandidates, listStoryItems } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
+import { hiddenItemIds } from "./masterResume";
 
 export function checkDraftContent(
   ctx: ServerContext,
@@ -21,6 +22,7 @@ export function checkDraftContent(
     ...traceResume(body, storyItems),
     ...findBannedTerms(textsOf(body), getProfileSection(ctx.db, "rules").bannedTerms),
     ...checkAgainstTailoringPlan(ctx, application, body, storyItems),
+    ...refuseHiddenLines(body, hiddenItemIds(ctx)),
   ];
 
   // The backstop: tailoring was admitted within the limits, but they may have changed since.
@@ -50,6 +52,38 @@ function checkAgainstTailoringPlan(
     return [{ code: "no-plan", path: "plan", message }];
   }
   return checkDraftAgainstPlan(body, plan, storyItems);
+}
+
+// The person hid these lines in Main resume, so no resume may use them (#55).
+function refuseHiddenLines(body: ResumeBody, hidden: ReadonlySet<string>): ResumeCheckError[] {
+  if (hidden.size === 0) return [];
+  return citedPartsOf(body)
+    .filter((part) => hidden.has(part.src))
+    .map((part) => ({
+      code: "hidden",
+      path: part.path,
+      message: `The person hid "${part.src}" from their resumes. Leave it out, and choose another item.`,
+    }));
+}
+
+// Every part of the resume that cites a story item, with where it is.
+export function citedPartsOf(body: ResumeBody): { path: string; src: string }[] {
+  const parts: { path: string; src: string }[] = [];
+  if (body.headline !== null) parts.push({ path: "headline", src: body.headline.src });
+  const sections = [
+    ["sections.experience", body.sections.experience],
+    ["sections.projects", body.sections.projects],
+  ] as const;
+  for (const [sectionPath, entries] of sections) {
+    entries.forEach((entry, entryIndex) => {
+      parts.push({ path: `${sectionPath}[${entryIndex}]`, src: entry.src });
+      entry.bullets.forEach((bullet, bulletIndex) => {
+        parts.push({ path: `${sectionPath}[${entryIndex}].bullets[${bulletIndex}]`, src: bullet.src });
+      });
+    });
+  }
+  body.skills.forEach((skill, index) => parts.push({ path: `skills[${index}]`, src: skill.src }));
+  return parts;
 }
 
 // Every piece of text on the resume with the place it is, in the form findBannedTerms reports.

@@ -52,13 +52,13 @@ export const recordTailoringPlanTool = defineTool({
 export const submitResumeDraftTool = defineTool({
   name: "submit_resume_draft",
   description:
-    "Submit a resume draft for one application. It is checked against Your story, your tailoring plan (best achievements shown, enough covered keywords, no gap claimed), the banned terms and the one-page limit. If it fails, every error comes back at once with its path.",
+    "Submit a resume draft for one application. It is checked against Your story, your tailoring plan (best achievements shown, enough covered keywords, no gap claimed), the banned terms, the one-page limit, and that the page is nearly full while Your story has achievements left to add. If it fails, every error comes back at once with its path.",
   input: SubmitResumeDraftInput,
   output: SubmitResumeDraftOutput,
   readOnly: false,
   handle: async (call, input) => {
     assertRunMayUseApplication(call, input.applicationId);
-    const outcome = await submitResumeDraft(call.ctx, input);
+    const outcome = await submitResumeDraft(call.ctx, { ...input, editNote: call.run.input.editNote ?? null });
     return replyFromOutcome(
       outcome,
       "Call complete_task for this application with outcome done.",

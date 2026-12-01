@@ -71,6 +71,9 @@ export type ResumeHeader = z.infer<typeof ResumeHeader>;
 //   best-missing    one of the plan's top achievements is not on the resume
 //   keywords        too few of the plan's covered keywords are readable on the resume
 //   gap-claimed     the resume mentions a must-have the plan named as a gap
+// Other checks (epic #58):
+//   hidden          a part cites an item the person hid from their resumes (#55)
+//   page-short      the page is well short of full while confirmed achievements are left unused (#56)
 export const ResumeCheckErrorCode = z.enum([
   "schema",
   "untraced",
@@ -85,6 +88,8 @@ export const ResumeCheckErrorCode = z.enum([
   "best-missing",
   "keywords",
   "gap-claimed",
+  "hidden",
+  "page-short",
 ]);
 export type ResumeCheckErrorCode = z.infer<typeof ResumeCheckErrorCode>;
 

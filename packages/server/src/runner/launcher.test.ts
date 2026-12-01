@@ -155,7 +155,7 @@ describe("a tailor run", () => {
 
     expect(getRun(server.ctx.db, run.id)?.status).toBe("done");
     expect(getApplication(server.ctx.db, applicationId)?.status).toBe("Awaiting approval");
-    expect(toolCallsInTranscript(server, run.id).filter((tool) => tool === "mcp__jobgoblin__submit_resume_draft")).toHaveLength(2); // refused once, then accepted
+    expect(toolCallsInTranscript(server, run.id).filter((tool) => tool === "mcp__jobgoblin__submit_resume_draft")).toHaveLength(3); // refused for the lies, then short of the dropped line, then accepted
   }, RUN_TIMEOUT_MS);
 
   it("leaves an application with a question open while the rest are done, and answering it queues one more run", async () => {

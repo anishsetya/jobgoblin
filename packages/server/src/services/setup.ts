@@ -11,7 +11,7 @@ import {
   type UploadKind,
   TODO,
 } from "@jobgoblin/schemas";
-import { buildMasterResume, redactContactDetails } from "@jobgoblin/core";
+import { redactContactDetails } from "@jobgoblin/core";
 import { extractResumeText, ResumeFileError } from "@jobgoblin/render";
 import {
   getProfileSection,
@@ -20,13 +20,13 @@ import {
   listRunsByStatus,
   listStoryItemsByStatus,
   newId,
-  saveMasterResume,
   saveProfileSection,
   setSetting,
   type Upload,
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceProfileChange, saveChangesSoon } from "./changes";
+import { rebuildMasterResume } from "./masterResume";
 import { voidChangedApprovals } from "./approvalVoiding";
 import { queueRun } from "./runs";
 import { getSettingsResponse } from "./settings";
@@ -139,8 +139,7 @@ export function finishSetup(ctx: ServerContext): SettingsResponse {
     throw unavailable("no-person-folder", "Choose where Jobgoblin keeps your files first.", "Go back to the folder step.");
   }
   refuseWhileStoryIsWaiting(ctx);
-  const confirmed = listStoryItemsByStatus(ctx.db, "confirmed");
-  saveMasterResume(ctx.db, buildMasterResume(confirmed), ctx.now().toISOString());
+  rebuildMasterResume(ctx);
   setSetting(ctx.db, "setupComplete", true);
 
   ctx.bus.emit({ type: "needs-you.changed" });

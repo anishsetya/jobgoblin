@@ -45,9 +45,10 @@ You have no web access. Take your time on each application: the quality of the p
    follow it: call `complete_task` with outcome `failed` and the note it gives, and go on to the next application.
    With an `editNote` and an earlier `plan`, record a new plan when the note changes what should lead.
 5. **Write the resume to the plan**, starting from `master`:
-   - **Choose.** The plan's top 3 `bestItemIds` must be on the page. Fill the rest with the achievements that show
-     covered must-haves. Leave out achievements that say nothing to this job, even if the master has them. A strong
-     entry has 2 to 4 bullets; an entry that does not help this job may keep 1, or none if it is a project.
+   - **Choose.** The plan's top 3 `bestItemIds` must be on the page. Fill the rest of the page with the achievements
+     that show covered must-haves, then the strongest others: a full page reads as finished. Prefer a line that says
+     something to this job over one that doesn't, even if the master has it. A strong entry has 2 to 4 bullets; an
+     entry that does not help this job may keep 1, or none if it is a project.
    - **Order.** Experience stays newest first. Within each entry, put the bullet that matters most to this job first.
      Put the project that fits this job best first.
    - **Reword with taste.** Rewrite each bullet for this job. This is where tailoring happens:
@@ -77,7 +78,10 @@ You have no web access. Take your time on each application: the quality of the p
    - the plan: the top 3 best achievements are on the page, at least three quarters of the covered keywords are
      readable on it, and no gap is mentioned,
    - the banned terms, in your text and in the printed page,
-   - that the printed page is exactly one page.
+   - that the printed page is exactly one page,
+   - that the page is nearly full (85%) while Your story has confirmed achievements the resume leaves out. A half
+     empty page looks unfinished: when it says the page is short, add the unused achievements that help this job most
+     (it names the strongest), under their own entries.
 
    It succeeds: go to step 7 with outcome `done`. It returns `ok: false` with errors, each with a `path` and a plain
    `message`: fix every error in one go and submit again. For a page that is too long, shorten the longest bullets or

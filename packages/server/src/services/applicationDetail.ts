@@ -3,18 +3,20 @@
 // the approval, the answers and where they stand, the history, and which buttons are allowed.
 // The data sheet is rebuilt from the profile on every request, so what the person sees is what Approve will check.
 // Spec: ARCHITECTURE.md section 5.9 (ApplicationDetail) and 8.5.
-import type { Answer, ApplicationDetail, DataSheet, ResumeBody } from "@jobgoblin/schemas";
+import type { Answer, ApplicationDetail, DataSheet, ResumeBody, ResumeHeaderGap } from "@jobgoblin/schemas";
 import { allowedMoves, diffAgainstMaster, fillPlaceholders } from "@jobgoblin/core";
 import {
   getDraftReport,
   getFit,
   getLatestApproval,
+  getProfileSection,
   getSubmissionForApplication,
   listAnswers,
   listApplicationResumes,
   listHistoryEvents,
   listQuestionsForApplication,
   listStoryItemsByIds,
+  listStoryItemsByStatus,
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { computeActions } from "./applicationActions";
@@ -58,6 +60,7 @@ export function getApplicationDetail(ctx: ServerContext, applicationId: string):
     untracedLines,
     draftReport: current === null ? null : getDraftReport(ctx.db, applicationId, current.versionId),
     resumeOutOfDate: isResumeOutOfDate(ctx, application, currentStoryVersion(ctx)),
+    headerGaps: current === null ? [] : findHeaderGaps(ctx, current.stored.body),
     dataSheet: sheet?.dataSheet ?? null,
     dataSheetHash: sheet?.hash ?? null,
     approval,
@@ -82,6 +85,20 @@ function citedItemIds(body: ResumeBody | null): string[] {
   }
   ids.push(...body.skills.map((skill) => skill.src), ...body.education.map((school) => school.src));
   return ids;
+}
+
+// What the header would print but can't: an empty location or link in Form answers, or no headline at all.
+// A placeholder value ("TODO") counts as empty.
+function findHeaderGaps(ctx: ServerContext, body: ResumeBody): ResumeHeaderGap[] {
+  const contact = getProfileSection(ctx.db, "contact");
+  const isEmpty = (value: string | undefined): boolean => value === undefined || value.trim() === "" || value === "TODO";
+  const gaps: ResumeHeaderGap[] = [];
+  if (isEmpty(contact.location)) gaps.push("location");
+  if (isEmpty(contact.linkedin)) gaps.push("linkedin");
+  if (isEmpty(contact.github)) gaps.push("github");
+  const hasHeadlineItem = listStoryItemsByStatus(ctx.db, "confirmed").some((item) => item.kind === "headline");
+  if (body.headline === null && !hasHeadlineItem) gaps.push("headline");
+  return gaps;
 }
 
 // The answers are saved with {placeholders}; the person copies them into a form, so they see the real values.

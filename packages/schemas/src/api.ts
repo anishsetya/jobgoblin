@@ -172,6 +172,11 @@ export const UntracedResumeLine = z.object({
 });
 export type UntracedResumeLine = z.infer<typeof UntracedResumeLine>;
 
+// A part of the resume's header that would print but has nothing in it, so the header looks bare (#56):
+// location, LinkedIn and GitHub come from Form answers, a headline from a headline item in Your story.
+export const ResumeHeaderGap = z.enum(["location", "linkedin", "github", "headline"]);
+export type ResumeHeaderGap = z.infer<typeof ResumeHeaderGap>;
+
 // Everything the Review, Open application and Application screens need, in one response.
 export const ApplicationDetail = z.object({
   application: Application,
@@ -185,6 +190,7 @@ export const ApplicationDetail = z.object({
   untracedLines: z.array(UntracedResumeLine), // empty unless Your story changed after the resume was made
   draftReport: DraftReport.nullable(), // what the server noticed about the current draft (page fill, notes)
   resumeOutOfDate: z.boolean(), // awaiting approval, and made before the last change to Your story
+  headerGaps: z.array(ResumeHeaderGap), // empty unless the header lacks a location, a link or a headline
   dataSheet: DataSheet.nullable(),
   dataSheetHash: Sha256Hex.nullable(), // sent back on approve, so approval covers exactly this sheet
   approval: Approval.nullable(),

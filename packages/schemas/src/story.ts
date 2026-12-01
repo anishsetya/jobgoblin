@@ -33,6 +33,9 @@ export const StoryItemData = z.object({
   endDate: EndDate.optional(),
   tools: z.array(z.string()).default([]),
   numbers: z.array(z.string()).default([]), // "40%", "$2M", "500"
+  // Skills only: the group the person's resume puts the skill in ("Languages", "Cloud"), so the resume can
+  // print one line per group. Setup reads it from the uploaded resume; it is never a fact a resume checks.
+  category: z.string().optional(),
 });
 export type StoryItemData = z.infer<typeof StoryItemData>;
 

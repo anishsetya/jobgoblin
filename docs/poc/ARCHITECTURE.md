@@ -271,7 +271,9 @@ No file or network access. Rule failures the caller must show are returned as va
 | `bannedTerms.ts` | `findBannedTerms(texts: { path, text }[], bannedTerms)` → `ResumeCheckError[]` (code `banned`, or the code passed in, so the PDF check reports `banned-in-pdf`) |
 | `versionId.ts` | `canonicalJson(value)`, `sha256Hex(stringOrBytes)`, `resumeVersionId(body, headerHash, templateVersion)`, `shortVersionId(id)`, `headerHash(header)` |
 | `dataSheet.ts` | `buildDataSheet({ applicationId, profile, region, resumeVersion })`, `hashDataSheet(sheet)`, `requiredMissing(sheet)`, `placeholderDataSheet(sheet)` (personal values replaced by `{key}`), `fillPlaceholders(text, sheet)`. Work authorization comes from the job's own country; a `REMOTE` job (no country named) uses the country the person lives in. Another country's answers are never borrowed: a country never answered stays Missing |
-| `masterResume.ts` | `buildMasterResume(storyItems)`: confirmed items only; experiences newest first with up to 4 achievements each; up to 2 projects with up to 2 achievements; the first confirmed headline; up to 12 skills; all education |
+| `masterResume.ts` | `buildMasterResume(storyItems, { preferences, demand })` and `fitMasterToPage(storyItems, options, measure)`: confirmed items only, minus the person's hidden ones; achievements ranked by evidence (`storyStrength.ts`: a number, an ownership verb, named tools, must-haves the hunt saw; a line describing the employer last), skills by how often achievements and must-haves name them; the person's order and pins first; experiences newest first (up to 10 achievements each), up to 3 projects (4 each) ranked by their strongest line, up to 20 skills, all education. `fitMasterToPage` drops the weakest unpinned lines (never a job's strongest, never below 8 skills) until the real template says one page |
+| `storyStrength.ts` | `achievementStrength(item, demand)`, `skillWeight(skill, confirmed, demand)`, `describesEmployerNotWork(text)` |
+| `storyVersion.ts` | `storyVersionOf(storyItems)`: a fingerprint of the confirmed items, stored with each draft |
 | `resumeDiff.ts` | `diffAgainstMaster(tailored, master)` → `ResumeDiff` |
 | `jobFilters.ts` | `dedupeKey(company, title, location)`, `classifyRegion(location)`, `isRemoteLocation(location)`, `homeRegionOf(location)`, `regionName(code)`, `yearsLimitFor(profile)`, `codeFilterTargetsFor(profile)`, `codeFilter(posting, targets)` → `{ passes: true } | { passes: false, reason }` (roles to avoid by title, years required above the limit, outside the places chosen, on-site outside the cities chosen). Places: none chosen passes everything; a job in a chosen country passes, on-site or remote; a remote job also passes when `REMOTE` is chosen and it names no country, or when `REMOTE` is the only choice; an on-site job in a chosen city passes. Cities: with cities chosen, an on-site job must name one as a whole word; remote jobs always pass. Reasons name places in words ("United States"), never codes |
 | `redaction.ts` | `redactContactDetails(text)` → `{ redacted, found: Partial<ContactSection> }` (D10) |
@@ -322,7 +324,8 @@ Tables:
 | --- | --- |
 | `profile` | section PK, data JSON, updated_at (all seven sections, including targets and rules) |
 | `story_items` | id PK, kind, parent_id, status, data JSON, keywords JSON, created_at, updated_at |
-| `master_resume` | id = 1, body JSON, updated_at |
+| `master_resume` | id = 1, body JSON, updated_at; rebuilt when setup finishes, on every change to Your story or the preferences, and after a hunt |
+| `master_preferences` | id = 1, data JSON (`MasterPreferences`), updated_at |
 | `uploads` | id, kind (resume, linkedin), file_name, redacted_text, uploaded_at |
 | `companies` | id, name, ats, slug, status |
 | `jobs` | job_id PK, dedupe_key (indexed), source, company, title, location, region, url, text, questions JSON, posted_at, found_at, seen_at, filtered_reason |
@@ -367,13 +370,16 @@ Backups (`src/backups.ts`; file names and retention are in `src/backupFiles.ts`)
 ### 8.1 Render (`packages/render`)
 
 ```ts
-TEMPLATE_VERSION = "t1"
-createResumeRenderer({ templatesDir }): { renderResumePdf(input: { header, body, storyItems, versionId }): Promise<Uint8Array> }
+TEMPLATE_VERSION = "t2"
+createResumeRenderer({ templatesDir }): {
+  renderResumePdf(input: { header, body, storyItems, versionId, templateVersion? }): Promise<Uint8Array>,
+  measureResume(input): { pages, pageFill }   // synchronous: a Typst metadata marker after the content reports where it ends
+}
 readPdf(bytes): Promise<{ pages: number, text: string }>
 extractResumeText(bytes, fileName): Promise<string>        // PDF (pdfjs-dist) or Word (mammoth)
 ```
 
-The template (`templates/t1/resume.typ`) ports the prototype's `resume/design.yaml`: Jake's resume layout, one column, US letter, 0.5 in top and bottom and 0.6 in side margins, New Computer Modern, small-caps section titles with a full rule, company and location on row one, title and dates on row two. Data goes in as JSON through `sys.inputs`; untrusted text is never concatenated into Typst markup. The PDF's metadata carries the version id.
+The template (`templates/t1/resume.typ`) ports the prototype's `resume/design.yaml`: Jake's resume layout, one column, US letter, 0.5 in top and bottom and 0.6 in side margins, New Computer Modern, small-caps section titles with a full rule, company and location on row one, title and dates on row two. Data goes in as JSON through `sys.inputs`; untrusted text is never concatenated into Typst markup. The PDF's metadata carries the version id. `t2` (epic #58, #56) gives a second row that won't fit beside its date a line of its own (the date moves up, the location joins the heading), and prints one line per skill group when skills have a `category` (setup reads it from the uploaded resume). A resume renders with the template version it was made with.
 
 ### 8.2 Truth trace rules (`core/truthTrace.ts`)
 
@@ -417,7 +423,7 @@ The plan is stored in `tailoring_plans` (one row per application) and returned i
    - fewer than 75% of the covered keywords are readable on the page (`keywords`),
    - a line names a gap (`gap-claimed`).
 3. Build the header from the contact section; `versionId = resumeVersionId(body, headerHash(header), TEMPLATE_VERSION)`.
-4. Render the preview PDF and `readPdf` it: exactly one page (`pages`), and `findBannedTerms` over its text (`banned-in-pdf`).
+4. Render the preview PDF and `readPdf` it: exactly one page (`pages`), and `findBannedTerms` over its text (`banned-in-pdf`). Then `measureResume` for the page fill (`services/pageFill.ts`): under 85% is refused (`page-short`, naming the strongest unused achievements) while confirmed achievements are left out, unless the run is a request edit; with nothing left to add it is accepted with a `short-page` note for Review. A draft citing a line the person hid is refused (`hidden`).
 5. One transaction: insert `resume_versions` if new; insert or keep `application_resumes` (draft); set `applications.resume_version`; move Scored or Long shot → Tailored (run) → Awaiting approval (server), or Tailored → Awaiting approval for a request edit; history event `resume-drafted`.
 6. Return `{ versionId, shortId, status, coverage }`, or `ok: false` with every error at once so the run can fix them in one go.
 
@@ -586,7 +592,7 @@ React 19 + Vite + Tailwind 4 + TanStack Query + TanStack Router (code-based rout
 | `/apply/:id` | Posting link (opens in the browser), I submitted (proof type and proof) right under the introduction so it is in view on arrival, Open resume file, a copy button for every field of the **frozen** `approval.dataSheet` and every answer (or a sentence for `answersState` when there are none); "Your details changed since you approved. Review it again." when the approval is void |
 | `/pipeline` | Board by status group (columns at least 15rem wide that share the width and wrap onto a new row, so none is hidden sideways) and list view, search, filters, overdue follow-ups in amber |
 | `/apps/:id` | Job description, fit, resume versions, answers (or the same `answersState` sentence as `/apply/:id`), history, status change (only `allowedStatusMoves`), Withdraw, Undo skip, Tailor, Ask about this application |
-| `/profile/:tab` | Your story, Form answers, Targets (including hard skips and flags), Banned words |
+| `/profile/:tab` | Your story, Main resume (the master as it prints: pin, hide and order lines; lines that didn't fit can be brought back), Form answers, Targets (including hard skips and flags), Banned words |
 | `/settings` | Claude connection, folder, limits, tracker status and Open tracker, backups (last backup time, Back up now, Restore), export CSV and xlsx |
 
 - `src/api/client.ts`: `apiFetch(path, init)` adds the token and turns an `ApiError` into a thrown `ApiProblem` whose message and action the UI shows.

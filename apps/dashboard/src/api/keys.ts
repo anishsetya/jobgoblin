@@ -10,6 +10,7 @@ export const queryKeys = {
     applicationId === undefined ? (["application"] as const) : (["application", applicationId] as const),
   profile: () => ["profile"] as const,
   story: () => ["story"] as const,
+  masterResume: () => ["master-resume"] as const,
   // A run's latest state, kept up to date by live updates (see runs.ts, useLiveRun). Never fetched.
   run: (runId: string) => ["run", runId] as const,
   claudeStatus: () => ["claude-status"] as const,

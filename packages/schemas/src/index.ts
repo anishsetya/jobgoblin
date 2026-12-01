@@ -8,6 +8,7 @@ export * from "./fit";
 export * from "./resume";
 export * from "./tailoringPlan";
 export * from "./draftReport";
+export * from "./masterResume";
 export * from "./application";
 export * from "./dataSheet";
 export * from "./submission";

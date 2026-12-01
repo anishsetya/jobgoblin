@@ -1,6 +1,7 @@
 // A run submits a resume draft (submit_resume_draft). The draft is checked against Your story, its tailoring
 // plan, the banned words and the limits; rendered; read back to make sure it is exactly one page with no
-// banned word in the printed text; and only then saved, with the application moving to "Awaiting approval".
+// banned word in the printed text and full enough (#56); and only then saved, with the application moving to
+// "Awaiting approval". A report keeps the Your story fingerprint, the page fill and notes for Review.
 // The reply tells the run how many of the plan's covered keywords the resume shows.
 // Every problem is returned at once as a value, so the run can fix the whole draft and submit again.
 // Truthfulness control: nothing reaches the person's review unless it traces to what they confirmed.
@@ -8,6 +9,7 @@
 import {
   ResumeBody,
   type Application,
+  type DraftNote,
   type KeywordCoverage,
   type ResumeCheckError,
   type ResumeHeader,
@@ -30,6 +32,8 @@ import { finishApplicationChange } from "./changes";
 import { recordHistory } from "./history";
 import { loadApplicationOrFail, loadJobOfApplication } from "./loaders";
 import { moveApplication } from "./moves";
+import { hiddenItemIds } from "./masterResume";
+import { judgePageFill } from "./pageFill";
 import { checkDraftContent, schemaErrorsOf } from "./resumeChecks";
 import { savePreview } from "./resumePdf";
 import { buildResumeHeader, chooseShortId, versionIdFor } from "./resumeVersions";
@@ -39,7 +43,7 @@ const DRAFTABLE_STATUSES = ["Scored", "Long shot", "Tailored"];
 
 export async function submitResumeDraft(
   ctx: ServerContext,
-  request: { applicationId: string; body: unknown },
+  request: { applicationId: string; body: unknown; editNote?: string | null },
 ): Promise<Outcome<SubmitResumeDraftOutput>> {
   const application = loadApplicationOrFail(ctx, request.applicationId);
   if (!DRAFTABLE_STATUSES.includes(application.status)) {
@@ -57,16 +61,33 @@ export async function submitResumeDraft(
 
   const header = buildResumeHeader(getProfileSection(ctx.db, "contact"));
   const versionId = versionIdFor(parsed.data, header);
-  const pdf = await ctx.renderer.renderResumePdf({ header, body: parsed.data, storyItems: listStoryItems(ctx.db), versionId });
+  const storyItems = listStoryItems(ctx.db);
+  const pdf = await ctx.renderer.renderResumePdf({ header, body: parsed.data, storyItems, versionId });
   const pdfErrors = await checkRenderedPdf(ctx, pdf);
   if (pdfErrors.length > 0) return failed(pdfErrors);
 
-  saveDraft(ctx, application, parsed.data, header, versionId);
+  // How full the one page is (#56): too short is refused while Your story has more to add.
+  const { pageFill } = ctx.renderer.measureResume({ header, body: parsed.data, storyItems, versionId });
+  const hidden = hiddenItemIds(ctx);
+  const usableItems = storyItems.filter((item) => item.status === "confirmed" && !hidden.has(item.id));
+  const isEditRequest = (request.editNote ?? "").trim() !== "";
+  const fill = judgePageFill(ctx, { body: parsed.data, pageFill, usableItems, isEditRequest });
+  if (fill.errors.length > 0) return failed(fill.errors);
+  const notes = [...fill.notes];
+
+  saveDraft(ctx, application, parsed.data, header, versionId, { pageFill, notes });
   savePreview(ctx, versionId, pdf);
   finishApplicationChange(ctx, application.id);
 
   const shortId = chooseShortId(ctx.db, versionId);
-  return succeeded({ versionId, shortId, status: "Awaiting approval", coverage: coverageOf(ctx, application.id, parsed.data) });
+  return succeeded({
+    versionId,
+    shortId,
+    status: "Awaiting approval",
+    coverage: coverageOf(ctx, application.id, parsed.data),
+    pageFill,
+    notes,
+  });
 }
 
 // A draft only gets this far with a plan (checkDraftContent refuses one without), so the plan is there.
@@ -111,6 +132,7 @@ function saveDraft(
   body: ResumeBody,
   header: ResumeHeader,
   versionId: SubmitResumeDraftOutput["versionId"],
+  report: { pageFill: number; notes: DraftNote[] },
 ): void {
   const now = ctx.now().toISOString();
   ctx.db.transaction(() => {
@@ -129,8 +151,8 @@ function saveDraft(
       applicationId: application.id,
       versionId,
       storyVersion: storyVersionOf(listStoryItems(ctx.db)),
-      pageFill: null,
-      notes: [],
+      pageFill: report.pageFill,
+      notes: report.notes,
       createdAt: now,
     });
     updateApplicationFields(ctx.db, application.id, { resumeVersion: versionId, tailorError: null }, now);

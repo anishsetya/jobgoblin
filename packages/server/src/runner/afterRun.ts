@@ -1,14 +1,16 @@
 // What follows a run that has ended:
-//   hunt or paste  -> admit the scored applications to tailoring (best scores first, within the limits)
+//   hunt or paste  -> rebuild the master resume (the jobs' must-haves weigh skills), then admit the scored
+//                     applications to tailoring (best scores first, within the limits)
 //   tailor         -> an application whose draft never passed gets ONE retry run on sonnet; after that the person is told
 //                     why ("Couldn't tailor this one: ...") and decides
 //   anything else  -> nothing (answers runs report through their tasks)
 // A cancelled or blocked run starts nothing new: the person (Retry) or a sign-in decides what happens next.
 // Spec: ARCHITECTURE.md section 10 ("After a run"); packages/server/README.md ("What the launcher plugs in", 5).
 import type { Application, Run, RunTask } from "@jobgoblin/schemas";
-import { getApplication, listRunTasks, updateApplicationFields } from "@jobgoblin/storage";
+import { getApplication, getSetting, listRunTasks, updateApplicationFields } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceApplication, saveChangesSoon } from "../services/changes";
+import { rebuildMasterResume } from "../services/masterResume";
 import { queueRun } from "../services/runs";
 import { ServiceError } from "../services/serviceError";
 import { admitAfterHuntOrPaste } from "../services/tailoring";
@@ -21,6 +23,7 @@ export function afterRun(ctx: ServerContext, run: Run): void {
   if (run.status === "cancelled" || run.status === "blocked") return;
 
   if (run.kind === "hunt" || run.kind === "paste") {
+    if (getSetting(ctx.db, "setupComplete")) rebuildMasterResume(ctx);
     admitAfterHuntOrPaste(ctx);
   } else if (run.kind === "tailor") {
     retryOrExplainFailedTailoring(ctx, run);

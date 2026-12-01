@@ -44,6 +44,8 @@ describe("the fake claude's failure modes", () => {
           shortId: "r-cccccccc",
           status: "Awaiting approval",
           coverage: { shown: 0, total: 0, missing: [] },
+          pageFill: 0.9,
+          notes: [],
         }),
       complete_task: () => ok({ done: 1, total: 1 }),
     });
