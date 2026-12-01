@@ -30,7 +30,18 @@
     "savedCheckThenGoOn_one": "Saved. Check the note under {{labels}} above, then save again to go on.",
     "savedCheckThenGoOn_other": "Saved. Check the notes under {{labels}} above, then save again to go on.",
     "workAuthorizationHint":"What you will say when a form asks about working in each country you chose.",
-    "eeoHint": "Optional questions some forms ask. Decline to self-identify is a fine answer.",
+    "eeoHint": "Optional questions some forms ask, with the choices those forms offer. Decline to self-identify is a fine answer.",
+    "ownWords": "{{value}} (your own words: pick the choice that fits)",
+    "pay": {
+      "description": "One yearly base salary for each country, in its own currency. A form gets it as a plain amount.",
+      "inCountry": "Expected base salary in {{country}}",
+      "elsewhere": "Expected base salary anywhere else",
+      "hint": {
+        "US": "For example 150000 or 150k. A form gets $150,000.",
+        "IN": "For example 3000000 or 30 LPA. A form gets ₹30,00,000.",
+        "other": "A yearly amount with its currency, for example EUR 80,000."
+      }
+    },
     "places": {
       "hint": "Jobgoblin only looks for jobs you can do from here. Remote is a way of working: a remote job is done from where you live.",
       "legend": "Tick every place that fits",

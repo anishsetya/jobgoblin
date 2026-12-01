@@ -64,15 +64,46 @@ export const EmploymentSection = z.object({
 });
 export type EmploymentSection = z.infer<typeof EmploymentSection>;
 
-// Personal.
+// Personal. One expected base salary for each country the person can work in, keyed by region code, as a
+// form wants it in that country ("$150,000", "₹30,00,000"). `expectedBase` is the answer for anywhere else,
+// and what older profiles hold: core's expectedBaseFor reads a country's amount out of it when it names one
+// ("30 LPA in India, $150k in the US").
 export const CompensationSection = z.object({
   expectedBase: TextOrTodo,
+  byRegion: z.record(z.string(), z.string()).default({}),
 });
 export type CompensationSection = z.infer<typeof CompensationSection>;
 
 // What EEO questions get unless the person chooses otherwise.
 export const EEO_DEFAULT_ANSWER = "Decline to self-identify";
 const EeoAnswer = z.string().default(EEO_DEFAULT_ANSWER);
+
+// The choices US application forms offer for each EEO question, in the order forms list them, declining last.
+// The dashboard offers exactly these, and core's standardEeoAnswer matches an answer typed in the person's
+// own words ("Not", "Indian or Asian") to the choice it means.
+export const EEO_CHOICES = {
+  gender: ["Male", "Female", "Non-binary", EEO_DEFAULT_ANSWER],
+  raceEthnicity: [
+    "American Indian or Alaska Native",
+    "Asian",
+    "Black or African American",
+    "Hispanic or Latino",
+    "Native Hawaiian or Other Pacific Islander",
+    "White",
+    "Two or more races",
+    EEO_DEFAULT_ANSWER,
+  ],
+  veteranStatus: [
+    "I am not a protected veteran",
+    "I identify as one or more of the classifications of protected veteran",
+    EEO_DEFAULT_ANSWER,
+  ],
+  disability: [
+    "No, I do not have a disability and have not had one in the past",
+    "Yes, I have a disability, or have had one in the past",
+    EEO_DEFAULT_ANSWER,
+  ],
+} as const satisfies Record<string, readonly string[]>;
 
 // Personal.
 export const EeoSection = z.object({
