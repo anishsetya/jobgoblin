@@ -12,6 +12,12 @@
     "backupsFound": "Backups found in this folder",
     "dataFolder": "Jobgoblin keeps its own working files in {{path}}."
   },
+  "quality": {
+    "title": "Resume quality",
+    "description": "Extra checks on each tailored resume.",
+    "reviewDrafts": "Have a second reader check each resume before it is saved",
+    "reviewDraftsHint": "A stronger Claude model reads the posting and the draft as the hiring manager would and points out up to five weak spots, which the tailoring then fixes once. Uses more of your Claude plan. Applies to resumes made from now on."
+  },
   "limits": {
     "title": "Limits",
     "description": "These keep your search focused and within your Claude plan.",

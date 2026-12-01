@@ -10,11 +10,14 @@ import path from "node:path";
 import type { ApplicationStatus, Run } from "@jobgoblin/schemas";
 import {
   getApplication,
+  getDraftReport,
   getRun,
   insertRun,
   listApplicationsByStatus,
   listQuestionsForApplication,
   listRecentRuns,
+  listStoryItems,
+  setSetting,
 } from "@jobgoblin/storage";
 import { afterEach, describe, expect, it } from "vitest";
 import type { StartOptions } from "../context";
@@ -24,6 +27,7 @@ import { cancelRun, dismissRun, retryRun, startHunt } from "../services/runLifec
 import { queueRun } from "../services/runs";
 import { chooseFolder } from "../services/settings";
 import { openServerDatabase } from "../services/serverDatabase";
+import { saveInterviewAnswers, startStoryRun } from "../services/storyInterview";
 import { requestTailor } from "../services/tailoring";
 import { aScoredApplication, demoFeedsDir, repoRoot, seedAlexRivera } from "../services/testSupport";
 import { startServer, type RunningServer } from "../startServer";
@@ -211,6 +215,40 @@ async function pasteRun(server: RunningServer): Promise<Run> {
   return run;
 }
 
+describe("the resume quality runs (epic #58)", () => {
+  it("records a reviewer finding on the draft when the person turned the reviewer on (#57)", async () => {
+    const server = await startedServer();
+    setSetting(server.ctx.db, "reviewDrafts", true);
+    const applicationId = aScoredApplication(server.ctx);
+
+    const run = requestTailor(server.ctx, applicationId);
+    await waitForQueueToEmpty(server);
+
+    expect(getRun(server.ctx.db, run.id)?.input.reviewDrafts).toBe(true);
+    const application = getApplication(server.ctx.db, applicationId);
+    expect(application?.status).toBe("Awaiting approval");
+    const report = getDraftReport(server.ctx.db, applicationId, application?.resumeVersion ?? "");
+    expect(report?.notes.filter((note) => note.code === "review")).toHaveLength(1);
+  }, RUN_TIMEOUT_MS);
+
+  it("turns interview answers into pending lines under the job with a story run (#54)", async () => {
+    const server = await startedServer();
+    saveInterviewAnswers(server.ctx, "exp-northwind", {
+      built: "Built the carrier rate importer in Go for 40 carriers",
+      tools: "Go, Kafka",
+      scale: "",
+      part: "",
+      outcome: "",
+    });
+
+    const run = startStoryRun(server.ctx, ["exp-northwind"]);
+    await waitForQueueToEmpty(server);
+
+    expect(getRun(server.ctx.db, run.id)?.status).toBe("done");
+    const suggested = listStoryItems(server.ctx.db).filter((item) => item.status === "pending");
+    expect(suggested).toEqual([expect.objectContaining({ parentId: "exp-northwind", data: expect.objectContaining({ tools: ["Go"], numbers: ["40"] }) })]);
+  }, RUN_TIMEOUT_MS);
+});
 describe("a run that does not go well", () => {
   it.each([
     ["usage-limit", "blocked", "Your Claude plan limit is reached. It resets"],

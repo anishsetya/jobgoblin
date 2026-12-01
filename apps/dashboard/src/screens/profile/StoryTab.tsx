@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
 import { StoryList } from "@/components/StoryList";
+import { TellUsMoreDialog } from "@/components/TellUsMoreDialog";
 
 export function StoryTab() {
   const { t } = useTranslation();
@@ -36,7 +37,11 @@ export function StoryTab() {
       {items.filter((item) => item.status !== "rejected").length === 0 ? (
         <EmptyState title={t("profile:story.empty.title")} description={t("profile:story.empty.description")} />
       ) : (
-        <StoryList items={items} mode="all" />
+        <StoryList
+          items={items}
+          mode="all"
+          groupFooter={(group) => (group.parent.status === "confirmed" ? <TellUsMoreDialog item={group.parent} /> : null)}
+        />
       )}
     </div>
   );

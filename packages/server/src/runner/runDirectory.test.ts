@@ -60,7 +60,7 @@ describe("createRunDirectory", () => {
     const appDataDir = makeTempDir();
     const resourcesDir = aResourcesDir();
     const playbookText = buildPlaybook(kind, {}, resourcesDir);
-    const { directory } = createRunDirectory({ appDataDir, resourcesDir, run: { id: runId, kind }, port: 47615, playbookText });
+    const { directory } = createRunDirectory({ appDataDir, resourcesDir, run: { id: runId, kind, input: {} }, port: 47615, playbookText });
     return { directory, appDataDir, playbookText };
   }
 
@@ -118,7 +118,7 @@ describe("createRunDirectory", () => {
   it("can be created again for the same run without error", () => {
     const appDataDir = makeTempDir();
     const resourcesDir = aResourcesDir();
-    const input = { appDataDir, resourcesDir, run: { id: "run-1", kind: "ask" as const }, port: 1, playbookText: "text" };
+    const input = { appDataDir, resourcesDir, run: { id: "run-1", kind: "ask" as const, input: {} }, port: 1, playbookText: "text" };
 
     createRunDirectory(input);
 

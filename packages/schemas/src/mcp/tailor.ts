@@ -63,3 +63,28 @@ export const SubmitResumeDraftOutput = z.object({
   notes: z.array(DraftNote), // what Review will tell the person about this draft (it was still accepted)
 });
 export type SubmitResumeDraftOutput = z.infer<typeof SubmitResumeDraftOutput>;
+
+// record_draft_review: what the reviewer pass found (#57), after the draft was revised and accepted. Findings left
+// unresolved are shown on Review as notes; resolved ones are counted.
+export const ReviewFindingKind = z.enum(["stretched-keyword", "stronger-unused", "weak-bullet", "lost-scale", "same-as-other", "other"]);
+export type ReviewFindingKind = z.infer<typeof ReviewFindingKind>;
+
+export const RecordDraftReviewInput = z.object({
+  applicationId: z.string(),
+  findings: z
+    .array(
+      z.object({
+        kind: ReviewFindingKind,
+        finding: z.string().min(1).max(500).describe("The reviewer's sentence, as it said it."),
+        resolved: z.boolean().describe("true when your revision fixed it"),
+      }),
+    )
+    .max(5),
+});
+export type RecordDraftReviewInput = z.infer<typeof RecordDraftReviewInput>;
+
+export const RecordDraftReviewOutput = z.object({
+  shownToPerson: z.number().int().nonnegative(), // unresolved findings now on Review
+  resolved: z.number().int().nonnegative(),
+});
+export type RecordDraftReviewOutput = z.infer<typeof RecordDraftReviewOutput>;

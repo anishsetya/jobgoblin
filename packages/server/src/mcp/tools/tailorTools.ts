@@ -6,6 +6,8 @@
 import {
   GetTailoringContextInput,
   GetTailoringContextOutput,
+  RecordDraftReviewInput,
+  RecordDraftReviewOutput,
   RecordTailoringPlanInput,
   RecordTailoringPlanOutput,
   SubmitResumeDraftInput,
@@ -13,6 +15,7 @@ import {
 } from "@jobgoblin/schemas";
 import { submitResumeDraft } from "../../services/resumes";
 import { getTailoringContext } from "../../services/tailoringContext";
+import { recordDraftReview } from "../../services/draftReview";
 import { recordTailoringPlan } from "../../services/tailoringPlans";
 import { defineTool } from "./defineTool";
 import { assertRunMayUseApplication, replyFromOutcome, succeededWith } from "./toolHelpers";
@@ -61,8 +64,21 @@ export const submitResumeDraftTool = defineTool({
     const outcome = await submitResumeDraft(call.ctx, { ...input, editNote: call.run.input.editNote ?? null });
     return replyFromOutcome(
       outcome,
-      "Call complete_task for this application with outcome done.",
+      "The draft is saved and waits for the person. If notes say a kept line dropped a detail, that is shown to the person; next time keep it. Call complete_task for this application with outcome done.",
       "Fix every error in one go and call submit_resume_draft again (at most 3 times in all). If it still fails, call complete_task with outcome failed and a short note.",
     );
+  },
+});
+
+export const recordDraftReviewTool = defineTool({
+  name: "record_draft_review",
+  description:
+    "After the reviewer pass and your one revision, record every finding the reviewer gave and whether your revision fixed it. Unresolved findings are shown to the person on Review.",
+  input: RecordDraftReviewInput,
+  output: RecordDraftReviewOutput,
+  readOnly: false,
+  handle: (call, input) => {
+    assertRunMayUseApplication(call, input.applicationId);
+    return replyFromOutcome(recordDraftReview(call.ctx, input), "Call complete_task for this application with outcome done.", "Fix the problem and call record_draft_review again once.");
   },
 });

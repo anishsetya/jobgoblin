@@ -7,7 +7,7 @@
 import path from "node:path";
 import { appendFileSync } from "node:fs";
 import { STEP_CHECKING_JOB_BOARDS } from "@jobgoblin/core";
-import { RUN_KIND_SETTINGS, type Run } from "@jobgoblin/schemas";
+import type { Run } from "@jobgoblin/schemas";
 import { listRunTasks, updateRun } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceRun } from "../services/changes";
@@ -19,6 +19,7 @@ import { classifyRunEnd, OUTCOME_MESSAGES, type RunEnd } from "./outcome";
 import { spawnRun, type RunExit, type SpawnedRun } from "./processes";
 import { buildPlaybook, createRunDirectory } from "./runDirectory";
 import { buildRunEnvironment } from "./runEnvironment";
+import { settingsForRun } from "./runSettings";
 import { TRANSCRIPT_FILE_NAME } from "./runConstants";
 import { stopProcessPolitelyThenForce } from "./stopRun";
 import { checkInitEvent, parseStreamLine, type ResultEvent, type StreamEvent } from "./streamJson";
@@ -95,7 +96,7 @@ type StreamFindings = { result: ResultEvent | null; unsafeReason: string | null;
 
 async function superviseProcess(deps: LaunchDeps, run: Run, handle: RunHandle, command: string[]): Promise<Run> {
   const { ctx } = deps;
-  const settings = RUN_KIND_SETTINGS[run.kind];
+  const settings = settingsForRun(run);
   const allowedTools = allowedToolsFor(run.kind, settings);
 
   const playbookText = buildPlaybook(run.kind, run.input, ctx.resourcesDir);

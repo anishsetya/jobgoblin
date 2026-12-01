@@ -36,7 +36,7 @@ export function MasterLine(props: MasterLineProps) {
             </Button>
           </>
         )}
-        <Button size="small" variant="ghost" disabled={disabled} onClick={onTogglePin} aria-label={t(isPinned ? "profile:mainResume.unpinLabel" : "profile:mainResume.pinLabel", { text })}>
+        <Button size="small" variant="ghost" disabled={disabled} onClick={onTogglePin} aria-label={t(isPinned ? "profile:mainResume.unpinLabel" : isOnPage ? "profile:mainResume.pinLabel" : "profile:mainResume.bringBackLabel", { text })}>
           {t(isPinned ? "profile:mainResume.unpin" : isOnPage ? "profile:mainResume.pin" : "profile:mainResume.bringBack")}
         </Button>
         <Button size="small" variant="danger-quiet" disabled={disabled} onClick={onHide} aria-label={t("profile:mainResume.hideLabel", { text })}>

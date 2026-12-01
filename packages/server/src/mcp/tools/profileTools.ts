@@ -7,6 +7,8 @@ import {
   GetProfileOutput,
   ImportResumeInput,
   ImportResumeOutput,
+  GetStoryInterviewInput,
+  GetStoryInterviewOutput,
   ProposeStoryItemsInput,
   ProposeStoryItemsOutput,
   SaveProfileSectionInput,
@@ -14,6 +16,7 @@ import {
 } from "@jobgoblin/schemas";
 import { getProfileForRun, saveProfileSectionFromRun } from "../../services/profileForRuns";
 import { getUploadsForRun } from "../../services/setup";
+import { getStoryInterviewForRun } from "../../services/storyInterview";
 import { proposeStoryItems } from "../../services/storyProposals";
 import { defineTool } from "./defineTool";
 import { replyFromOutcome, succeededWith } from "./toolHelpers";
@@ -50,12 +53,29 @@ export const proposeStoryItemsTool = defineTool({
   input: ProposeStoryItemsInput,
   output: ProposeStoryItemsOutput,
   readOnly: false,
-  handle: ({ ctx }, input) =>
-    replyFromOutcome(
-      proposeStoryItems(ctx, input.items),
-      "Call save_profile_section for any employment facts the resume states, then write your final message.",
+  handle: ({ ctx, run }, input) => {
+    // A story run adds to the jobs and projects it was started for, and only what the person said (#54).
+    const isStoryRun = run.kind === "story";
+    const source = isStoryRun ? { kind: "story" as const, roleIds: run.input.storyItemIds ?? [] } : { kind: "setup" as const };
+    return replyFromOutcome(
+      proposeStoryItems(ctx, input.items, source),
+      isStoryRun
+        ? "Write your final message: how many lines you suggested for each job, and any answer you could not use."
+        : "Call save_profile_section for any employment facts the resume states, then write your final message.",
       "Fix every problem listed, then call propose_story_items again with the whole list.",
-    ),
+    );
+  },
+});
+
+export const getStoryInterviewTool = defineTool({
+  name: "get_story_interview",
+  description:
+    "Read what the person told you about each job and project you were started for: their answers to five short questions, the lines Your story already has for it, and the skills already in Your story.",
+  input: GetStoryInterviewInput,
+  output: GetStoryInterviewOutput,
+  readOnly: true,
+  handle: ({ ctx, run }) =>
+    succeededWith(getStoryInterviewForRun(ctx, run), "Turn the answers into achievements and better versions of thin lines, then call propose_story_items once."),
 });
 
 export const importResumeTool = defineTool({

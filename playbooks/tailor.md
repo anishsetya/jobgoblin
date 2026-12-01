@@ -61,6 +61,8 @@ You have no web access. Take your time on each application: the quality of the p
        best and two is the most. Aim for 110 to 200 characters.
      - Keep every fact: every number, date, tool, product name, title and employer must be exactly as in the cited item.
        Never add a tool or skill the cited item does not name.
+     - Never drop a number or a scale phrase ("hundreds of", "2M requests a day", "every service") from a line you keep:
+       it is often what the reader looks for. Shorten other words instead. The server tells the person when one is dropped.
      - Keep the verb honest: led, owned, built, designed, shipped, scaled, created, drove, launched, managed,
        architected, established, spearheaded and similar words are allowed only when the cited item already uses that
        verb. Otherwise use the item's verb or a plainer one ("implemented", "developed", "contributed to").
@@ -73,7 +75,12 @@ You have no web access. Take your time on each application: the quality of the p
    - Never mention a gap, not even as "familiar with". If a must-have is not in Your story, it stays off the page.
    - Apply the `editNote` (from the context or the run input) where the story supports it. If it asks for something the
      story cannot support, do what you can and say so in the `complete_task` note.
-6. `submit_resume_draft` with `applicationId` and `body`. It checks:
+6. **Second reader (only when line 2's run input has `"reviewDrafts": true`).** Skip this step when every confirmed
+   achievement is already on the page: there is nothing stronger to swap in. Otherwise start the `resume-reviewer` subagent
+   with the Agent tool, giving it the `applicationId`, the job id and your draft body as JSON. It returns at most 5
+   findings. Revise the draft once for the findings that are right (every rule above still applies; a reviewer can't
+   make a fact true), then go on. Remember each finding and whether your revision fixed it.
+7. `submit_resume_draft` with `applicationId` and `body`. It checks:
    - every part against Your story (facts, verbs, ids),
    - the plan: the top 3 best achievements are on the page, at least three quarters of the covered keywords are
      readable on it, and no gap is mentioned,
@@ -83,11 +90,13 @@ You have no web access. Take your time on each application: the quality of the p
      empty page looks unfinished: when it says the page is short, add the unused achievements that help this job most
      (it names the strongest), under their own entries.
 
-   It succeeds: go to step 7 with outcome `done`. It returns `ok: false` with errors, each with a `path` and a plain
+   It succeeds: when you ran the second reader, call `record_draft_review` with every finding and `resolved` true or
+   false; then go to step 8 with outcome `done`. It returns `ok: false` with errors, each with a `path` and a plain
    `message`: fix every error in one go and submit again. For a page that is too long, shorten the longest bullets or
-   drop the weakest bullet that is not in the top 3. You may submit at most 3 times. If it still fails, go to step 7
+   drop the weakest bullet that is not in the top 3. You may submit at most 3 times, and a call Claude Code rejects
+   because its input could not be read counts as one of them. If it still fails, go to step 8
    with outcome `failed` and a short note naming what the errors said.
-7. `complete_task` with the `applicationId`, the `outcome` (`done`, `failed` or `waiting`) and a short `note`: for
+8. `complete_task` with the `applicationId`, the `outcome` (`done`, `failed` or `waiting`) and a short `note`: for
    `done`, the angle you took and the gaps the person should know about; for `failed` or `waiting`, why. Then return
    to step 1.
 

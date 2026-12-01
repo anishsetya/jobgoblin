@@ -2,6 +2,7 @@
 // Spec: ARCHITECTURE.md section 5.
 export * from "./status";
 export * from "./story";
+export * from "./storyInterview";
 export * from "./profile";
 export * from "./job";
 export * from "./fit";

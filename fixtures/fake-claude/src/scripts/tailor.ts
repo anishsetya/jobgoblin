@@ -11,6 +11,8 @@
 //   6. complete_task          done, failed or waiting
 // With FAKE_CLAUDE_ASK_FIRST=1 the first application gets ask_person after step 2 and is completed as waiting.
 // With FAKE_CLAUDE_INVENT_BULLET=1 the first draft carries two lies the server must refuse.
+// With reviewDrafts in the run input, a reviewer finding is recorded after each accepted draft (#57).
+// An edit note asking to add something Your story lacks is completed with a note saying it was not added (#32).
 // With FAKE_CLAUDE_REWORD=1 one bullet is reworded ("... that ..." becomes "..., which ...") with every fact kept.
 // Spec: ARCHITECTURE.md section 14 (tailor).
 import type { GetTailoringContextOutput, ResumeBody, ToolError } from "@jobgoblin/schemas";
@@ -57,7 +59,33 @@ async function tailorOneApplication(
   const honestDraft = addItemsForCoveredKeywords(reorderedDraft, plan.content, context.storyItems);
   const mustBeRefused = session.settings.inventBullet;
   const firstDraft = mustBeRefused ? addPartsThatCannotBeTraced(honestDraft) : honestDraft;
-  return submitDraft(session, applicationId, firstDraft, { mustBeRefused, plan: plan.content, storyItems: context.storyItems });
+  const result = await submitDraft(session, applicationId, firstDraft, { mustBeRefused, plan: plan.content, storyItems: context.storyItems });
+  if (result.outcome !== "done") return result;
+
+  if (session.input.reviewDrafts === true) await recordAReviewerFinding(session, applicationId, plan.content);
+  const unmet = describeUnmetEditRequest(session.input.editNote ?? context.editNote, context.storyItems);
+  return unmet === null ? result : { outcome: "done", note: unmet };
+}
+
+// With the reviewer on (#57) a real run asks a Sonnet subagent for findings; the fake can't start one, so it
+// records the finding a careful reader would most often give: the first covered keyword may be a stretch.
+async function recordAReviewerFinding(session: ScriptSession, applicationId: string, plan: PlanContent): Promise<void> {
+  const keyword = plan.covered[0]?.keyword ?? "the first must-have";
+  await session.call("record_draft_review", {
+    applicationId,
+    findings: [{ kind: "stretched-keyword", finding: `Check that the line cited for "${keyword}" really shows it for this job.`, resolved: false }],
+  });
+}
+
+// A request edit that asks to add something Your story does not have ("add my Rust experience") can only be partly
+// met (#32). The run says so plainly, so Review can show what was not done.
+const ADD_REQUEST = /\badd (?:my )?([A-Z][\w+#.]*)/;
+
+function describeUnmetEditRequest(editNote: string | null | undefined, storyItems: GetTailoringContextOutput["storyItems"]): string | null {
+  const wanted = ADD_REQUEST.exec(editNote ?? "")?.[1];
+  if (wanted === undefined) return null;
+  const inStory = storyItems.some((item) => [item.data.text, ...item.data.tools].some((text) => text.toLowerCase().includes(wanted.toLowerCase())));
+  return inStory ? null : `${wanted} was not added: Your story has no ${wanted} item, so nothing could be cited for it.`;
 }
 
 // The job id is on the second line of the job summary: "Job id: greenhouse:acmecloud:1001".

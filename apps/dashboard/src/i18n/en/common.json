@@ -107,7 +107,8 @@
       "paste": "Reading a job you added",
       "tailor": "Tailoring resumes",
       "answers": "Writing answers",
-      "ask": "Answering your question"
+      "ask": "Answering your question",
+      "story": "Suggesting lines from your answers"
     },
     "status": {
       "queued": "Waiting for its turn",
@@ -188,6 +189,24 @@
     "noAchievements": "None of your achievements is confirmed yet, so every resume shows only job titles and skills. Confirm what is true, and the next resumes will use it.",
     "someConfirmed": "A resume uses only what you confirmed. Confirm what is true, and the next resumes can use it.",
     "action": "Open Your story"
+  },
+  "interview": {
+    "formLabel": "Questions about {{name}}",
+    "save": "Save answers",
+    "saved": "Saved.",
+    "suggestionsReady": "Done. The suggested lines are waiting for you in Your story.",
+    "tellUsMore": "Tell us more about this",
+    "tellUsMoreLabel": "Tell us more about this: {{name}}",
+    "dialogTitle": "Tell us more about {{name}}",
+    "dialogDescription": "Every question is optional. Suggested lines use only what you write, and wait for you to confirm them.",
+    "suggestOne": "Suggest lines from these answers",
+    "questions": {
+      "built": { "label": "What did you build or change?", "hint": "One thing per line, so each can become its own line on your resume." },
+      "tools": { "label": "What did you build it with?", "hint": "Languages, frameworks, infrastructure." },
+      "scale": { "label": "How big was it?", "hint": "Users, requests, data, team size, money: any numbers you know." },
+      "part": { "label": "What was your part?", "hint": "For example: built it alone, owned it, led it, contributed to it." },
+      "outcome": { "label": "What changed because of it?", "hint": "An outcome, a number, or who used it." }
+    }
   },
   "storyNotice": {
     "onHoldTitle": "No resumes are being made yet",
@@ -280,6 +299,8 @@
       "rejected": "Dropped"
     },
     "tools": "Tools: {{tools}}",
+    "suggestedChange": "Suggested change",
+    "replaces": "Replaces: {{text}}",
     "confirmLabel": "Confirm: {{name}}",
     "editLabel": "Edit: {{name}}",
     "dropLabel": "Drop: {{name}}",

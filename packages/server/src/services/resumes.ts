@@ -15,7 +15,14 @@ import {
   type ResumeHeader,
   type SubmitResumeDraftOutput,
 } from "@jobgoblin/schemas";
-import { findBannedTerms, headerHash, measureKeywordCoverage, storyVersionOf } from "@jobgoblin/core";
+import {
+  describeLostDetail,
+  findBannedTerms,
+  findLostDetails,
+  headerHash,
+  measureKeywordCoverage,
+  storyVersionOf,
+} from "@jobgoblin/core";
 import { readPdf, TEMPLATE_VERSION } from "@jobgoblin/render";
 import {
   getProfileSection,
@@ -73,7 +80,13 @@ export async function submitResumeDraft(
   const isEditRequest = (request.editNote ?? "").trim() !== "";
   const fill = judgePageFill(ctx, { body: parsed.data, pageFill, usableItems, isEditRequest });
   if (fill.errors.length > 0) return failed(fill.errors);
-  const notes = [...fill.notes];
+  // A kept line that dropped a number or a scale phrase (#57): not refused, but the run and Review are told.
+  const lostDetails = findLostDetails(parsed.data, storyItems).map((detail) => ({
+    code: "lost-detail" as const,
+    message: describeLostDetail(detail),
+    path: detail.path,
+  }));
+  const notes = [...fill.notes, ...lostDetails];
 
   saveDraft(ctx, application, parsed.data, header, versionId, { pageFill, notes });
   savePreview(ctx, versionId, pdf);

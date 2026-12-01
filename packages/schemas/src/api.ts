@@ -285,6 +285,9 @@ export const Settings = z.object({
   followUpDays: z.number().int().positive().default(7), // days after applying until a follow-up is due
   usageNoticeSeen: z.boolean().default(false),
   setupComplete: z.boolean().default(false),
+  // A second reader (a Sonnet subagent) checks each tailored resume before it is saved (#57). Off by default:
+  // it uses more of the person's plan.
+  reviewDrafts: z.boolean().default(false),
 });
 export type Settings = z.infer<typeof Settings>;
 

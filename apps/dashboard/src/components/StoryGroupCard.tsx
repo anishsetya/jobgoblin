@@ -32,7 +32,7 @@ export function StoryGroupCard({ group, visibleChildren, footer }: StoryGroupCar
         </ul>
       )}
 
-      {(waitingItems.length > 1 || footer !== undefined) && (
+      {(waitingItems.length > 1 || (footer !== undefined && footer !== null)) && (
         <div className="flex flex-wrap items-start gap-3 border-t border-line p-3">
           {waitingItems.length > 1 && <ConfirmAllButton items={waitingItems} />}
           {footer}

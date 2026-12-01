@@ -10,7 +10,7 @@ afterEach(closeTestContexts);
 const data = (text: string) => ({ text, tools: [], numbers: [] });
 
 function proposal(overrides: Partial<ProposedStoryItem> & Pick<ProposedStoryItem, "tempId" | "kind">): ProposedStoryItem {
-  return { parentTempId: null, data: data("Something"), keywords: [], ...overrides };
+  return { parentTempId: null, parentId: null, editOf: null, note: null, data: data("Something"), keywords: [], ...overrides };
 }
 
 describe("Your story as the person edits it", () => {

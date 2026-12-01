@@ -61,6 +61,14 @@
       "description": "Go back and add a resume, or add details by hand later in Profile."
     }
   },
+  "interview": {
+    "title": "Tell us more",
+    "description": "Your resume holds only so many lines. A few words about each job and project give every tailored resume more to choose from. Every question is optional, and you can skip this step and come back from Your story later.",
+    "suggest": "Suggest lines from my answers",
+    "suggestions_one": "1 suggestion is waiting for you",
+    "suggestions_other": "{{count}} suggestions are waiting for you",
+    "decide": "Each line uses only what you wrote. Confirm what is true, edit what is off, and drop the rest."
+  },
   "answers": {
     "title": "Form answers",
     "description": "Application forms ask the same things again and again. Fill them in once here. Answers Claude suggested from your resume are filled in already, so check each one."

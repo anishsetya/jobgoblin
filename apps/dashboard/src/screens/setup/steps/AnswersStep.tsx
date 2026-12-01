@@ -1,4 +1,4 @@
-// Step 6: form answers. These are the things application forms ask: contact details, where you can work, work
+// Step 7: form answers. These are the things application forms ask: contact details, where you can work, work
 // authorization for those places, notice period, pay, equal-opportunity answers. Values found in the resume are
 // already filled in for the person to check; saving them is what confirms them. Missing values are marked.
 // Spec: PRD P3.
@@ -12,7 +12,7 @@ export function AnswersStep() {
   const { goNext } = useSetupNavigation(6);
 
   return (
-    <SetupFrame step={6} title={t("setup:answers.title")} description={t("setup:answers.description")} hideContinue>
+    <SetupFrame step={7} title={t("setup:answers.title")} description={t("setup:answers.description")} hideContinue>
       <FormAnswersForm saveLabel={t("setup:saveAndContinue")} onSaved={goNext} />
     </SetupFrame>
   );

@@ -12,10 +12,10 @@ import { MasterLine } from "@/components/MasterLine";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { hide, move, show, togglePin } from "@/lib/masterPreferences";
+import { nameWithOrganization } from "@/lib/storyGroups";
 
 function entryTitle(item: StoryItem | undefined): string {
-  if (item === undefined) return "";
-  return [item.data.title, item.data.organization].filter((part) => part !== undefined && part !== "").join(", ") || item.data.text;
+  return item === undefined ? "" : nameWithOrganization(item);
 }
 
 export function MainResumeTab() {

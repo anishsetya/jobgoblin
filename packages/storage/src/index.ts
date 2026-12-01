@@ -22,6 +22,7 @@ export {
 // Table modules, one per table group
 export { getProfile, getProfileSection, saveProfileSection } from "./tables/profile";
 export {
+  deleteSuggestedEdit,
   getStoryItem,
   insertStoryItem,
   listStoryItems,
@@ -32,6 +33,7 @@ export {
   type StoryItemEdit,
   type StoryItemStatusChange,
 } from "./tables/story";
+export { listStoryInterviews, saveStoryInterview } from "./tables/storyInterviews";
 export {
   getMasterPreferences,
   getMasterResume,

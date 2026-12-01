@@ -6,7 +6,7 @@
 // Rules: an application sits in only one active run at a time (section 8.3); answering a question joins a
 // queued run of the same kind (D8).
 // Spec: ARCHITECTURE.md sections 5.8, 8.3 and 10.
-import { RUN_KIND_SETTINGS, type Run, type RunKind } from "@jobgoblin/schemas";
+import { RUN_KIND_SETTINGS, type Run, type RunInput, type RunKind } from "@jobgoblin/schemas";
 import { canonicalJson } from "@jobgoblin/core";
 import {
   addRunTask,
@@ -15,6 +15,7 @@ import {
   findOldestQueuedRun,
   getApplication,
   getApplicationByJobId,
+  getSetting,
   insertRun,
   listQuestionsForApplication,
   listRunsByStatus,
@@ -29,7 +30,7 @@ import { conflict } from "./serviceError";
 // The others (paste, ask) are about one thing named in their input, and setup and hunt have no applications.
 export const KINDS_WITH_TASKS: readonly RunKind[] = ["tailor", "answers"];
 // Two of these at once would only compete for the same work, so a second one is refused.
-const KINDS_ONE_AT_A_TIME: readonly RunKind[] = ["hunt", "setup"];
+const KINDS_ONE_AT_A_TIME: readonly RunKind[] = ["hunt", "setup", "story"]; // two story runs at once would suggest the same lines twice
 export const ACTIVE_STATUSES = ["queued", "running", "waiting"] as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -62,13 +63,20 @@ export function announceQueuedRun(ctx: ServerContext, run: Run): void {
   ctx.launcher?.wake();
 }
 
+// A tailor run carries the person's reviewer choice from when it was queued (#57), so a retry or a restart
+// reviews (or not) the same way even if the setting changes meanwhile.
+function inputFor(ctx: ServerContext, request: QueueRunRequest): RunInput {
+  if (request.kind !== "tailor" || request.input.reviewDrafts !== undefined) return request.input;
+  return getSetting(ctx.db, "reviewDrafts") ? { ...request.input, reviewDrafts: true } : request.input;
+}
+
 function buildQueuedRun(ctx: ServerContext, request: QueueRunRequest): Run {
   return {
     id: newId(),
     kind: request.kind,
     status: "queued",
     model: request.model ?? RUN_KIND_SETTINGS[request.kind].model,
-    input: request.input,
+    input: inputFor(ctx, request),
     sessionId: null,
     pid: null,
     step: null,
