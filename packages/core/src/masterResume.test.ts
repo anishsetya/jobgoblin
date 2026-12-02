@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ResumeBody } from "@jobgoblin/schemas";
 import type { StoryItem } from "@jobgoblin/schemas";
-import { buildMasterResume, fitMasterToPage, type MeasurePage } from "./masterResume";
+import { MASTER_MIN_SKILLS, buildMasterResume, fitMasterToPage, type MeasurePage } from "./masterResume";
 import { traceResume } from "./truthTrace";
 import { ALEX, aConfirmedAchievement, aStoryItem, alexRiveraStory } from "./testing/alexRivera";
 
@@ -190,7 +190,7 @@ describe("fitMasterToPage", () => {
 
     expect(lines).toBeLessThanOrEqual(12);
     expect(fitted.sections.experience.every((entry) => entry.bullets.length >= 1)).toBe(true);
-    expect(fitted.skills.length).toBeGreaterThanOrEqual(8);
+    expect(fitted.skills.length).toBeGreaterThanOrEqual(Math.min(MASTER_MIN_SKILLS, alexRiveraStory().filter((item) => item.kind === "skill").length));
   });
 
   it("never drops a pinned line to fit", () => {

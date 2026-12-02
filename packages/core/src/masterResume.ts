@@ -13,8 +13,12 @@ export const MASTER_MAX_ACHIEVEMENTS_PER_EXPERIENCE = 10;
 export const MASTER_MAX_PROJECTS = 3;
 export const MASTER_MAX_ACHIEVEMENTS_PER_PROJECT = 4;
 export const MASTER_MAX_SKILLS = 20;
-// Never dropped to fit: each job keeps its strongest line, and the skills list keeps this many.
-export const MASTER_MIN_SKILLS = 8;
+// Never dropped to fit: each job keeps its strongest line, and the skills list keeps this many. A technical
+// resume needs its skills line: a real run cut 32 skills to 8 to keep weak bullets.
+export const MASTER_MIN_SKILLS = 12;
+// A skill nobody's achievements name may still be real (the resume lists it under a heading), and a skill
+// costs a few words where a bullet costs a line or two, so it competes with weak bullets instead of going first.
+const SKILL_DROP_BONUS = 2;
 // Bullets of the third job and older count a little less, so a full page leans to recent work.
 const OLDER_EXPERIENCE_PENALTY = 1;
 const OLDER_EXPERIENCE_FROM_INDEX = 2;
@@ -95,7 +99,7 @@ function buildCandidate(storyItems: readonly StoryItem[], options: MasterOptions
 
   const skills = rankSkills(ofKind("skill"), confirmed, preferences, demand).slice(0, MASTER_MAX_SKILLS);
   skills.slice(MASTER_MIN_SKILLS).forEach((skill) => {
-    if (!pinned.has(skill.id)) droppable.push({ id: skill.id, value: skillWeight(skill, confirmed, demand) - 1, position: position++ });
+    if (!pinned.has(skill.id)) droppable.push({ id: skill.id, value: skillWeight(skill, confirmed, demand) + SKILL_DROP_BONUS, position: position++ });
   });
 
   const headline = ofKind("headline")[0];
