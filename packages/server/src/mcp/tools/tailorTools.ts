@@ -64,7 +64,13 @@ export const submitResumeDraftTool = defineTool({
   handle: async (call, input) => {
     assertRunMayUseApplication(call, input.applicationId);
     const body = resumeBodyFromDraftInput(input, listStoryItems(call.ctx.db));
-    const submitted = await submitResumeDraft(call.ctx, { applicationId: input.applicationId, body, editNote: call.run.input.editNote ?? null });
+    // The run holds this application (checked above), so a draft it already saved may be revised once more.
+    const submitted = await submitResumeDraft(call.ctx, {
+      applicationId: input.applicationId,
+      body,
+      editNote: call.run.input.editNote ?? null,
+      isRunRevision: true,
+    });
     const outcome = submitted.ok ? submitted : { ...submitted, errors: submitted.errors.map((error) => ({ ...error, path: draftInputPath(error.path) })) };
     return replyFromOutcome(
       outcome,

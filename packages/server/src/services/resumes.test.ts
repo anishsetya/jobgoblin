@@ -189,3 +189,28 @@ describe("how full the page is (#56)", () => {
     expect(outcome.ok).toBe(true);
   });
 });
+
+describe("a run revising the draft it saved (#57)", () => {
+  it("replaces the resume while it awaits approval, without moving the application", async () => {
+    const ctx = createTestContext();
+    const applicationId = aPlannedApplication(ctx);
+    const first = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
+    const revised = withBulletText("ach-northwind-oncall", "Contributed to the on-call rotation, writing 15 runbooks for incident response");
+
+    const outcome = await submitResumeDraft(ctx, { applicationId, body: revised, isRunRevision: true });
+
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok || !first.ok) return;
+    expect(outcome.value.versionId).not.toBe(first.value.versionId);
+    expect(getApplication(ctx.db, applicationId)).toMatchObject({ status: "Awaiting approval", resumeVersion: outcome.value.versionId });
+    expect(listHistoryEvents(ctx.db, applicationId).at(-1)?.detail).toContain("revised after a second reader");
+  });
+
+  it("refuses to change a draft awaiting approval for anyone but the run that holds it", async () => {
+    const ctx = createTestContext();
+    const applicationId = aPlannedApplication(ctx);
+    await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
+
+    await expect(submitResumeDraft(ctx, { applicationId, body: alexMasterBody() })).rejects.toMatchObject({ code: "not-draftable" });
+  });
+});

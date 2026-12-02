@@ -41,19 +41,25 @@ import { loadApplicationOrFail, loadJobOfApplication } from "./loaders";
 import { moveApplication } from "./moves";
 import { hiddenItemIds } from "./masterResume";
 import { judgePageFill } from "./pageFill";
+import { REMAKE_NOTE } from "./tailoring";
 import { checkDraftContent, schemaErrorsOf } from "./resumeChecks";
 import { savePreview } from "./resumePdf";
 import { buildResumeHeader, chooseShortId, versionIdFor } from "./resumeVersions";
 import { conflict, failed, succeeded, type Outcome } from "./serviceError";
 
 const DRAFTABLE_STATUSES = ["Scored", "Long shot", "Tailored"];
+// A tailor run may revise a draft it saved itself while the person has not decided on it yet: the reviewer pass
+// reads the saved draft, and its findings must be fixable (#57). Real runs reviewed after saving, and every finding
+// was left unresolved because the draft could no longer change. Only the run that holds the application may do this.
+const REVISABLE_BY_ITS_RUN = "Awaiting approval";
 
 export async function submitResumeDraft(
   ctx: ServerContext,
-  request: { applicationId: string; body: unknown; editNote?: string | null },
+  request: { applicationId: string; body: unknown; editNote?: string | null; isRunRevision?: boolean },
 ): Promise<Outcome<SubmitResumeDraftOutput>> {
   const application = loadApplicationOrFail(ctx, request.applicationId);
-  if (!DRAFTABLE_STATUSES.includes(application.status)) {
+  const isRevision = request.isRunRevision === true && application.status === REVISABLE_BY_ITS_RUN;
+  if (!DRAFTABLE_STATUSES.includes(application.status) && !isRevision) {
     throw conflict("not-draftable", `This application is "${application.status}", so its resume can't be changed by a run.`, "Move on to the next application.");
   }
   const notRequested = refuseUnrequestedLongShot(ctx, application);
@@ -77,7 +83,8 @@ export async function submitResumeDraft(
   const { pageFill } = ctx.renderer.measureResume({ header, body: parsed.data, storyItems, versionId });
   const hidden = hiddenItemIds(ctx);
   const usableItems = storyItems.filter((item) => item.status === "confirmed" && !hidden.has(item.id));
-  const isEditRequest = (request.editNote ?? "").trim() !== "";
+  // Only the person's own words may ask for a shorter page; "Make it again" carries the server's note, not a request.
+  const isEditRequest = (request.editNote ?? "").trim() !== "" && request.editNote !== REMAKE_NOTE;
   const fill = judgePageFill(ctx, { body: parsed.data, pageFill, usableItems, isEditRequest });
   if (fill.errors.length > 0) return failed(fill.errors);
   // A kept line that dropped a number or a scale phrase (#57): not refused, but the run and Review are told.
@@ -169,6 +176,12 @@ function saveDraft(
       createdAt: now,
     });
     updateApplicationFields(ctx.db, application.id, { resumeVersion: versionId, tailorError: null }, now);
+
+    // A run revising its own saved draft keeps the application where it is: only the resume changes (#57).
+    if (application.status === REVISABLE_BY_ITS_RUN) {
+      recordHistory(ctx, { applicationId: application.id, actor: "run", type: "resume-drafted", detail: `Resume ${shortId}, revised after a second reader` });
+      return;
+    }
 
     // A first draft goes Scored or Long shot to Tailored (the run), then on to Awaiting approval (the server).
     // A draft that answers an edit request starts from Tailored already.

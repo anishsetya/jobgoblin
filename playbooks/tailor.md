@@ -66,6 +66,8 @@ You have no web access. Take your time on each application: the quality of the p
      - Keep the verb honest: led, owned, built, designed, shipped, scaled, created, drove, launched, managed,
        architected, established, spearheaded and similar words are allowed only when the cited item already uses that
        verb. Otherwise use the item's verb or a plainer one ("implemented", "developed", "contributed to").
+     - Don't weaken it either: keep the person's ownership and what they did ("Ran the GCP infrastructure" stays an
+       action the person took, not "on the GCP infrastructure"; "wrote the design docs" stays when you keep that line).
    - **Skills.** Start with the covered must-have skills, then the ones closest to this job. Drop skills that say
      nothing to it (a testing framework for an AI role, a niche library for a backend role). Usually 10 to 16. Each skill
      cites a `skill` item with exactly the same text.
@@ -75,12 +77,8 @@ You have no web access. Take your time on each application: the quality of the p
    - Never mention a gap, not even as "familiar with". If a must-have is not in Your story, it stays off the page.
    - Apply the `editNote` (from the context or the run input) where the story supports it. If it asks for something the
      story cannot support, do what you can and say so in the `complete_task` note.
-6. **Second reader (only when line 2's run input has `"reviewDrafts": true`).** Skip this step when every confirmed
-   achievement is already on the page: there is nothing stronger to swap in. Otherwise start the `resume-reviewer` subagent
-   with the Agent tool, giving it the `applicationId`, the job id and your draft body as JSON. It returns at most 5
-   findings. Revise the draft once for the findings that are right (every rule above still applies; a reviewer can't
-   make a fact true), then go on. Remember each finding and whether your revision fixed it.
-7. `submit_resume_draft` with `applicationId` and `body`. It checks:
+6. `submit_resume_draft` with the `applicationId` and the draft: `headline`, `experience`, `projects`, `skillIds` and
+   `educationIds`. It checks:
    - every part against Your story (facts, verbs, ids),
    - the plan: the top 3 best achievements are on the page, at least three quarters of the covered keywords are
      readable on it, and no gap is mentioned,
@@ -90,13 +88,18 @@ You have no web access. Take your time on each application: the quality of the p
      empty page looks unfinished: when it says the page is short, add the unused achievements that help this job most
      (it names the strongest), under their own entries.
 
-   It succeeds: when you ran the second reader, call `record_draft_review` with every finding and `resolved` true or
-   false; then go to step 8 with outcome `done`. It returns `ok: false` with errors, each with a `path` and a plain
-   `message`: fix every error in one go and submit again. For a page that is too long, shorten the longest bullets or
-   drop the weakest bullet that is not in the top 3. You may submit at most 3 times, and a call Claude Code rejects
-   because its input could not be read counts as one of them. If it still fails, go to step 8
-   with outcome `failed` and a short note naming what the errors said.
-8. `complete_task` with the `applicationId`, the `outcome` (`done`, `failed` or `waiting`) and a short `note`: for
+   It returns `ok: false` with errors, each with a `path` and a plain `message`: fix every error in one go and submit
+   again. For a page that is too long, shorten the longest bullets or drop the weakest bullet that is not in the top 3.
+   You may submit at most 3 times, and a call Claude Code rejects because its input could not be read counts as one of
+   them. If it still fails, go to step 8 with outcome `failed` and a short note naming what the errors said. When it
+   succeeds the draft is saved: go to step 7, or straight to step 8 with outcome `done` when there is no second reader.
+7. **Second reader (only when line 2's run input has `"reviewDrafts": true`).** The saved draft can still be revised
+   by you until the person decides on it. Skip this step when every confirmed achievement is already on the page: there
+   is nothing stronger to swap in. Otherwise start the `resume-reviewer` subagent with the Agent tool, giving it the
+   `applicationId`, the job id and your saved draft as JSON. It returns at most 5 findings. Fix the ones that are right
+   in one revision (every rule above still applies; a reviewer can't make a fact true) and call `submit_resume_draft`
+   once more with the revised draft. Then call `record_draft_review` with every finding and `resolved` true or false,
+   and go to step 8 with outcome `done`.8. `complete_task` with the `applicationId`, the `outcome` (`done`, `failed` or `waiting`) and a short `note`: for
    `done`, the angle you took and the gaps the person should know about; for `failed` or `waiting`, why. Then return
    to step 1.
 
