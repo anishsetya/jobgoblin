@@ -141,7 +141,7 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       // summary and the data sheet use for it.
       const stillNeeded = page.getByText("Needs your answer");
       await expect(stillNeeded).toHaveCount(1);
-      await expect(stillNeeded.locator("xpath=preceding-sibling::label")).toHaveText("Expected base salary");
+      await expect(stillNeeded.locator("xpath=preceding-sibling::label")).toHaveText("Expected base salary in United States");
       await page.getByRole("button", { name: "Save and continue" }).click();
     });
 
@@ -159,7 +159,8 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
     await test.step("9. Finish: the summary is honest about the one answer still missing", async () => {
       await expect(page.getByRole("heading", { level: 1, name: "You are ready" })).toBeVisible();
       await snap(page, "07-setup-8-finish");
-      await expect(page.getByText(`${PROPOSED_ITEMS - 1} items in your story are confirmed.`)).toBeVisible();
+      // The 21 I kept from my resume, and the line Tell us more made from my own words.
+      await expect(page.getByText(`${PROPOSED_ITEMS} items in your story are confirmed.`)).toBeVisible();
       await expect(page.getByText("1 answer is still missing. You can add it later in Profile.")).toBeVisible();
       await page.getByRole("button", { name: "Finish setup" }).click();
     });
@@ -178,7 +179,8 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       await review.filter({ hasText: "Acme Cloud" }).getByRole("link", { name: "Review" }).click();
       const resume = page.getByRole("article", { name: "Resume preview" });
       await expect(resume).toContainText("Backend engineer who builds reliable, well-tested APIs"); // my edit
-      await expect(resume).toContainText("Python, TypeScript, Go, PostgreSQL, Redis, Docker, Kubernetes, AWS, Terraform");
+      // Ranked by how many of my lines name each skill (#55), not by the order in my resume.
+      await expect(resume).toContainText("Python, Go, TypeScript, Kubernetes, PostgreSQL, Redis, Docker, AWS, Terraform");
       await expect(resume).not.toContainText("React"); // the item I dropped
     });
   });

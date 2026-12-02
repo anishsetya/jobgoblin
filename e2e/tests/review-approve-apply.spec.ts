@@ -85,7 +85,7 @@ test.describe("As a job seeker, I review, approve and apply to the best job", ()
     await test.step("Open application has a copy button for every value I approved", async () => {
       const dataSheet = page.getByRole("table", { name: "Every value that will be sent with this application" });
       const valueRows = dataSheet.locator("tbody tr");
-      const missingRows = valueRows.filter({ hasText: "Missing" });
+      const missingRows = valueRows.filter({ hasText: /Missing|Not given/ }); // a value with nothing to copy
       const copyButtons = dataSheet.getByRole("button", { name: /^Copy / });
       expect(await copyButtons.count()).toBe((await valueRows.count()) - (await missingRows.count()));
 
