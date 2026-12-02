@@ -14,6 +14,7 @@ import { StoryInterviewForm } from "@/components/StoryInterviewForm";
 import { StoryList } from "@/components/StoryList";
 import { StorySuggestionsButton } from "@/components/StorySuggestionsButton";
 import { SetupFrame } from "../SetupFrame";
+import { SETUP_STEP } from "../setupSteps";
 
 export function InterviewStep() {
   const { t } = useTranslation();
@@ -48,7 +49,7 @@ export function InterviewStep() {
   }
 
   return (
-    <SetupFrame step={6} title={t("setup:interview.title")} description={t("setup:interview.description")} canContinue={waitingCount === 0}>
+    <SetupFrame step={SETUP_STEP.interview} title={t("setup:interview.title")} description={t("setup:interview.description")} canContinue={waitingCount === 0}>
       <div className="space-y-6">
         {renderForms()}
         <StorySuggestionsButton itemIds={answeredIds} label={t("setup:interview.suggest")} />

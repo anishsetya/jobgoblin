@@ -10,6 +10,7 @@ import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
 import { StoryList } from "@/components/StoryList";
 import { SetupFrame } from "../SetupFrame";
+import { SETUP_STEP } from "../setupSteps";
 
 export function StoryStep() {
   const { t } = useTranslation();
@@ -36,7 +37,7 @@ export function StoryStep() {
 
   return (
     <SetupFrame
-      step={5}
+      step={SETUP_STEP.story}
       title={t("setup:story.title")}
       description={t("setup:story.description")}
       canContinue={confirmedCount > 0 && waitingCount === 0}

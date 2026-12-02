@@ -59,7 +59,8 @@ test.describe("As a job seeker, I review, approve and apply to the best job", ()
       const dataSheet = page.getByRole("table", { name: "Every value that will be sent with this application" });
       await expect(dataSheet.getByRole("row", { name: /Full name Alex Rivera/ })).toBeVisible();
       await expect(dataSheet.getByRole("row", { name: /Email address alex.rivera@example.com/ })).toBeVisible();
-      await expect(dataSheet.getByRole("row", { name: /Expected base salary Missing/ })).toBeVisible();
+      // The salary is optional on a form, so a missing one is left off it, not flagged.
+      await expect(dataSheet.getByRole("row", { name: /Expected base salary Not given/ })).toBeVisible();
       await expect(dataSheet.getByRole("row", { name: /Resume file name Alex Rivera - Resume.pdf/ })).toBeVisible();
     });
 

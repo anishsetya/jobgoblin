@@ -7,6 +7,7 @@ import { useFinishSetup } from "@/api/settings";
 import { useStory } from "@/api/story";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { SetupFrame } from "../SetupFrame";
+import { SETUP_STEP } from "../setupSteps";
 
 export function FinishStep() {
   const { t } = useTranslation();
@@ -20,7 +21,7 @@ export function FinishStep() {
 
   return (
     <SetupFrame
-      step={9}
+      step={SETUP_STEP.finish}
       title={t("setup:finish.title")}
       description={t("setup:finish.description")}
       continueLabel={t("setup:finish.action")}

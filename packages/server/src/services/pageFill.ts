@@ -5,8 +5,8 @@
 // A request edit may ask for fewer lines ("keep the three strongest"), so for one the short page is only noted.
 // Spec: ARCHITECTURE.md section 8.4 (step 4).
 import type { DraftNote, ResumeBody, ResumeCheckError, StoryItem } from "@jobgoblin/schemas";
-import { achievementStrength } from "@jobgoblin/core";
-import { listAllMustHaves } from "@jobgoblin/storage";
+import { achievementStrength, findBannedTerms } from "@jobgoblin/core";
+import { getProfileSection, listAllMustHaves } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 
 export const MIN_PAGE_FILL = 0.85;
@@ -20,7 +20,8 @@ export function judgePageFill(
 ): PageFillVerdict {
   if (input.pageFill >= MIN_PAGE_FILL) return { errors: [], notes: [] };
   const percent = Math.round(input.pageFill * 100);
-  const unused = unusedAchievements(input.body, input.usableItems);
+  const bannedTerms = getProfileSection(ctx.db, "rules").bannedTerms;
+  const unused = unusedAchievements(input.body, input.usableItems).filter((item) => !hasBannedTerm(item, bannedTerms));
 
   if (unused.length > 0 && !input.isEditRequest) {
     const demand = listAllMustHaves(ctx.db);
@@ -34,9 +35,14 @@ export function judgePageFill(
   if (unused.length > 0) return { errors: [], notes: [] }; // a request edit chose a shorter page
 
   const message =
-    `The page is ${percent}% full because every confirmed achievement is already on it. ` +
+    `The page is ${percent}% full because Your story has nothing more that can go on it. ` +
     "Tell Jobgoblin more about your work in Profile, Your story, and resumes will have more to choose from.";
   return { errors: [], notes: [{ code: "short-page", message, path: null }] };
+}
+
+// A line with a banned word can't go on the page as it is, so it doesn't count as something left to add.
+function hasBannedTerm(item: StoryItem, bannedTerms: readonly string[]): boolean {
+  return findBannedTerms([{ path: item.id, text: item.data.text }], bannedTerms).length > 0;
 }
 
 // Confirmed achievements the draft does not show, under an experience or project that may be used.

@@ -112,7 +112,7 @@ test.describe("As a job seeker, I stay in charge of what gets prepared", () => {
 
       await page.goto(`${server.origin}/review/${applicationId}`);
       const changes = page.getByRole("region", { name: "Changes from your main resume" });
-      await expect(changes.getByRole("heading", { name: "Lines left out" })).toBeVisible();
+      await expect(changes.getByRole("heading", { name: "Left out" })).toBeVisible();
     });
   });
 

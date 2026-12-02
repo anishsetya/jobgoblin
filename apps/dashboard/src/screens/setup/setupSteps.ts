@@ -4,7 +4,21 @@
 // Spec: PRD "Setup wizard: seven screens with one task each and a progress bar", ARCHITECTURE.md section 12.
 import { useNavigate } from "@tanstack/react-router";
 
-export const SETUP_STEP_COUNT = 9;
+// Each step's number, in one place: a step names itself by key, so adding a step can't leave another step
+// pointing at its old number.
+export const SETUP_STEP = {
+  welcome: 1,
+  connect: 2,
+  folder: 3,
+  resume: 4,
+  story: 5,
+  interview: 6,
+  answers: 7,
+  targets: 8,
+  finish: 9,
+} as const;
+
+export const SETUP_STEP_COUNT = SETUP_STEP.finish;
 
 // The step number from the address, kept inside 1..9. Anything else starts at the first step.
 export function parseSetupStep(value: string): number {

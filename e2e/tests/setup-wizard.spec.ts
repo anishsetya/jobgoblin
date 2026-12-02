@@ -98,8 +98,8 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       await expect(northwind.getByText("Saved.")).toBeVisible();
 
       await page.getByRole("button", { name: "Suggest lines from my answers" }).click();
-      await expect(page.getByRole("heading", { name: "1 suggestion is waiting for you" })).toBeVisible();
-      await expect(page.getByText("Built the carrier rate importer in Go for 40 carriers")).toBeVisible();
+      const suggestions = page.getByRole("region", { name: "1 suggestion is waiting for you" });
+      await expect(suggestions.getByText("Built the carrier rate importer in Go for 40 carriers")).toBeVisible();
       await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled(); // a suggestion waits for my decision
       await snap(page, "06-setup-6-tell-us-more");
 

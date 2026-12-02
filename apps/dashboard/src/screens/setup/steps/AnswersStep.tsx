@@ -5,14 +5,14 @@
 import { useTranslation } from "react-i18next";
 import { FormAnswersForm } from "@/components/FormAnswersForm";
 import { SetupFrame } from "../SetupFrame";
-import { useSetupNavigation } from "../setupSteps";
+import { SETUP_STEP, useSetupNavigation } from "../setupSteps";
 
 export function AnswersStep() {
   const { t } = useTranslation();
-  const { goNext } = useSetupNavigation(6);
+  const { goNext } = useSetupNavigation(SETUP_STEP.answers);
 
   return (
-    <SetupFrame step={7} title={t("setup:answers.title")} description={t("setup:answers.description")} hideContinue>
+    <SetupFrame step={SETUP_STEP.answers} title={t("setup:answers.title")} description={t("setup:answers.description")} hideContinue>
       <FormAnswersForm saveLabel={t("setup:saveAndContinue")} onSaved={goNext} />
     </SetupFrame>
   );

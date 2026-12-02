@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ResumeBody } from "@jobgoblin/schemas";
-import { getApplication, getApplicationResume, getDraftReport, listHistoryEvents } from "@jobgoblin/storage";
+import { getApplication, getApplicationResume, getDraftReport, listHistoryEvents, saveProfileSection } from "@jobgoblin/storage";
 import { requestTailor } from "./tailoring";
 import { submitResumeDraft } from "./resumes";
 import { addStoryItem } from "./story";
@@ -166,6 +166,17 @@ describe("how full the page is (#56)", () => {
     expect(outcome.value.pageFill).toBeLessThan(0.85);
     expect(outcome.value.notes.map((note) => note.code)).toEqual(["short-page"]);
     expect(getDraftReport(ctx.db, applicationId, outcome.value.versionId)?.notes.map((note) => note.code)).toEqual(["short-page"]);
+  });
+
+  it("does not ask for an unused achievement whose text has a banned word", async () => {
+    const ctx = createTestContext();
+    const applicationId = aPlannedApplication(ctx);
+    aConfirmedAchievementNotOnTheMaster(ctx);
+    saveProfileSection(ctx.db, "rules", { bannedTerms: ["spot instances"] }, ctx.now().toISOString());
+
+    const outcome = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
+
+    expect(outcome.ok).toBe(true);
   });
 
   it("only notes a short page for a request edit, which may have asked for fewer lines", async () => {
