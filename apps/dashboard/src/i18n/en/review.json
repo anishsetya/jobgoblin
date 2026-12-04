@@ -34,7 +34,8 @@
       "linkedin": "LinkedIn link",
       "github": "GitHub link"
     },
-    "openAnswers": "Add them in Form answers",
+    "openAnswers_one": "Add it in Form answers",
+    "openAnswers_other": "Add them in Form answers",
     "noHeadline": "There is no headline under your name. A one-line summary helps a reader see your angle at once.",
     "openStory": "Add a headline in Your story"
   },

@@ -31,4 +31,5 @@ the story item it comes from, and `text`).
 ```
 
 An empty list is a fine answer when the draft is good. Never name a skill, tool or number that `storyItems` does not
-contain.
+contain. The person reads each `finding` on Review, so name a line by its words ("the 2 TB batch pipelines line"),
+never by its id; put ids only in `itemIds`.

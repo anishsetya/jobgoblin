@@ -18,7 +18,7 @@ const PARENT_KINDS: readonly StoryItemKind[] = ["experience", "project"];
 const STORY_RUN_KINDS: readonly StoryItemKind[] = ["achievement", "skill"];
 
 export const EMPLOYER_LINE_NOTE =
-  "This describes the company or a trait, not your work. Tell us what you did there (Tell us more), then edit or drop this line.";
+  "This describes your role, the company or a trait, not your work. Tell us what you did there (Tell us more), then edit or drop this line.";
 
 // Who is proposing: the setup run reads the resume; a story run reads the interview for these jobs and projects.
 export type ProposalSource = { kind: "setup" } | { kind: "story"; roleIds: readonly string[] };

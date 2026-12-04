@@ -37,7 +37,7 @@ export function DraftNotesCard({ report, headerGaps }: DraftNotesCardProps) {
           <p>
             {t("review:notes.headerGaps", { parts: contactGaps.map((gap) => t(`review:notes.gap.${gap}`)).join(", ") })}{" "}
             <Link to="/profile/$tab" params={{ tab: "answers" }} className="underline">
-              {t("review:notes.openAnswers")}
+              {t("review:notes.openAnswers", { count: contactGaps.length })}
             </Link>
           </p>
         )}

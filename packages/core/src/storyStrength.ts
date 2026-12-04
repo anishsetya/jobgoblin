@@ -55,18 +55,22 @@ function sameTerm(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-// A resume line about the company or the person's traits rather than what they did: "Experienced working in a
-// high-growth fintech company", "Passionate engineer ...". Such a line can't show a hiring manager any work, so
+// A resume line about the company, the person's traits or their role rather than what they did: "Experienced
+// working in a high-growth fintech company", "Passionate engineer ...". Such a line can't show a hiring manager any work, so
 // the master ranks it last and setup flags it for the person to rewrite or drop.
 const TRAIT_OPENERS =
   /^(experienced|passionate|results[- ]driven|detail[- ]oriented|self[- ]motivated|motivated|dedicated|hard[- ]working|proven|seasoned|skilled|enthusiastic|dynamic)\b/i;
 const EMPLOYER_PHRASES =
   /\b(high[- ]growth|fast[- ]growing|fast[- ]paced|leading provider|series [a-e]\b|fortune \d+|well[- ]funded|award[- ]winning)\b/i;
 const MEMBERSHIP_OPENERS = /^(worked (at|in|for|with)|working (at|in|for)|part of|member of|employed (at|by))\b/i;
+// A line that names a role instead of work done in it: "Founding engineer, Northwind Logistics · new route planning product".
+// A real setup proposed one as an achievement, and it stayed on every tailored resume.
+const ROLE_LINE = /^(founding|founder|co-?founder|senior|junior|lead|staff|principal|first|sole)\s+(software\s+|backend\s+|frontend\s+|full[- ]stack\s+|ml\s+|ai\s+)?(engineer|developer|scientist|designer|architect|hire|member)\b/i;
 
 export function describesEmployerNotWork(text: string): boolean {
   const trimmed = text.trim();
   if (TRAIT_OPENERS.test(trimmed)) return true;
   if (EMPLOYER_PHRASES.test(trimmed) && findStrongVerbs(trimmed).length === 0 && !/\d/.test(trimmed)) return true;
+  if (ROLE_LINE.test(trimmed) && !/\d/.test(trimmed)) return true;
   return MEMBERSHIP_OPENERS.test(trimmed) && !/\d/.test(trimmed);
 }

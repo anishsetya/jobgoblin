@@ -266,7 +266,9 @@ describe("tool calls Claude Code could not read (#27)", () => {
     const applicationId = aScoredApplication(server.ctx);
 
     const run = requestTailor(server.ctx, applicationId);
-    await waitForQueueToEmpty(server); // the run, then its retry (which meets the same fake and stops too)
+    // The retry is queued just after the run ends, so wait for it by name, not for an empty queue.
+    await waitUntil(() => listRecentRuns(server.ctx.db, 10).some((other) => other.retryOf === run.id), "the retry to be queued");
+    await waitForQueueToEmpty(server); // the retry meets the same fake and stops too
 
     expect(getRun(server.ctx.db, run.id)).toMatchObject({
       status: "failed",

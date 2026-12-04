@@ -99,9 +99,11 @@ You have no web access. Take your time on each application: the quality of the p
    `applicationId`, the job id and your saved draft as JSON. It returns at most 5 findings. Fix the ones that are right
    in one revision (every rule above still applies; a reviewer can't make a fact true) and call `submit_resume_draft`
    once more with the revised draft. Then call `record_draft_review` with every finding and `resolved` true or false,
-   and go to step 8 with outcome `done`.8. `complete_task` with the `applicationId`, the `outcome` (`done`, `failed` or `waiting`) and a short `note`: for
-   `done`, the angle you took and the gaps the person should know about; for `failed` or `waiting`, why. Then return
-   to step 1.
+   and go to step 8 with outcome `done`.
+8. `complete_task` with the `applicationId`, the `outcome` (`done`, `failed` or `waiting`) and a short `note` the
+   person reads on Review. Name a line by its words ("the 2 TB batch pipelines line"), never by its id, and leave out
+   ids and page-fill percentages. For `done`, the angle you took and the gaps the person should know about; for
+   `failed` or `waiting`, why. Then return to step 1.
 
 ## When you must ask
 

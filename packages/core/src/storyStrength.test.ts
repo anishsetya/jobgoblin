@@ -8,7 +8,8 @@ describe("describesEmployerNotWork", () => {
     "Passionate engineer who loves clean code",
     "Worked at a Series B startup in the payments space",
     "Part of a fast-paced platform team",
-  ])("flags a line about the company or the person's traits: %s", (text) => {
+    "Founding engineer, Northwind Logistics · new route planning product for small carriers",
+  ])("flags a line about the company, a trait or a role: %s", (text) => {
     expect(describesEmployerNotWork(text)).toBe(true);
   });
 
@@ -17,6 +18,7 @@ describe("describesEmployerNotWork", () => {
     "Led the migration of 12 services to Kubernetes at a high-growth startup",
     "Worked with 4 teams to move billing onto the new ledger",
     "Wrote the on-call runbooks for the payments team",
+    "Founded the platform team and hired its first 4 engineers",
   ])("leaves a line about the person's work alone: %s", (text) => {
     expect(describesEmployerNotWork(text)).toBe(false);
   });
