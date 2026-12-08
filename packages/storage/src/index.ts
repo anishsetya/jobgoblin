@@ -22,6 +22,7 @@ export {
 // Table modules, one per table group
 export { getProfile, getProfileSection, saveProfileSection } from "./tables/profile";
 export {
+  deleteSuggestedEdit,
   getStoryItem,
   insertStoryItem,
   listStoryItems,
@@ -32,7 +33,14 @@ export {
   type StoryItemEdit,
   type StoryItemStatusChange,
 } from "./tables/story";
-export { getMasterResume, saveMasterResume, type MasterResume } from "./tables/masterResume";
+export { listStoryInterviews, saveStoryInterview } from "./tables/storyInterviews";
+export {
+  getMasterPreferences,
+  getMasterResume,
+  saveMasterPreferences,
+  saveMasterResume,
+  type MasterResume,
+} from "./tables/masterResume";
 export { insertUpload, listLatestUploads, listUploads, type Upload } from "./tables/uploads";
 export { getCompany, insertCompanyIfMissing, listCompanies, setCompanyStatus } from "./tables/companies";
 export {
@@ -67,7 +75,9 @@ export {
   type StatusChange,
 } from "./tables/applications";
 export { listApplications, listFollowUpsDue, listTrackerRows, type TrackerRow } from "./tables/applicationQueries";
-export { getFit, saveFit } from "./tables/fits";
+export { getFit, listAllMustHaves, saveFit } from "./tables/fits";
+export { getTailoringPlan, saveTailoringPlan } from "./tables/tailoringPlans";
+export { addDraftNotes, getDraftReport, saveDraftReport } from "./tables/draftReports";
 export {
   findApprovedPdfForVersion,
   getApplicationResume,

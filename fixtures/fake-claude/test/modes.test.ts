@@ -35,8 +35,18 @@ describe("the fake claude's failure modes", () => {
           jobSummary: "",
           editNote: null,
           answeredQuestions: [],
+          plan: null,
         }),
-      submit_resume_draft: () => ok({ versionId: `r-${"c".repeat(64)}`, shortId: "r-cccccccc", status: "Awaiting approval" }),
+      record_tailoring_plan: () => ok({ applicationId: "app-1", bestItemsRequired: [], keywordsToShow: 0, keywordsTotal: 0 }),
+      submit_resume_draft: () =>
+        ok({
+          versionId: `r-${"c".repeat(64)}`,
+          shortId: "r-cccccccc",
+          status: "Awaiting approval",
+          coverage: { shown: 0, total: 0, missing: [] },
+          pageFill: 0.9,
+          notes: [],
+        }),
       complete_task: () => ok({ done: 1, total: 1 }),
     });
     return server;

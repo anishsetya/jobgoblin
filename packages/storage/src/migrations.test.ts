@@ -56,13 +56,42 @@ describe("migrations", () => {
 
     expect(readSchemaVersion(db)).toBe(newestMigrationNumber());
     expect(tables).toEqual([
-      "answers", "application_resumes", "applications", "approvals", "companies", "feed_cache", "fits",
-      "history_events", "jobs", "master_resume", "profile", "questions", "resume_versions", "run_tasks",
-      "runs", "settings", "story_items", "submissions", "uploads",
+      "answers", "application_resumes", "applications", "approvals", "companies", "draft_reports", "feed_cache", "fits",
+      "history_events", "jobs", "master_preferences", "master_resume", "profile", "questions", "resume_versions", "run_tasks",
+      "runs", "settings", "story_interviews", "story_items", "submissions", "tailoring_plans", "uploads",
     ]);
     db.close();
   });
 
+  it("keeps every run, task and question when 0005 rebuilds those tables to add the story run kind", () => {
+    const appDataDir = makeTempDir();
+    const allMigrations = fs.readdirSync(defaultMigrationsDir()).filter((name) => /^\d{4}_.+\.sql$/.test(name)).sort();
+    const upToFour = Object.fromEntries(
+      allMigrations.filter((name) => Number(name.slice(0, 4)) <= 4).map((name) => [name, fs.readFileSync(path.join(defaultMigrationsDir(), name), "utf8")]),
+    );
+    const before = openDatabase({ appDataDir, migrationsDir: makeMigrationsDir(upToFour), backupBeforeMigrate: () => undefined });
+    const application = anApplicationInDatabase(before);
+    const at = "2026-11-01T00:00:00.000Z";
+    before.sqlite.exec(
+      `INSERT INTO runs (id, kind, status, model, input, queued_at) VALUES ('run-1', 'tailor', 'done', 'haiku', '{}', '${at}');
+       INSERT INTO runs (id, kind, status, model, input, retry_of, queued_at) VALUES ('run-2', 'tailor', 'queued', 'sonnet', '{}', 'run-1', '${at}');
+       INSERT INTO run_tasks (run_id, application_id, state, note) VALUES ('run-1', '${application.id}', 'failed', 'too long');
+       INSERT INTO questions (id, run_id, run_kind, application_id, text, asked_at) VALUES ('q-1', 'run-1', 'tailor', '${application.id}', 'Which?', '${at}');`,
+    );
+    before.close();
+
+    const after = openDatabase({ appDataDir, migrationsDir: defaultMigrationsDir(), backupBeforeMigrate: () => undefined });
+
+    expect(after.sqlite.prepare("SELECT id, retry_of FROM runs ORDER BY id").all()).toEqual([
+      { id: "run-1", retry_of: null },
+      { id: "run-2", retry_of: "run-1" },
+    ]);
+    expect(after.sqlite.prepare("SELECT note FROM run_tasks").all()).toEqual([{ note: "too long" }]);
+    expect(after.sqlite.prepare("SELECT text FROM questions").all()).toEqual([{ text: "Which?" }]);
+    expect(after.sqlite.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+    after.sqlite.exec(`INSERT INTO runs (id, kind, status, model, input, queued_at) VALUES ('run-3', 'story', 'queued', 'sonnet', '{}', '${at}')`);
+    after.close();
+  });
   it("does not ask for a backup when the database is brand new", () => {
     const backupBeforeMigrate = vi.fn();
 
@@ -147,16 +176,15 @@ describe("migrations", () => {
   });
 });
 
-describe("CHECK lists in 0001_initial.sql", () => {
-  const sql = fs.readFileSync(path.join(defaultMigrationsDir(), "0001_initial.sql"), "utf8");
-
-  // Reads the values out of: CHECK (column IN ('a', 'b', ...)) inside CREATE TABLE table (...) STRICT;
+// The schema as it is after every migration, read back from the database itself: a later migration may rebuild
+// a table (0005 added the "story" run kind), so the first file alone is not the truth.
+describe("CHECK lists in the migrated schema", () => {
   function checkListFor(table: string, column: string): string[] {
-    const tableStart = sql.indexOf(`CREATE TABLE ${table} (`);
-    const tableEnd = sql.indexOf(") STRICT;", tableStart);
-    expect(tableStart, `table ${table} is in the migration`).toBeGreaterThanOrEqual(0);
-    const tableSql = sql.slice(tableStart, tableEnd);
-
+    const db = openTestDatabase();
+    const row = db.sqlite.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table);
+    db.close();
+    expect(row, `table ${table} is in the schema`).toBeDefined();
+    const tableSql = String(row?.sql ?? "");
     const list = new RegExp(`CHECK \\(\\s*${column} IN \\(((?:\\s*'[^']*'\\s*,?)+)\\s*\\)\\s*\\)`).exec(tableSql);
     expect(list, `${table}.${column} has a CHECK list`).not.toBeNull();
     return [...(list?.[1] ?? "").matchAll(/'([^']*)'/g)].map((match) => match[1] ?? "");

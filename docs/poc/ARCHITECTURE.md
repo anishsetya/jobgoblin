@@ -109,8 +109,9 @@ Every type is a zod schema with an inferred type of the same name. Timestamps ar
 StoryItemKind = "experience" | "project" | "education" | "achievement" | "skill" | "headline"
 StoryItemStatus = "pending" | "confirmed" | "rejected"
 StoryItemData = { text, title?, organization?, location?, startDate? /* YYYY-MM | YYYY */, endDate? /* or "Present" */, tools: string[], numbers: string[] }
-StoryItem = { id, kind, parentId: string | null, status, data: StoryItemData, keywords: string[], createdAt, updatedAt }
-ProposedStoryItem = { tempId, parentTempId: string | null, kind, data, keywords }   // a run nests achievements under an experience it proposes in the same call
+StoryItem = { id, kind, parentId: string | null, status, data: StoryItemData, keywords: string[], createdAt, updatedAt, note?: string | null /* a run's note for the person */, editOf?: string | null /* a pending suggested change to that item */ }
+ProposedStoryItem = { tempId, parentTempId: string | null, parentId: string | null, editOf: string | null, note: string | null, kind, data, keywords }   // a run nests achievements under an experience it proposes in the same call (parentTempId), or under an existing one (parentId, story runs)
+StoryInterviewAnswers = { built, tools, scale, part, outcome }   // optional answers about one experience or project (#54)
 ```
 
 ### 5.3 `profile.ts`
@@ -194,10 +195,10 @@ Required data sheet keys: fullName, email, phone. Personal keys: the contact key
 ### 5.8 `run.ts`
 
 ```ts
-RunKind = "setup" | "hunt" | "paste" | "tailor" | "answers" | "ask"
+RunKind = "setup" | "hunt" | "paste" | "tailor" | "answers" | "ask" | "story"
 RunStatus = "queued" | "running" | "waiting" | "done" | "failed" | "blocked" | "interrupted" | "cancelled"
 ModelTier = "haiku" | "sonnet" | "opus"
-RunInput = { jobId?: string, applicationId?: string, question?: string, editNote?: string }
+RunInput = { jobId?: string, applicationId?: string, question?: string, editNote?: string, storyItemIds?: string[] }
 Run = { id, kind, status, model, input: RunInput, sessionId, pid, step, progressDone, progressTotal, outcomeMessage, resultText, retryOf, queuedAt, startedAt, endedAt, dismissedAt }
 RunTaskState = "pending" | "done" | "failed" | "waiting"
 RunTask = { runId, applicationId, state, note }
@@ -213,18 +214,19 @@ ApiError = { code, message, action, field? }   // field: the form field a refusa
 NeedsYouKind = "review" | "question" | "ready-to-submit" | "long-shot" | "not-tailored" | "follow-up-due" | "run-attention"
 RunNextStep = "open-settings" | "try-again"
 NeedsYouItem = { kind, id, applicationId, runId, title, detail, nextStep: RunNextStep | null /* run-attention only */, createdAt }
-TodayResponse = { needsYou: NeedsYouItem[], running: Run[], doneToday: { found, tailored, approved, applied }, setupComplete: boolean, usageNoticeSeen: boolean }
+TodayResponse = { needsYou: NeedsYouItem[], running: Run[], doneToday: { found, tailored, approved, applied }, setupComplete: boolean, usageNoticeSeen: boolean, story: StorySummary }
+StorySummary = { waiting, confirmedAchievements, outOfDateResumes }   // see 8.3
 PipelineRow = Application + { overdue: boolean, location, region }
 ApplicationActions = { canApprove, canSkip, canUndoSkip, canRequestEdit, canTailor, canWithdraw, canMarkSubmitted, canAsk }   // booleans computed by the server with core
 AnswersState = "waiting-for-approval" | "being-written" | "waiting-for-answer" | "written" | "no-questions" | "not-written"   // see 8.5
-ApplicationDetail = { application, job, fit, resume: ResumeVersion | null, resumeHeader: ResumeHeader | null, versions: ApplicationResume[], diff: ResumeDiff | null, storyItems: StoryItem[] /* items the resume cites plus items the fit matched */, untracedLines: { path, text }[] /* resume lines whose item was dropped or changed since the draft */, dataSheet: DataSheet | null, dataSheetHash: string | null, approval: Approval | null, answers: Answer[], answersState: AnswersState, submission: Submission | null, questions: Question[], history: HistoryEvent[], askResults: { question, answer, at }[], allowedStatusMoves: ApplicationStatus[], actions: ApplicationActions }
+ApplicationDetail = { application, job, fit, resume: ResumeVersion | null, resumeHeader: ResumeHeader | null, versions: ApplicationResume[], diff: ResumeDiff | null, storyItems: StoryItem[] /* items the resume cites plus items the fit matched */, untracedLines: { path, text }[] /* resume lines whose item was dropped or changed since the draft */, draftReport: DraftReport | null, resumeOutOfDate: boolean /* awaiting approval and made before the last change to Your story */, headerGaps: ("location" | "linkedin" | "github" | "headline")[], tailorNote: { note, request: "edit" | "remake" | null, editNote, endedAt } | null /* the latest tailor run's own note, shown on Review (#32) */, dataSheet: DataSheet | null, dataSheetHash: string | null, approval: Approval | null, answers: Answer[], answersState: AnswersState, submission: Submission | null, questions: Question[], history: HistoryEvent[], askResults: { question, answer, at }[], allowedStatusMoves: ApplicationStatus[], actions: ApplicationActions }
 ApproveRequest = { dataSheetHash, submitMode: "manual" }
 SubmittedRequest = { proofType, proof, attachedSha256: string | null, confirmDifferentFile?: boolean }
 StatusChangeRequest = { to, followUpOn?: string | null, note?: string }
 AddJobRequest = { url?, text?, company?, title?, location? }   // url or text; company and title required with text
 AddJobResponse = { applicationId: string | null, runId: string | null, needsText: boolean, message }
 ClaudeStatus = { state: "connected" | "not-installed" | "update-needed" | "signed-out", version, minimumVersion, installCommand, signInCommand, plan }
-Settings = { personFolder, concurrency: 1 | 2, maxOpenPerCompany /* 3 */, reapplyDays /* 90 */, followUpDays /* 7 */, usageNoticeSeen, setupComplete }
+Settings = { personFolder, concurrency: 1 | 2, maxOpenPerCompany /* 3 */, reapplyDays /* 90 */, followUpDays /* 7 */, usageNoticeSeen, setupComplete, reviewDrafts /* false */ }
 SettingsResponse = Settings + { lastBackupAt, trackerStatus: "ok" | "locked" | "off", dataFolder /* app data folder, shown read-only */ }
 ChooseFolderResponse = { settings: SettingsResponse, backupsFound: Backup[] }
 Backup = { id /* file name */, createdAt, sizeBytes }
@@ -250,7 +252,7 @@ Wire format: `data: <json>\n\n` per event, and a `: ping` comment every 15 secon
 
 `mcp.ts` only re-exports; the schemas are in `mcp/<area>.ts`, one file per area of `packages/server/src/mcp/tools/*Tools.ts`.
 
-`MCP_TOOL_NAMES` (21, D20), one input schema and one **output schema** per tool (section 9), `RUN_KIND_TOOLS`, and:
+`MCP_TOOL_NAMES` (24: D20 added `get_application`; epic #58 added `record_tailoring_plan`, `get_story_interview` and `record_draft_review`), one input schema and one **output schema** per tool (section 9), `RUN_KIND_TOOLS`, and:
 
 ```ts
 ToolError = { code, message, path?: string }        // ResumeCheckError fits this shape
@@ -270,7 +272,10 @@ No file or network access. Rule failures the caller must show are returned as va
 | `bannedTerms.ts` | `findBannedTerms(texts: { path, text }[], bannedTerms)` → `ResumeCheckError[]` (code `banned`, or the code passed in, so the PDF check reports `banned-in-pdf`) |
 | `versionId.ts` | `canonicalJson(value)`, `sha256Hex(stringOrBytes)`, `resumeVersionId(body, headerHash, templateVersion)`, `shortVersionId(id)`, `headerHash(header)` |
 | `dataSheet.ts` | `buildDataSheet({ applicationId, profile, region, resumeVersion })`, `hashDataSheet(sheet)`, `requiredMissing(sheet)`, `placeholderDataSheet(sheet)` (personal values replaced by `{key}`), `fillPlaceholders(text, sheet)`. Work authorization comes from the job's own country; a `REMOTE` job (no country named) uses the country the person lives in. Another country's answers are never borrowed: a country never answered stays Missing |
-| `masterResume.ts` | `buildMasterResume(storyItems)`: confirmed items only; experiences newest first with up to 4 achievements each; up to 2 projects with up to 2 achievements; the first confirmed headline; up to 12 skills; all education |
+| `masterResume.ts` | `buildMasterResume(storyItems, { preferences, demand })` and `fitMasterToPage(storyItems, options, measure)`: confirmed items only, minus the person's hidden ones; achievements ranked by evidence (`storyStrength.ts`: a number, an ownership verb, named tools, must-haves the hunt saw; a line describing the employer last), skills by how often achievements and must-haves name them; the person's order and pins first; experiences newest first (up to 10 achievements each), up to 3 projects (4 each) ranked by their strongest line, up to 20 skills, all education. `fitMasterToPage` drops the weakest unpinned lines (never a job's strongest, never below 8 skills) until the real template says one page |
+| `softwareWork.ts` | `showsSoftwareWork(items)`: true when the story names 3 or more known technologies; only then is a missing GitHub link pointed out |
+| `storyStrength.ts` | `achievementStrength(item, demand)`, `skillWeight(skill, confirmed, demand)`, `describesEmployerNotWork(text)` |
+| `storyVersion.ts` | `storyVersionOf(storyItems)`: a fingerprint of the confirmed items, stored with each draft |
 | `resumeDiff.ts` | `diffAgainstMaster(tailored, master)` → `ResumeDiff` |
 | `jobFilters.ts` | `dedupeKey(company, title, location)`, `classifyRegion(location)`, `isRemoteLocation(location)`, `homeRegionOf(location)`, `regionName(code)`, `yearsLimitFor(profile)`, `codeFilterTargetsFor(profile)`, `codeFilter(posting, targets)` → `{ passes: true } | { passes: false, reason }` (roles to avoid by title, years required above the limit, outside the places chosen, on-site outside the cities chosen). Places: none chosen passes everything; a job in a chosen country passes, on-site or remote; a remote job also passes when `REMOTE` is chosen and it names no country, or when `REMOTE` is the only choice; an on-site job in a chosen city passes. Cities: with cities chosen, an on-site job must name one as a whole word; remote jobs always pass. Reasons name places in words ("United States"), never codes |
 | `redaction.ts` | `redactContactDetails(text)` → `{ redacted, found: Partial<ContactSection> }` (D10) |
@@ -320,8 +325,10 @@ Tables:
 | Table | Columns |
 | --- | --- |
 | `profile` | section PK, data JSON, updated_at (all seven sections, including targets and rules) |
-| `story_items` | id PK, kind, parent_id, status, data JSON, keywords JSON, created_at, updated_at |
-| `master_resume` | id = 1, body JSON, updated_at |
+| `story_items` | id PK, kind, parent_id, status, data JSON, keywords JSON, created_at, updated_at, note, edit_of |
+| `story_interviews` | item_id PK (experience or project), answers JSON, updated_at |
+| `master_resume` | id = 1, body JSON, updated_at; rebuilt when setup finishes, on every change to Your story or the preferences, and after a hunt |
+| `master_preferences` | id = 1, data JSON (`MasterPreferences`), updated_at |
 | `uploads` | id, kind (resume, linkedin), file_name, redacted_text, uploaded_at |
 | `companies` | id, name, ats, slug, status |
 | `jobs` | job_id PK, dedupe_key (indexed), source, company, title, location, region, url, text, questions JSON, posted_at, found_at, seen_at, filtered_reason |
@@ -366,13 +373,16 @@ Backups (`src/backups.ts`; file names and retention are in `src/backupFiles.ts`)
 ### 8.1 Render (`packages/render`)
 
 ```ts
-TEMPLATE_VERSION = "t1"
-createResumeRenderer({ templatesDir }): { renderResumePdf(input: { header, body, storyItems, versionId }): Promise<Uint8Array> }
+TEMPLATE_VERSION = "t2"
+createResumeRenderer({ templatesDir }): {
+  renderResumePdf(input: { header, body, storyItems, versionId, templateVersion? }): Promise<Uint8Array>,
+  measureResume(input): { pages, pageFill }   // synchronous: a Typst metadata marker after the content reports where it ends
+}
 readPdf(bytes): Promise<{ pages: number, text: string }>
 extractResumeText(bytes, fileName): Promise<string>        // PDF (pdfjs-dist) or Word (mammoth)
 ```
 
-The template (`templates/t1/resume.typ`) ports the prototype's `resume/design.yaml`: Jake's resume layout, one column, US letter, 0.5 in top and bottom and 0.6 in side margins, New Computer Modern, small-caps section titles with a full rule, company and location on row one, title and dates on row two. Data goes in as JSON through `sys.inputs`; untrusted text is never concatenated into Typst markup. The PDF's metadata carries the version id.
+The template (`templates/t1/resume.typ`) ports the prototype's `resume/design.yaml`: Jake's resume layout, one column, US letter, 0.5 in top and bottom and 0.6 in side margins, New Computer Modern, small-caps section titles with a full rule, company and location on row one, title and dates on row two. Data goes in as JSON through `sys.inputs`; untrusted text is never concatenated into Typst markup. The PDF's metadata carries the version id. `t2` (epic #58, #56) gives a second row that won't fit beside its date a line of its own (the date moves up, the location joins the heading), and prints one line per skill group when skills have a `category` (setup reads it from the uploaded resume). A resume renders with the template version it was made with.
 
 ### 8.2 Truth trace rules (`core/truthTrace.ts`)
 
@@ -391,17 +401,36 @@ For every part of `ResumeBody`:
 - `POST /api/apps/:id/tailor` (person) accepts Scored or Long shot, runs `checkLimits` first (ApiError `cap`), logs a `tailor-requested` event, and queues a tailor run.
 - `POST /api/apps/:id/request-edit { note }` moves Awaiting approval → Tailored (person, via request_edit) and queues a tailor run with `input.editNote`.
 - An application may sit in only one active (queued, running or waiting) run at a time.
+- **No confirmed achievement, no tailoring** (services/storyState.ts): with none, a resume would have no bullets. Admission after a hunt queues nothing and gives no job a note of its own, Tailor, Request edit and remake refuse with 
+o-achievements, and Today says it once (TodayResponse.story).
+- **Stale resumes**: each accepted draft stores core.storyVersionOf(storyItems), a fingerprint of the confirmed items, in draft_reports. A resume awaiting approval whose fingerprint differs from Your story now is esumeOutOfDate; Review offers **Make it again** and Today **Make all N again** (POST /api/resumes/remake), which move each back to Tailored (via request_edit) and queue one tailor run with an edit note saying Your story changed.
 
 ### 8.4 Submit a draft (`server/services/resumes.ts`)
+
+**Tailoring plan first** (`server/services/tailoringPlans.ts`, `core/tailoringPlan.ts`). A tailor run runs on haiku at `--effort xhigh`. Before drafting, it reads the whole posting (`get_job`) and calls `record_tailoring_plan` with the posting's `mustHaves`, the ones Your story `covered` (each with a `keyword` spelled as the story spells it and the `itemIds` whose text shows it), the real `gaps`, the `bestItemIds` (achievements, strongest first) and an `angle`. `checkTailoringPlan` refuses:
+- a covered keyword that is not in the text of an item it cites (`plan-keyword`),
+- a gap that a confirmed item shows (`plan-gap-in-story`),
+- a must-have that is neither covered nor a gap (`plan-unaccounted`),
+- a best item that is not a confirmed achievement (`plan-untraced`),
+- any plan when no achievement is confirmed (`no-achievements`, and the run fails the task with a note saying what to confirm).
+
+The plan is stored in `tailoring_plans` (one row per application) and returned in `get_tailoring_context`.
 
 `submitResumeDraft(ctx, { applicationId, body })`:
 
 1. Parse with the schema (`schema`); refuse a Long shot that has no `tailor-requested` event.
-2. `traceResume`, then `findBannedTerms` over every text, then `checkLimits` as a backstop.
+2. `traceResume`, then `findBannedTerms` over every text, then `checkDraftAgainstPlan`, then `checkLimits` as a backstop. Against the plan, a draft is refused when:
+   - no plan is recorded (`no-plan`),
+   - it has no bullets although achievements are confirmed (`no-bullets`),
+   - one of the plan's top 3 best items is missing (`best-missing`),
+   - fewer than 75% of the covered keywords are readable on the page (`keywords`),
+   - a line names a gap (`gap-claimed`).
 3. Build the header from the contact section; `versionId = resumeVersionId(body, headerHash(header), TEMPLATE_VERSION)`.
-4. Render the preview PDF and `readPdf` it: exactly one page (`pages`), and `findBannedTerms` over its text (`banned-in-pdf`).
+4. Render the preview PDF and `readPdf` it: exactly one page (`pages`), and `findBannedTerms` over its text (`banned-in-pdf`). Then `measureResume` for the page fill (`services/pageFill.ts`): under 85% is refused (`page-short`, naming the strongest unused achievements) while confirmed achievements are left out, unless the run is a request edit; with nothing left to add it is accepted with a `short-page` note for Review. A draft citing a line the person hid is refused (`hidden`). A kept line that dropped a number or scale phrase its story item has (`core/lostDetails.ts`) is not refused: it becomes a `lost-detail` note, returned to the run and shown on Review (#57).
+
+**Reviewer pass** (#57, Settings > Resume quality, `reviewDrafts`, off by default). A tailor run queued while it is on carries `input.reviewDrafts`; the runner then gives it the `Agent` tool and the `resume-reviewer` subagent (Sonnet, `playbooks/agents/resume-reviewer.md`, tools `get_job` and `get_tailoring_context`), which reads the posting and the draft as the hiring manager and returns at most 5 findings. The run submits first; the reviewer reads the saved draft; the run revises once and submits again (`submit_resume_draft` may replace a draft that the same run saved while it still awaits approval, without moving the application: real runs reviewed after saving, and every finding was left unresolved before this), then calls `record_draft_review`; unresolved findings become `review` notes on the draft's report. Measured on real runs (2026-12-02): about $0.045 of plan usage per resume without the reviewer and $0.135 with it (the Sonnet reviewer is about $0.105). The run skips the reviewer when every confirmed achievement is already on the page.
 5. One transaction: insert `resume_versions` if new; insert or keep `application_resumes` (draft); set `applications.resume_version`; move Scored or Long shot → Tailored (run) → Awaiting approval (server), or Tailored → Awaiting approval for a request edit; history event `resume-drafted`.
-6. Return `{ versionId, shortId, status }`, or `ok: false` with every error at once so the run can fix them in one go.
+6. Return `{ versionId, shortId, status, coverage }`, or `ok: false` with every error at once so the run can fix them in one go.
 
 Draft previews live in `<appData>/previews/<versionId>.pdf`, rebuilt freely and never sent anywhere but the dashboard.
 
@@ -443,7 +472,8 @@ The dashboard sends each of these decisions once per click: Approve, Skip, Reque
 | --- | --- | --- | --- |
 | `get_profile` | {} | `{ facts: { workAuthorization, employment }, missing: MissingValue[], targets, rules }` (never contact, compensation or EEO values) | all |
 | `save_profile_section` | `{ section, data }` (employment, workAuthorization or targets) | `{ section, filledKeys }`: fills only values that are still TODO or empty; never rules | setup |
-| `propose_story_items` | `{ items: ProposedStoryItem[] }` | `{ created: { tempId, id }[] }` (status pending) | setup |
+| `propose_story_items` | `{ items: ProposedStoryItem[] }` | `{ created: { tempId, id }[] }` (status pending). A line describing the employer gets a note. For a story run: achievements and skills only, parents among the run's `storyItemIds`, and every number, tool and fact traced to the person's answers, Your story or the resume, with strong verbs only from the answers (or, for an edit, the line itself) (`not-said`) | setup, story |
+| `get_story_interview` | {} | `{ roles: { item, achievements, answers }[], skills: string[] }` for the run's `storyItemIds` | story |
 | `import_resume` | {} | `{ uploads: { kind, fileName, text }[] }` (redacted) | setup |
 | `search_jobs` | `{ limit? }` | `{ jobs: { jobId, company, title, location, region, snippet }[], remaining }`: unseen, unfiltered jobs; snippet is the first 2,000 characters, wrapped | hunt |
 | `add_job` | `{ url?, text, company, title, location }` | `{ jobId, duplicate }` | hunt |
@@ -451,8 +481,10 @@ The dashboard sends each of these decisions once per click: Approve, Skip, Reque
 | `get_job` | `{ jobId }` | `{ jobId, company, title, location, region, url, text /* wrapped */, questions }` | hunt, paste, tailor, answers, ask |
 | `get_fit_context` | {} | `{ rubric, targets, storyItems /* every confirmed item */ }` | hunt, paste |
 | `record_fit` | `FitInput` | `{ applicationId, band, status }` | hunt, paste |
-| `get_tailoring_context` | `{ applicationId }` | `{ application: { id, company, title }, master: ResumeBody, storyItems, mustHaves, gaps, bannedTerms, jobSummary, editNote, answeredQuestions: Answer[] }` | tailor |
-| `submit_resume_draft` | `{ applicationId, body }` | `{ versionId, shortId, status }` or errors | tailor |
+| `get_tailoring_context` | `{ applicationId }` | `{ application: { id, company, title }, master: ResumeBody, storyItems, mustHaves, gaps, bannedTerms, jobSummary, editNote, answeredQuestions: Answer[], plan: TailoringPlan \| null }` | tailor |
+| `record_tailoring_plan` | `{ applicationId, mustHaves, covered, gaps, bestItemIds, angle }` | `{ applicationId, bestItemsRequired, keywordsToShow, keywordsTotal }` or errors | tailor |
+| `submit_resume_draft` | `{ applicationId, headline, experience, projects, skillIds, educationIds }` (flat, #27: the server builds the `ResumeBody`, a skill's text from its story item, and gives error paths in the same flat words) | `{ versionId, shortId, status, coverage, pageFill, notes }` or errors | tailor |
+| `record_draft_review` | `{ applicationId, findings: { kind, finding, resolved }[] }` | `{ shownToPerson, resolved }`: unresolved findings become notes on the current draft's report | tailor |
 | `save_answers` | `{ applicationId, answers }` | `{ saved }` | answers |
 | `list_ready` | {} | `{ applications: { applicationId, company, title, fitScore, band }[] }` | ask |
 | `get_approved` | `{ applicationId }` | `{ application, jobSummary, questions, dataSheet /* personal values as "{key}" */, answeredQuestions, resume /* the approved ResumeBody, no contact details */ }` | answers |
@@ -474,9 +506,10 @@ The dashboard sends each of these decisions once per click: Approve, Skip, Reque
 | setup | `POST /api/import-resume` | sonnet | none | 40 | 10 min |
 | hunt | Find jobs | sonnet; screener subagent haiku | `WebSearch`, `WebFetch`, `Agent` | 120 | 30 min |
 | paste | `POST /api/jobs` | haiku | none | 15 | 5 min |
-| tailor | after hunt or paste, Tailor, Request edit | haiku; one retry on sonnet | none | 80 | 20 min |
+| tailor | after hunt or paste, Tailor, Request edit, Make it again | haiku at `--effort xhigh`; one retry on sonnet | none; `Agent` (the resume reviewer) when `input.reviewDrafts` | 120 | 30 min |
 | answers | Approve | sonnet | none | 30 | 10 min |
 | ask | Ask about this application | sonnet | none | 20 | 5 min |
+| story | Suggest lines from my answers (setup step 6, or Tell us more in Profile) | sonnet | none | 30 | 10 min |
 
 Interfaces shared with the services:
 
@@ -497,7 +530,7 @@ Launch (`launchRun.ts`), each step a named function:
 4. `buildClaudeArgs(run)`: `-p`, `--output-format stream-json`, `--verbose`, `--model <tier>`, `--mcp-config mcp.json`, `--strict-mcp-config`, `--tools <list or "">`, `--allowedTools <mcp__jobgoblin__… + built-ins + domain-limited WebFetch>`, `--setting-sources project`, `--permission-mode dontAsk`, `--max-turns <n>`.
 5. `buildRunEnvironment(processEnv, runToken)`: copy, delete every `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` key, add `JOBGOBLIN_RUN_TOKEN`.
 6. Spawn `claudeCommand` (an array of absolute paths; relative paths are refused), `cwd` = run directory, playbook on stdin (D6), save `pid`, start the timeout.
-7. `parseStreamLine(line)`: `system/init` gives `session_id`; `checkInitEvent(init, allowedTools)` stops and fails the run ("This run was stopped for safety") when `tools` lists anything outside the kind's list or the `jobgoblin` MCP server is not connected; `result` gives the outcome; everything goes to `<appData>/runs/<runId>/transcript.jsonl` (kept 14 days).
+7. `parseStreamLine(line)`: a `user` line's `tool_result` blocks are read for calls Claude Code refused as unreadable (`InputValidationError`); after `MAX_UNREADABLE_CALLS_IN_A_ROW` (4) in a row the run is stopped (failed, "This run was stopped because Claude kept sending requests that could not be read") and its applications get the usual retry on sonnet, and the count is logged at the end of every run (#27); `system/init` gives `session_id`; `checkInitEvent(init, allowedTools)` stops and fails the run ("This run was stopped for safety") when `tools` lists anything outside the kind's list or the `jobgoblin` MCP server is not connected; `result` gives the outcome; everything goes to `<appData>/runs/<runId>/transcript.jsonl` (kept 14 days).
 
 Outcome (`outcome.ts`):
 
@@ -561,13 +594,13 @@ React 19 + Vite + Tailwind 4 + TanStack Query + TanStack Router (code-based rout
 
 | Route | Screen |
 | --- | --- |
-| `/setup/:step` | 1 Welcome, 2 Connect Claude (status, Install, Sign in), 3 Your folder (offers Restore when backups are found), 4 Your resume (upload, optional LinkedIn PDF, then the setup run's progress), 5 Your story (confirm, edit, drop), 6 Form answers (missing values marked; values a run suggested are shown for the person to confirm), 7 Targets, then Finish |
+| `/setup/:step` | 1 Welcome, 2 Connect Claude (status, Install, Sign in), 3 Your folder (offers Restore when backups are found), 4 Your resume (upload, optional LinkedIn PDF, then the setup run's progress), 5 Your story (confirm, edit, drop; Confirm all; Continue waits until nothing is waiting), 6 Tell us more (five optional questions per job and project, then Suggest lines; suggestions are confirmed here), 7 Form answers (missing values marked; values a run suggested are shown for the person to confirm), 8 Targets, then 9 Finish |
 | `/today` | Find jobs, Add a job (link or text; asks for company, title and text when a link needs a login), usage notice before the first run, Needs you, Running (cards with step, progress while running, Cancel, Try again after a stop or a cancel), Done today |
 | `/review/:id` | Role, company, fit, band, reason, flags, gaps, matched items; changes vs master; HTML resume preview with reworded lines highlighted; data sheet; Approve (the only accent button), Request edit (asks for a note), Skip; keys A, E, S, J, K |
 | `/apply/:id` | Posting link (opens in the browser), I submitted (proof type and proof) right under the introduction so it is in view on arrival, Open resume file, a copy button for every field of the **frozen** `approval.dataSheet` and every answer (or a sentence for `answersState` when there are none); "Your details changed since you approved. Review it again." when the approval is void |
 | `/pipeline` | Board by status group (columns at least 15rem wide that share the width and wrap onto a new row, so none is hidden sideways) and list view, search, filters, overdue follow-ups in amber |
 | `/apps/:id` | Job description, fit, resume versions, answers (or the same `answersState` sentence as `/apply/:id`), history, status change (only `allowedStatusMoves`), Withdraw, Undo skip, Tailor, Ask about this application |
-| `/profile/:tab` | Your story, Form answers, Targets (including hard skips and flags), Banned words |
+| `/profile/:tab` | Your story, Main resume (the master as it prints: pin, hide and order lines; lines that didn't fit can be brought back), Form answers, Targets (including hard skips and flags), Banned words |
 | `/settings` | Claude connection, folder, limits, tracker status and Open tracker, backups (last backup time, Back up now, Restore), export CSV and xlsx |
 
 - `src/api/client.ts`: `apiFetch(path, init)` adds the token and turns an `ApiError` into a thrown `ApiProblem` whose message and action the UI shows.
@@ -590,8 +623,8 @@ Built with `tsup` to `dist/cli.mjs`; tests set `JOBGOBLIN_CLAUDE_COMMAND=["<node
 
 - `--version` prints `2.1.99 (Claude Code)`; `auth status` prints `{"loggedIn":true,"authMethod":"claude.ai","subscriptionType":"pro"}` (or signed out with `FAKE_CLAUDE_MODE=signed-out`); `auth login` exits 0.
 - `-p`: reads the playbook from stdin, takes the run kind and input from lines 1 and 2 (D6), reads `--mcp-config`, expands `${JOBGOBLIN_RUN_TOKEN}`, connects with the MCP SDK client, prints `system/init` (`session_id`, `tools` = the `--allowedTools` it was given, `mcp_servers: [{ name: "jobgoblin", status: "connected" }]`), one `assistant` line per tool call, and a final `result` line (`subtype`, `is_error`, `result`, `num_turns`).
-- Scripted behaviour per kind: setup (import_resume → propose_story_items from `data/story-items.json` → save_profile_section employment); hunt (search_jobs → get_fit_context → score from `data/scores.json`, else keyword overlap → record_fit each → mark_seen); paste (get_job → get_fit_context → record_fit); tailor (loop next_task → get_tailoring_context → reorder the master resume to put bullets matching must-haves first → submit_resume_draft → on errors drop the failing parts and resubmit once → complete_task); answers (loop next_task → get_approved → save_answers using `{fullName}`-style placeholders → complete_task); ask (get_application → result text).
-- Switches through env: `FAKE_CLAUDE_MODE=signed-out | usage-limit | crash | slow | max-turns | extra-tools`; `FAKE_CLAUDE_ASK_FIRST=1` (call ask_person on the first application of a tailor run); `FAKE_CLAUDE_INVENT_BULLET=1` (submit one untraced and one inflated bullet first); `FAKE_CLAUDE_NO_QUESTIONS=1` (an answers run saves nothing for a job with no screening questions and completes the task as done with "No screening questions", as the playbook says; without it the fake answers one made-up question).
+- Scripted behaviour per kind: setup (import_resume → propose_story_items from `data/story-items.json` → save_profile_section employment); hunt (search_jobs → get_fit_context → score from `data/scores.json`, else keyword overlap → record_fit each → mark_seen); paste (get_job → get_fit_context → record_fit); tailor (loop next_task → get_tailoring_context → get_job → record_tailoring_plan → reorder the master resume to put bullets matching must-haves first → submit_resume_draft → on errors drop the failing parts and resubmit, then add back what a page-short error names → with `reviewDrafts`, record_draft_review → complete_task, noting an edit request it could only partly meet); story (get_story_interview → one achievement per line of the "built" answer, word for word → propose_story_items); answers (loop next_task → get_approved → save_answers using `{fullName}`-style placeholders → complete_task); ask (get_application → result text).
+- Switches through env: `FAKE_CLAUDE_MODE=signed-out | usage-limit | crash | slow | max-turns | extra-tools`; `FAKE_CLAUDE_ASK_FIRST=1` (call ask_person on the first application of a tailor run); `FAKE_CLAUDE_INVENT_BULLET=1` (submit one untraced and one inflated bullet first); `FAKE_CLAUDE_UNREADABLE_CALLS=<n>` (n draft calls Claude Code refuses as unreadable come before the first real one, printed as Claude Code prints them); `FAKE_CLAUDE_NO_QUESTIONS=1` (an answers run saves nothing for a job with no screening questions and completes the task as done with "No screening questions", as the playbook says; without it the fake answers one made-up question).
 
 ## 15. Tests
 

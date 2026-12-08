@@ -13,6 +13,7 @@ export const RUN_TITLES: Record<RunKind, string> = {
   tailor: "Tailoring resumes",
   answers: "Writing answers",
   ask: "Answering your question",
+  story: "Suggesting lines from your answers",
 };
 
 // Problems with Claude Code itself, which Settings can fix. A plan limit is not one of them: only time lifts it.

@@ -13,6 +13,7 @@
       "folder": "Choose a folder for your files",
       "resume": "Add your resume",
       "story": "Check what we found in it",
+      "interview": "Tell us more about your work, if you like",
       "answers": "Fill in the answers forms ask for",
       "targets": "Say what kind of job you want"
     },
@@ -52,11 +53,22 @@
     "title": "Your story",
     "description": "This is what Claude found in your resume. Keep what is true, fix what is off, and drop what does not belong. Only what you confirm is ever used in a resume.",
     "counts": "{{confirmed}} confirmed, {{waiting}} waiting for you.",
+    "decideEachOne": "Confirm or drop every item before you go on, including the achievements under each job and project. An item left waiting never reaches a resume.",
+    "confirmAllWaiting_one": "Confirm the 1 waiting item",
+    "confirmAllWaiting_other": "Confirm all {{count}} waiting items",
     "allDone": "All done. You confirmed {{count}} items.",
     "empty": {
       "title": "We did not find anything yet",
       "description": "Go back and add a resume, or add details by hand later in Profile."
     }
+  },
+  "interview": {
+    "title": "Tell us more",
+    "description": "Your resume holds only so many lines. A few words about each job and project give every tailored resume more to choose from. Every question is optional, and you can skip this step and come back from Your story later.",
+    "suggest": "Suggest lines from my answers",
+    "suggestions_one": "1 suggestion is waiting for you",
+    "suggestions_other": "{{count}} suggestions are waiting for you",
+    "decide": "Each line uses only what you wrote. Confirm what is true, edit what is off, and drop the rest."
   },
   "answers": {
     "title": "Form answers",

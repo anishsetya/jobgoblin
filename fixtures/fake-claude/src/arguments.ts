@@ -8,6 +8,7 @@ export type PrintOptions = {
   outputFormat: string | null;
   verbose: boolean;
   model: string;
+  effort: string | null; // the fake thinks no harder at any level; it is read so it is not taken for a prompt
   mcpConfigPath: string | null;
   strictMcpConfig: boolean;
   tools: string[] | null; // null: --tools was not given; []: it was given as "" (no built-in tools)
@@ -35,6 +36,7 @@ const DEFAULT_MODEL = "sonnet";
 const SINGLE_VALUE_FLAGS = new Set([
   "--output-format",
   "--model",
+  "--effort",
   "--mcp-config",
   "--setting-sources",
   "--permission-mode",
@@ -83,6 +85,7 @@ function emptyPrintOptions(): PrintOptions {
     outputFormat: null,
     verbose: false,
     model: DEFAULT_MODEL,
+    effort: null,
     mcpConfigPath: null,
     strictMcpConfig: false,
     tools: null,
@@ -123,6 +126,7 @@ function splitList(value: string): string[] {
 function applySingleValue(options: PrintOptions, flag: string, value: string): void {
   if (flag === "--output-format") options.outputFormat = value;
   else if (flag === "--model") options.model = value;
+  else if (flag === "--effort") options.effort = value;
   else if (flag === "--mcp-config") options.mcpConfigPath = value;
   else if (flag === "--setting-sources") options.settingSources = value;
   else if (flag === "--permission-mode") options.permissionMode = value;

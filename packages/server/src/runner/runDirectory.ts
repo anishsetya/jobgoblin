@@ -4,13 +4,11 @@
 // Spec: ARCHITECTURE.md section 10 (launch step 3) and decision D6 (the first two lines of the playbook).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { RUN_KIND_SETTINGS } from "@jobgoblin/schemas";
 import type { Run, RunInput, RunKind, RunKindSettings } from "@jobgoblin/schemas";
 import { webFetchRules } from "./claudeArgs";
+import { settingsForRun, subagentsForRun } from "./runSettings";
 import { MCP_CONFIG_FILE_NAME, MCP_SERVER_NAME, PLAYBOOK_FILE_NAME, RUN_TOKEN_ENV_VAR } from "./runConstants";
 
-// The subagents a run kind may use. Only the hunt run has one: the cheap screener (Haiku).
-const SUBAGENTS_BY_KIND: Partial<Record<RunKind, readonly string[]>> = { hunt: ["screener"] };
 
 // Every built-in tool Claude Code could offer a run. A kind's settings list the few it may use; the rest are
 // denied here as well, in case a flag ever fails to remove one.
@@ -44,7 +42,7 @@ function readResourceText(resourcesDir: string, ...segments: string[]): string {
 export type CreateRunDirectoryInput = {
   appDataDir: string;
   resourcesDir: string;
-  run: Pick<Run, "id" | "kind">;
+  run: Pick<Run, "id" | "kind" | "input">;
   port: number;
   playbookText: string;
 };
@@ -61,14 +59,15 @@ export function runDirectoryPath(appDataDir: string, runId: string): string {
 // only as ${JOBGOBLIN_RUN_TOKEN}, which Claude Code fills in from the run's environment.
 export function createRunDirectory(input: CreateRunDirectoryInput): { directory: string } {
   const directory = runDirectoryPath(input.appDataDir, input.run.id);
-  const settings = RUN_KIND_SETTINGS[input.run.kind];
+  const settings = settingsForRun(input.run);
 
   mkdirSync(path.join(directory, ".claude", "agents"), { recursive: true });
   writeFileSync(path.join(directory, PLAYBOOK_FILE_NAME), input.playbookText);
   writeFileSync(path.join(directory, MCP_CONFIG_FILE_NAME), toJsonFile(buildMcpConfig(input.port)));
   writeFileSync(path.join(directory, ".claude", "settings.json"), toJsonFile(buildProjectSettings(settings)));
 
-  for (const agentName of SUBAGENTS_BY_KIND[input.run.kind] ?? []) {
+  // The hunt's screener (Haiku), and a tailor run's resume reviewer (Sonnet) when the person turned it on (#57).
+  for (const agentName of subagentsForRun(input.run)) {
     const agentText = readResourceText(input.resourcesDir, "playbooks", "agents", `${agentName}.md`);
     writeFileSync(path.join(directory, ".claude", "agents", `${agentName}.md`), agentText);
   }

@@ -1,16 +1,19 @@
 // Your story as a list the person can work through. `mode="pending"` (setup) shows only what still needs a
 // decision, with each experience or project kept as the heading of its achievements. `mode="all"` (Profile)
-// shows everything that has not been dropped.
+// shows everything that has not been dropped. Skills, Education and Headline get their own "Confirm all" (#4).
 import type { StoryItem } from "@jobgoblin/schemas";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { groupStory, type StoryGroup } from "@/lib/storyGroups";
+import { ConfirmAllButton } from "./ConfirmAllButton";
 import { StoryGroupCard } from "./StoryGroupCard";
 import { StoryItemCard } from "./StoryItemCard";
 
 type StoryListProps = {
   items: StoryItem[];
   mode: "pending" | "all";
+  // Shown at the foot of each experience or project panel, such as "Tell us more about this job" (#54).
+  groupFooter?: (group: StoryGroup) => ReactNode;
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -23,18 +26,22 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function LooseItems({ items }: { items: StoryItem[] }) {
+  const waitingCount = items.filter((item) => item.status === "pending").length;
   return (
-    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-      {items.map((item) => (
-        <li key={item.id} className="p-4">
-          <StoryItemCard item={item} />
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-2">
+      {waitingCount > 1 && <ConfirmAllButton items={items} />}
+      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+        {items.map((item) => (
+          <li key={item.id} className="p-4">
+            <StoryItemCard item={item} />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-export function StoryList({ items, mode }: StoryListProps) {
+export function StoryList({ items, mode, groupFooter }: StoryListProps) {
   const { t } = useTranslation();
   const grouped = groupStory(items);
 
@@ -60,7 +67,7 @@ export function StoryList({ items, mode }: StoryListProps) {
         <Section title={t("common:story.sections.experience")}>
           <ul className="space-y-3">
             {experiences.map(({ group, visibleChildren }) => (
-              <StoryGroupCard key={group.parent.id} group={group} visibleChildren={visibleChildren} />
+              <StoryGroupCard key={group.parent.id} group={group} visibleChildren={visibleChildren} footer={groupFooter?.(group)} />
             ))}
           </ul>
         </Section>
@@ -69,7 +76,7 @@ export function StoryList({ items, mode }: StoryListProps) {
         <Section title={t("common:story.sections.projects")}>
           <ul className="space-y-3">
             {projects.map(({ group, visibleChildren }) => (
-              <StoryGroupCard key={group.parent.id} group={group} visibleChildren={visibleChildren} />
+              <StoryGroupCard key={group.parent.id} group={group} visibleChildren={visibleChildren} footer={groupFooter?.(group)} />
             ))}
           </ul>
         </Section>

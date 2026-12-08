@@ -23,7 +23,7 @@ describe("getProfile", () => {
   it("lists the values Alex still has to fill in", () => {
     const ctx = createTestContext();
 
-    expect(getProfile(ctx).missing).toEqual([{ section: "compensation", key: "expectedBase", label: "Expected base salary" }]);
+    expect(getProfile(ctx).missing).toEqual([{ section: "compensation", key: "byRegion.US", label: "Expected base salary (United States)" }]);
   });
 
   it("lists everything for a fresh profile, and asks where the person can work before any work authorization question", () => {
@@ -52,14 +52,14 @@ describe("getProfile", () => {
       "Authorized to work (India)",
       "Needs visa sponsorship (India)",
       "Willing to relocate (India)",
-      "Expected base salary",
+      "Expected base salary (India)",
     ]);
   });
 
   it("with Remote jobs chosen, asks about the country where the person lives, and nothing about Remote itself", () => {
     const ctx = createTestContext();
     chooseWhereToWork(ctx, ["REMOTE"]);
-    expect(labelsOfMissing(ctx)).toEqual(["Expected base salary"]); // Alex lives in Austin and answered for the US
+    expect(labelsOfMissing(ctx)).toEqual(["Expected base salary (United States)"]); // Alex lives in Austin and answered for the US
 
     moveTo(ctx, "Pune, India");
 
@@ -67,7 +67,7 @@ describe("getProfile", () => {
       "Authorized to work (India)",
       "Needs visa sponsorship (India)",
       "Willing to relocate (India)",
-      "Expected base salary",
+      "Expected base salary (India)",
     ]);
   });
 
@@ -102,9 +102,10 @@ describe("updateProfileSection", () => {
     const events: string[] = [];
     ctx.bus.subscribe((event) => events.push(event.type));
 
-    const response = updateProfileSection(ctx, "compensation", { expectedBase: "$120,000" });
+    const response = updateProfileSection(ctx, "compensation", { expectedBase: "$120,000", byRegion: {} });
 
-    expect(response.profile.compensation.expectedBase).toBe("$120,000");
+    // Alex looks for US jobs, so a dollar amount is the US answer, in its own box.
+    expect(response.profile.compensation.byRegion.US).toBe("$120,000");
     expect(response.missing).toEqual([]);
     expect(events).toContain("profile.updated");
   });

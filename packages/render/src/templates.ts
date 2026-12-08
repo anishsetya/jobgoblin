@@ -5,7 +5,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const TEMPLATE_VERSION = "t1";
+export const TEMPLATE_VERSION = "t2";
 
 // The Typst file of a template version, inside a templates folder.
 export const TEMPLATE_FILE_NAME = "resume.typ";

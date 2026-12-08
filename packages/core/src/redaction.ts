@@ -18,9 +18,11 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}
 
 // Not "net": it would turn "ASP.NET" into a link.
 const TOP_LEVEL_DOMAINS = "com|org|io|dev|co|ai|app|me|us|edu|tech|xyz|info|page|site|blog|cloud";
-// "https://...", "www....", or a bare domain such as "github.com/name" or "alex.dev".
+// "https://...", "www....", or a bare domain such as "github.com/name" or "alex.dev". Each part of a bare domain
+// has at least two characters, so a degree such as "B.Tech" or "B.Com" is not taken for a web address (it was:
+// the degree vanished from the text a run reads and became the person's portfolio link).
 const LINK = new RegExp(
-  String.raw`(?:https?:\/\/|www\.)[^\s<>"'|]+|\b(?:[a-z0-9-]+\.)+(?:${TOP_LEVEL_DOMAINS})\b(?:\/[^\s<>"'|]*)?`,
+  String.raw`(?:https?:\/\/|www\.)[^\s<>"'|]+|\b(?:[a-z0-9-]{2,}\.)+(?:${TOP_LEVEL_DOMAINS})\b(?:\/[^\s<>"'|]*)?`,
   "gi",
 );
 

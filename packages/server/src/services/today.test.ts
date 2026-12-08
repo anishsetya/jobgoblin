@@ -30,6 +30,7 @@ describe("getToday", () => {
       doneToday: { found: 0, tailored: 0, approved: 0, applied: 0 },
       setupComplete: true,
       usageNoticeSeen: false,
+      story: { waiting: 0, confirmedAchievements: expect.any(Number), outOfDateResumes: 0 },
     });
   });
 

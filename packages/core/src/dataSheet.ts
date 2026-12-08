@@ -11,7 +11,9 @@ import type {
   Region,
   RegionAuthorization,
 } from "@jobgoblin/schemas";
+import { standardEeoAnswer } from "./eeoAnswers";
 import { homeRegionOf } from "./jobFilters";
+import { expectedBaseFor } from "./salary";
 import { canonicalJson, sha256Hex, shortVersionId } from "./versionId";
 
 export type BuildDataSheetInput = {
@@ -24,6 +26,7 @@ export type BuildDataSheetInput = {
 // What each field reads its value from.
 type FieldSource = {
   profile: Profile;
+  country: string | null; // see countryOfWork
   authorization: RegionAuthorization | undefined;
   firstName: string;
   lastName: string;
@@ -60,11 +63,11 @@ const FIELD_SPECS: readonly FieldSpec[] = [
   { key: "yearsExperience", label: "Years of experience", personal: false, required: false, read: (s) => s.profile.employment.yearsExperience },
   { key: "currentEmployer", label: "Current employer", personal: false, required: false, read: (s) => s.profile.employment.currentEmployer ?? "" },
   { key: "currentTitle", label: "Current job title", personal: false, required: false, read: (s) => s.profile.employment.currentTitle ?? "" },
-  { key: "expectedBase", label: "Expected base salary", personal: true, required: false, read: (s) => s.profile.compensation.expectedBase },
-  { key: "gender", label: "Gender", personal: true, required: false, read: (s) => s.profile.eeo.gender },
-  { key: "raceEthnicity", label: "Race or ethnicity", personal: true, required: false, read: (s) => s.profile.eeo.raceEthnicity },
-  { key: "veteranStatus", label: "Veteran status", personal: true, required: false, read: (s) => s.profile.eeo.veteranStatus },
-  { key: "disability", label: "Disability status", personal: true, required: false, read: (s) => s.profile.eeo.disability },
+  { key: "expectedBase", label: "Expected base salary", personal: true, required: false, read: (s) => expectedBaseFor(s.profile.compensation, s.country) },
+  { key: "gender", label: "Gender", personal: true, required: false, read: (s) => standardEeoAnswer("gender", s.profile.eeo.gender) },
+  { key: "raceEthnicity", label: "Race or ethnicity", personal: true, required: false, read: (s) => standardEeoAnswer("raceEthnicity", s.profile.eeo.raceEthnicity) },
+  { key: "veteranStatus", label: "Veteran status", personal: true, required: false, read: (s) => standardEeoAnswer("veteranStatus", s.profile.eeo.veteranStatus) },
+  { key: "disability", label: "Disability status", personal: true, required: false, read: (s) => standardEeoAnswer("disability", s.profile.eeo.disability) },
   { key: "resumeFileName", label: "Resume file name", personal: true, required: false, read: (s) => s.resumeFileName },
   { key: "resumeVersion", label: "Resume version", personal: false, required: false, read: (s) => s.resumeShortId },
 ];
@@ -73,9 +76,11 @@ export function buildDataSheet(input: BuildDataSheetInput): DataSheet {
   const { profile } = input;
   const { firstName, lastName } = splitName(profile.contact.fullName);
 
+  const country = countryOfWork(input.region, profile);
   const source: FieldSource = {
     profile,
-    authorization: authorizationFor(input.region, profile),
+    country,
+    authorization: country === null ? undefined : profile.workAuthorization.regions[country],
     firstName,
     lastName,
     resumeFileName: resumeFileNameFor(profile.contact.fullName),
@@ -91,13 +96,12 @@ export function buildDataSheet(input: BuildDataSheetInput): DataSheet {
   };
 }
 
-// The answers for the job's country. A remote job that names no country is done from where the person
-// lives, so it takes that country's answers. Nothing is borrowed from another country: "Authorized to work
-// here: Yes" from the US answers on an India job would be a false answer, so a country without answers stays
-// missing for the person to fill in.
-function authorizationFor(region: Region, profile: Profile): RegionAuthorization | undefined {
-  const country = region === "REMOTE" ? homeRegionOf(profile.contact.location) : region;
-  return country === null ? undefined : profile.workAuthorization.regions[country];
+// The country whose answers the sheet uses (work authorization, salary). A remote job that names no country
+// is done from where the person lives, so it takes that country's answers. Nothing is borrowed from another
+// country: "Authorized to work here: Yes" from the US answers on an India job would be a false answer, so a
+// country without answers stays missing for the person to fill in.
+function countryOfWork(region: Region, profile: Profile): string | null {
+  return region === "REMOTE" ? homeRegionOf(profile.contact.location) : region;
 }
 
 function buildField(spec: FieldSpec, source: FieldSource): DataSheetField {

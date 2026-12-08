@@ -30,12 +30,15 @@ export function ResumePreview({ header, body, storyItems, diff }: ResumePreviewP
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted">
-        <span className="mr-1 rounded-sm border-l-2 border-accent bg-accent-soft px-1.5 text-text">
-          {t("common:resumePreview.legendSample")}
-        </span>
-        {t("common:resumePreview.legend")}
-      </p>
+      {/* The legend explains the highlight, so it shows only when a line is highlighted (#32). */}
+      {rewordedSources.size > 0 && (
+        <p className="text-xs text-muted">
+          <span className="mr-1 rounded-sm border-l-2 border-accent bg-accent-soft px-1.5 text-text">
+            {t("common:resumePreview.legendSample")}
+          </span>
+          {t("common:resumePreview.legend")}
+        </p>
+      )}
 
       <article aria-label={t("common:resumePreview.label")} className="rounded-lg border border-line bg-surface p-6 text-sm leading-relaxed">
         {header !== null && (

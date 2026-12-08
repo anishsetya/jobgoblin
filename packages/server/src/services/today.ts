@@ -20,6 +20,7 @@ import type { ServerContext } from "../context";
 import { nextStepFor, RUN_TITLES } from "../runner/runText";
 import { startOfLocalDay } from "./dates";
 import { ACTIVE_STATUSES } from "./runs";
+import { countConfirmedAchievements, currentStoryVersion, getStorySummary, isResumeOutOfDate } from "./storyState";
 
 const RECENT_RUNS_LOOKED_AT = 50;
 const ENDED_RUN_CARD_HOURS = 24; // a finished run's card stays on Today this long, unless it is dismissed
@@ -45,6 +46,7 @@ export function getToday(ctx: ServerContext): TodayResponse {
     doneToday: countDoneToday(ctx),
     setupComplete: settings.setupComplete,
     usageNoticeSeen: settings.usageNoticeSeen,
+    story: getStorySummary(ctx),
   };
 }
 
@@ -99,8 +101,12 @@ function questionItems(ctx: ServerContext): NeedsYouItem[] {
 }
 
 function reviewItems(ctx: ServerContext): NeedsYouItem[] {
+  const storyVersion = currentStoryVersion(ctx);
   const awaiting = listApplicationsByStatus(ctx.db, ["Awaiting approval"]).map((application) => {
     const fit = application.fitScore === null ? "" : `Fit ${application.fitScore}. `;
+    if (isResumeOutOfDate(ctx, application, storyVersion)) {
+      return applicationItem("review", application, `${fit}Made before your last change to Your story. Make it again, or look it over.`);
+    }
     return applicationItem("review", application, `${fit}Look over the resume, then approve it.`);
   });
   // Approved, but the person's details changed afterwards, so the approval no longer counts.
@@ -126,7 +132,8 @@ function notTailoredItems(ctx: ServerContext): NeedsYouItem[] {
   const refused = listApplicationsByStatus(ctx.db, ["Scored", "Long shot"])
     .filter((application) => application.tailorError !== null)
     .map((application) => applicationItem("not-tailored", application, application.tailorError ?? ""));
-  if (isAdmissionComing(ctx)) return refused;
+  // With no confirmed achievement no resume is made at all; Today says so once, not once per job.
+  if (isAdmissionComing(ctx) || countConfirmedAchievements(ctx) === 0) return refused;
 
   const leftWithoutResume = listApplicationsByStatus(ctx.db, ["Scored"])
     .filter((application) => application.tailorError === null && findActiveRunForApplication(ctx.db, application.id) === null)

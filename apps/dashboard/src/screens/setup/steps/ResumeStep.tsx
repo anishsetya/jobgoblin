@@ -18,6 +18,7 @@ import { Field } from "@/components/ui/Field";
 import { useUsageNotice } from "@/components/useUsageNotice";
 import { formatFileSize } from "@/lib/format";
 import { SetupFrame } from "../SetupFrame";
+import { SETUP_STEP } from "../setupSteps";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // the server's limit (ARCHITECTURE.md section 11)
 
@@ -81,7 +82,7 @@ export function ResumeStep() {
 
   return (
     <SetupFrame
-      step={4}
+      step={SETUP_STEP.resume}
       title={t("setup:resume.title")}
       description={t("setup:resume.description")}
       canContinue={isRunDone}

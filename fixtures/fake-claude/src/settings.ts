@@ -23,6 +23,7 @@ export type FakeSettings = {
   inventBullet: boolean; // FAKE_CLAUDE_INVENT_BULLET=1: first submit a resume with made-up parts
   rewordOneBullet: boolean; // FAKE_CLAUDE_REWORD=1: reword one bullet without changing a single fact
   noQuestions: boolean; // FAKE_CLAUDE_NO_QUESTIONS=1: a job with no screening questions gets no answers, as the playbook says
+  unreadableDraftCalls: number; // FAKE_CLAUDE_UNREADABLE_CALLS=<n>: n unreadable submit_resume_draft calls before the first real one (#27)
 };
 
 function isFakeClaudeMode(value: string): value is FakeClaudeMode {
@@ -42,5 +43,6 @@ export function readFakeSettings(env: NodeJS.ProcessEnv): FakeSettings {
     inventBullet: env.FAKE_CLAUDE_INVENT_BULLET === "1",
     rewordOneBullet: env.FAKE_CLAUDE_REWORD === "1",
     noQuestions: env.FAKE_CLAUDE_NO_QUESTIONS === "1",
+    unreadableDraftCalls: Number.parseInt(env.FAKE_CLAUDE_UNREADABLE_CALLS ?? "0", 10) || 0,
   };
 }

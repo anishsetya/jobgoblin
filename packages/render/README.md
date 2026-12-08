@@ -13,7 +13,7 @@ const uploaded = await extractResumeText(bytes, "resume.docx");
 
 ## Read first
 
-1. `templates/t1/resume.typ`: the whole look of the resume, commented for readers who have not seen Typst.
+1. `templates/t2/resume.typ`: the whole look of the resume, commented for readers who have not seen Typst. (`t1` is the earlier look, kept so resumes made with it still render as they did.)
 2. `src/resumeView.ts`: the bridge between data and template. It joins a `ResumeBody` with the story items it cites and produces plain strings.
 3. `src/renderResume.ts`: how the view reaches Typst, in about 50 lines.
 4. `src/readPdf.ts` and `src/extractResumeText.ts`: reading PDFs and Word files.
@@ -33,7 +33,7 @@ The template never receives text as Typst source. It receives one JSON string, d
 
 | File | What it does |
 | --- | --- |
-| `src/templates.ts` | `TEMPLATE_VERSION` ("t1"), `defaultTemplatesDir()`, where a template file lives |
+| `src/templates.ts` | `TEMPLATE_VERSION` ("t2"), `defaultTemplatesDir()`, where a template file lives |
 | `src/resumeView.ts` | `buildResumeView`: the view model the template prints |
 | `src/resumeDates.ts` | "2024-06" to "Jun 2024", ranges such as "Jun 2024 – Present" |
 | `src/contactLine.ts` | The contact line: order, empty fields skipped, which items become links |
@@ -48,7 +48,7 @@ The template never receives text as Typst source. It receives one JSON string, d
 
 US letter, 0.5 in top and bottom margins, 0.6 in side margins, one column, New Computer Modern 11 pt. The name is 26 pt bold and centered, then an optional headline and the contact line with `|` separators. Section titles are bold small caps with a full-width 0.6 pt rule. Each entry has the company in bold with the location on the right, then the title in italics with the dates on the right, then tight bullets. Sections with nothing in them are left out. About 20 single-line bullets across 3 experiences and 2 projects fit on the page; 25 do not.
 
-To change the look, copy `templates/t1` to `templates/t2`, edit it, and change `TEMPLATE_VERSION`. Resume version ids include the template version, so every resume rendered with the new look gets a new id. Keep the old folder so an old version can still be explained.
+To change the look, copy the current template folder (`templates/t2`) to the next number, edit it, and change `TEMPLATE_VERSION`. The renderer renders each resume with the version it was made with, and `measureResume` reports where the content ends on the page (#56). Resume version ids include the template version, so every resume rendered with the new look gets a new id. Keep the old folder so an old version can still be explained.
 
 ## How it is tested
 

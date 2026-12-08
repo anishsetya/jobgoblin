@@ -1,4 +1,4 @@
-<!-- rubric-version: 2 -->
+<!-- rubric-version: 3 -->
 # Fit rubric
 
 Score how well one job fits one person, from 0 to 100. The person reads every result and approves every application
@@ -34,13 +34,15 @@ Nothing else is a hard skip. Everything else is a flag (section 4) or simply a l
 | Region | 10 | See the table below. |
 | Upside | 10 | The company or role fits the person's `roles` and `tracks`, or is friendly to someone at their stage. Do not reward brand names alone. |
 
-Skills rules:
+Skills rules (the person may work in any field; use the rules that apply to theirs):
 
-- Languages transfer. If the person knows any mainstream language, a different required language costs at most 2
+- Programming languages transfer. If the person knows any mainstream one, a different required one costs at most 2
   points, unless the posting demands deep expertise in it.
-- Tools and frameworks are learnable: 2 to 3 points each when required, 0 to 1 when "preferred" or "nice to have".
-- A role that leans heavily on the side of the stack the person has not worked on costs at most 8 in all, when Your story
+- Tools, software, equipment and methods are learnable: 2 to 3 points each when required, 0 to 1 when "preferred" or "nice to have".
+- A role that leans heavily on a side of the field the person has not worked on costs at most 8 in all, when Your story
   shows depth on the other side.
+- A licence or certification the work legally requires (a nursing licence, a CPA, a teaching certificate) is not
+  learnable on the job: when Your story does not show it, subtract the full 12 and add a flag naming it.
 - A skill listed in Your story without a bullet counts as covered, not as a gap. Do not claim more depth than the story says.
 - Never count the same gap twice ("TypeScript" and "TS / React").
 

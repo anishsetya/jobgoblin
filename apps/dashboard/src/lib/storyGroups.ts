@@ -51,3 +51,9 @@ function isParentKind(item: StoryItem): boolean {
 export function summaryOf(item: StoryItem): string {
   return item.data.title ?? item.data.text;
 }
+
+// A job or project with where it was: "Software Engineer, Northwind Logistics". Two jobs often share a title.
+export function nameWithOrganization(item: StoryItem): string {
+  const parts = [item.data.title, item.data.organization].filter((part) => part !== undefined && part !== "");
+  return parts.length === 0 ? item.data.text : parts.join(", ");
+}

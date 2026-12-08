@@ -33,6 +33,9 @@ export const StoryItemData = z.object({
   endDate: EndDate.optional(),
   tools: z.array(z.string()).default([]),
   numbers: z.array(z.string()).default([]), // "40%", "$2M", "500"
+  // Skills only: the group the person's resume puts the skill in ("Languages", "Cloud"), so the resume can
+  // print one line per group. Setup reads it from the uploaded resume; it is never a fact a resume checks.
+  category: z.string().optional(),
 });
 export type StoryItemData = z.infer<typeof StoryItemData>;
 
@@ -46,6 +49,11 @@ export const StoryItem = z.object({
   keywords: z.array(z.string()),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  // A run's note for the person, shown on Your story: "This describes the company, not your work" (#54).
+  note: z.string().nullable().optional(),
+  // A pending suggested change to an existing item (a story run enriching a thin line). Confirming it rewrites
+  // that item with this one's data; the suggestion itself then goes away.
+  editOf: z.string().nullable().optional(),
 });
 export type StoryItem = z.infer<typeof StoryItem>;
 
@@ -53,6 +61,8 @@ export type StoryItem = z.infer<typeof StoryItem>;
 // (id, parentId, status, timestamps). The run cannot know ids yet, so it nests an achievement under its
 // experience with labels instead: give the experience a tempId and the achievement that same tempId as
 // its parentTempId, in the same call. The server turns the labels into real ids.
+// A story run (#54) adds to items that already exist: an achievement under an existing experience or project
+// names it with parentId, and a better version of an existing line names that line with editOf.
 // Proposals are lenient, because they come from a model: keywords and parentTempId may be left out.
 export const ProposedStoryItem = StoryItem.omit({
   id: true,
@@ -60,6 +70,8 @@ export const ProposedStoryItem = StoryItem.omit({
   status: true,
   createdAt: true,
   updatedAt: true,
+  note: true,
+  editOf: true,
 }).extend({
   tempId: z
     .string()
@@ -70,6 +82,21 @@ export const ProposedStoryItem = StoryItem.omit({
     .nullable()
     .default(null)
     .describe("tempId of the experience or project this achievement belongs to, or null."),
+  parentId: z
+    .string()
+    .nullable()
+    .default(null)
+    .describe("Id of an experience or project already in Your story that this achievement belongs to, or null."),
+  editOf: z
+    .string()
+    .nullable()
+    .default(null)
+    .describe("Id of an existing item this one is a better version of (same facts plus what the person told you), or null."),
+  note: z
+    .string()
+    .nullable()
+    .default(null)
+    .describe("A short note for the person, such as why a line looks weak, or null."),
   keywords: z.array(z.string()).default([]),
 });
 export type ProposedStoryItem = z.infer<typeof ProposedStoryItem>;

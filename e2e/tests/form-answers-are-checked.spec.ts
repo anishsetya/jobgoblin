@@ -66,7 +66,7 @@ test.describe("As a job seeker, Form answers tells me at once when a detail can'
     const server = await startServer(SEEDED);
     await page.goto(server.url);
     await expect(page).toHaveURL(/\/today$/);
-    await page.goto(`${server.origin}/setup/6`);
+    await page.goto(`${server.origin}/setup/7`);
     const phone = page.getByLabel("Phone number");
     await expect(phone).toHaveValue("+1 555 0100");
 
@@ -74,10 +74,10 @@ test.describe("As a job seeker, Form answers tells me at once when a detail can'
     await page.getByRole("button", { name: "Save and continue" }).click();
     await expect(savedNote(page)).toHaveText("Saved. Check the note under Phone number above, then save again to go on.");
     await expect(phone).toHaveAccessibleDescription(/^This doesn't look like a phone number\./);
-    await expect(page).toHaveURL(/\/setup\/6$/);
+    await expect(page).toHaveURL(/\/setup\/7$/);
 
     await page.getByRole("button", { name: "Save and continue" }).click();
-    await expect(page).toHaveURL(/\/setup\/7$/);
+    await expect(page).toHaveURL(/\/setup\/8$/);
   });
 });
 

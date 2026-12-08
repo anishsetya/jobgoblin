@@ -3,9 +3,36 @@
   "tabsLabel": "Profile sections",
   "tabs": {
     "story": "Your story",
+    "resume": "Main resume",
     "answers": "Form answers",
     "targets": "Targets",
     "banned": "Banned words"
+  },
+  "mainResume": {
+    "intro": "Your main resume is the page every tailored resume starts from. Jobgoblin puts your strongest lines first and fills one page. Pin a line to keep it, hide one that no resume should use, or move a line within its job. This never changes what a line says.",
+    "fill": "It fills {{percent}}% of the page.",
+    "overflow": "Your pinned lines don't all fit on one page. Unpin one or two.",
+    "experience": "Experience",
+    "projects": "Projects",
+    "skills": "Skills",
+    "hidden": "Hidden from every resume",
+    "hiddenHint": "These lines stay in Your story, but no resume uses them.",
+    "pinnedBadge": "Pinned",
+    "notOnPageBadge": "Not on the page:",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "bringBack": "Put it on",
+    "hide": "Hide",
+    "show": "Show again",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "pinLabel": "Pin: {{text}}",
+    "bringBackLabel": "Put it on: {{text}}",
+    "unpinLabel": "Unpin: {{text}}",
+    "hideLabel": "Hide: {{text}}",
+    "showLabel": "Show again: {{text}}",
+    "moveUpLabel": "Move up: {{text}}",
+    "moveDownLabel": "Move down: {{text}}"
   },
   "story": {
     "intro": "Everything here is something you said is true. Resumes and fit scores use only what you have confirmed.",
@@ -30,7 +57,18 @@
     "savedCheckThenGoOn_one": "Saved. Check the note under {{labels}} above, then save again to go on.",
     "savedCheckThenGoOn_other": "Saved. Check the notes under {{labels}} above, then save again to go on.",
     "workAuthorizationHint":"What you will say when a form asks about working in each country you chose.",
-    "eeoHint": "Optional questions some forms ask. Decline to self-identify is a fine answer.",
+    "eeoHint": "Optional questions some forms ask, with the choices those forms offer. Decline to self-identify is a fine answer.",
+    "ownWords": "{{value}} (your own words: pick the choice that fits)",
+    "pay": {
+      "description": "One yearly base salary for each country, in its own currency. A form gets it as a plain amount.",
+      "inCountry": "Expected base salary in {{country}}",
+      "elsewhere": "Expected base salary anywhere else",
+      "hint": {
+        "US": "For example 150000 or 150k. A form gets $150,000.",
+        "IN": "For example 3000000 or 30 LPA. A form gets ₹30,00,000.",
+        "other": "A yearly amount with its currency, for example EUR 80,000."
+      }
+    },
     "places": {
       "hint": "Jobgoblin only looks for jobs you can do from here. Remote is a way of working: a remote job is done from where you live.",
       "legend": "Tick every place that fits",
@@ -86,7 +124,7 @@
   "targets": {
     "lookingFor": "What you are looking for",
     "roles": "Job titles you want",
-    "rolesHint": "One per line, for example Backend Engineer.",
+    "rolesHint": "One per line, for example Project Manager or Registered Nurse.",
     "where": "Where",
     "whereAnywhere": "Anywhere, until you choose where you can work",
     "cities": "On-site jobs only in",

@@ -15,10 +15,14 @@ import {
 import { ApplicationHeader } from "@/components/ApplicationHeader";
 import { BandBadge } from "@/components/BandBadge";
 import { DataSheetTable } from "@/components/DataSheetTable";
+import { DraftNotesCard } from "@/components/DraftNotesCard";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { FitSummary } from "@/components/FitSummary";
 import { RequestEditDialog } from "@/components/RequestEditDialog";
 import { ResumeDiffSummary } from "@/components/ResumeDiffSummary";
+import { ResumeOutOfDateNotice } from "@/components/ResumeOutOfDateNotice";
+import { StoryWaitingNotice } from "@/components/StoryWaitingNotice";
+import { TailorNoteCard } from "@/components/TailorNoteCard";
 import { ResumePreview } from "@/components/ResumePreview";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -139,8 +143,12 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
-          <FitSummary fit={fit} storyItems={storyItems} />
+          <FitSummary fit={fit} storyItems={storyItems} resume={resume?.body ?? null} />
+          <StoryWaitingNotice />
+          {detail.resumeOutOfDate && <ResumeOutOfDateNotice applicationId={application.id} />}
+          <TailorNoteCard note={detail.tailorNote} />
           <ResumeDiffSummary diff={diff} storyItems={storyItems} />
+          <DraftNotesCard report={detail.draftReport} headerGaps={detail.headerGaps} />
           <Card title={t("review:dataSheet.title")} description={t("review:dataSheet.description")}>
             {dataSheet === null ? (
               <p className="text-sm text-muted">{t("review:dataSheet.none")}</p>

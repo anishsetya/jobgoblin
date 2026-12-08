@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { ProposedStoryItem } from "@jobgoblin/schemas";
-import { getStoryItem, listStoryItems } from "@jobgoblin/storage";
+import { getMasterResume, getStoryItem, listStoryItems } from "@jobgoblin/storage";
 import { addStoryItem, confirmStoryItem, editStoryItem, listStory, rejectStoryItem } from "./story";
 import { proposeStoryItems } from "./storyProposals";
 import { closeTestContexts, createTestContext } from "./testSupport";
@@ -10,7 +10,7 @@ afterEach(closeTestContexts);
 const data = (text: string) => ({ text, tools: [], numbers: [] });
 
 function proposal(overrides: Partial<ProposedStoryItem> & Pick<ProposedStoryItem, "tempId" | "kind">): ProposedStoryItem {
-  return { parentTempId: null, data: data("Something"), keywords: [], ...overrides };
+  return { parentTempId: null, parentId: null, editOf: null, note: null, data: data("Something"), keywords: [], ...overrides };
 }
 
 describe("Your story as the person edits it", () => {
@@ -53,6 +53,18 @@ describe("Your story as the person edits it", () => {
 
     expect(rejectStoryItem(ctx, item.id).status).toBe("rejected");
     expect(confirmStoryItem(ctx, item.id).status).toBe("confirmed");
+  });
+
+  it("keeps the master resume in step with Your story once setup is done", () => {
+    const ctx = createTestContext();
+    const masterBullets = (): string[] =>
+      (getMasterResume(ctx.db)?.body.sections.experience ?? []).flatMap((entry) => entry.bullets.map((bullet) => bullet.src));
+
+    const edited = editStoryItem(ctx, "ach-northwind-latency", { data: data("Cut latency 45% with a cache"), keywords: [] });
+    expect(masterBullets()).not.toContain(edited.id); // waiting again, so not on any resume
+
+    confirmStoryItem(ctx, edited.id);
+    expect(masterBullets()).toContain(edited.id); // confirmed later in Profile, and back on the master
   });
 
   it("says plainly when the item does not exist", () => {

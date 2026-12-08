@@ -2,10 +2,14 @@
 // Spec: ARCHITECTURE.md section 5.
 export * from "./status";
 export * from "./story";
+export * from "./storyInterview";
 export * from "./profile";
 export * from "./job";
 export * from "./fit";
 export * from "./resume";
+export * from "./tailoringPlan";
+export * from "./draftReport";
+export * from "./masterResume";
 export * from "./application";
 export * from "./dataSheet";
 export * from "./submission";

@@ -3,10 +3,12 @@
 import { useTranslation } from "react-i18next";
 import { useStory } from "@/api/story";
 import { AddStoryItemDialog } from "@/components/AddStoryItemDialog";
+import { ConfirmAllButton } from "@/components/ConfirmAllButton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
 import { StoryList } from "@/components/StoryList";
+import { TellUsMoreDialog } from "@/components/TellUsMoreDialog";
 
 export function StoryTab() {
   const { t } = useTranslation();
@@ -26,15 +28,20 @@ export function StoryTab() {
       </div>
 
       {waitingCount > 0 && (
-        <p role="status" className="rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
-          {t("profile:story.waiting", { count: waitingCount })}
-        </p>
+        <div className="space-y-3 rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
+          <p role="status">{t("profile:story.waiting", { count: waitingCount })}</p>
+          <ConfirmAllButton items={items} label={(count) => t("setup:story.confirmAllWaiting", { count })} />
+        </div>
       )}
 
       {items.filter((item) => item.status !== "rejected").length === 0 ? (
         <EmptyState title={t("profile:story.empty.title")} description={t("profile:story.empty.description")} />
       ) : (
-        <StoryList items={items} mode="all" />
+        <StoryList
+          items={items}
+          mode="all"
+          groupFooter={(group) => (group.parent.status === "confirmed" ? <TellUsMoreDialog item={group.parent} /> : null)}
+        />
       )}
     </div>
   );

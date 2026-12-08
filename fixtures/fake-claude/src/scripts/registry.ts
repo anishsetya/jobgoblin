@@ -8,6 +8,7 @@ import { runAskScript } from "./ask";
 import { runHuntScript } from "./hunt";
 import { runPasteScript } from "./paste";
 import { runSetupScript } from "./setup";
+import { runStoryScript } from "./story";
 import { runTailorScript } from "./tailor";
 
 export const SCRIPTS: Record<RunKind, RunScript> = {
@@ -17,4 +18,5 @@ export const SCRIPTS: Record<RunKind, RunScript> = {
   tailor: runTailorScript,
   answers: runAnswersScript,
   ask: runAskScript,
+  story: runStoryScript,
 };

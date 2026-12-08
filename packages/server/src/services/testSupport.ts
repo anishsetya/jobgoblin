@@ -7,12 +7,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createResumeRenderer, type ResumeRenderer } from "@jobgoblin/render";
-import { buildMasterResume, dedupeKey } from "@jobgoblin/core";
-import { Profile, StoryItem, type FitInput, type Job, type ResumeBody } from "@jobgoblin/schemas";
+import { buildMasterResume, dedupeKey, mentionsTerm } from "@jobgoblin/core";
+import { Profile, StoryItem, type FitInput, type Job, type ResumeBody, type TailoringPlanContent } from "@jobgoblin/schemas";
 import {
   createPersonFolder,
   insertJobIfNew,
   insertStoryItem,
+  listStoryItemsByStatus,
   saveMasterResume,
   saveProfileSection,
   setSetting,
@@ -23,6 +24,7 @@ import { createSilentLogger } from "../logger";
 import { recordFit } from "./fits";
 import { submitResumeDraft } from "./resumes";
 import { openServerDatabase } from "./serverDatabase";
+import { recordTailoringPlan } from "./tailoringPlans";
 
 export const TEST_PORT = 47615;
 export const TEST_SESSION_TOKEN = "test-session-token";
@@ -202,9 +204,46 @@ export function aScoredApplication(
   return outcome.value.applicationId;
 }
 
+// The plan a careful run would record for Alex's master resume: each must-have is covered by every
+// confirmed item whose text names it (or is a gap), and the master's first bullets are the best ones.
+export function anHonestPlan(
+  ctx: ServerContext,
+  mustHaves: string[] = ["Python", "PostgreSQL"],
+  body: ResumeBody = alexMasterBody(),
+): TailoringPlanContent {
+  const confirmed = listStoryItemsByStatus(ctx.db, "confirmed");
+  const covered: TailoringPlanContent["covered"] = [];
+  const gaps: string[] = [];
+  for (const mustHave of mustHaves) {
+    const itemIds = confirmed.filter((item) => mentionsTerm(printedText(item), mustHave)).map((item) => item.id);
+    if (itemIds.length > 0) covered.push({ mustHave, keyword: mustHave, itemIds });
+    else gaps.push(mustHave);
+  }
+  const bestItemIds = [...body.sections.experience, ...body.sections.projects].flatMap((entry) => entry.bullets.map((bullet) => bullet.src));
+  return { mustHaves, covered, gaps, bestItemIds, angle: "Lead with the API work." };
+}
+
+function printedText(item: StoryItem): string {
+  return [item.data.text, item.data.title ?? "", item.data.organization ?? "", ...item.data.tools].join("\n");
+}
+
+// Records a plan for the application, as a tailor run does before its first draft.
+export function aRecordedPlan(ctx: ServerContext, applicationId: string, plan: TailoringPlanContent = anHonestPlan(ctx)): void {
+  const outcome = recordTailoringPlan(ctx, { applicationId, ...plan });
+  if (!outcome.ok) throw new Error(`The plan was refused: ${outcome.errors.map((e) => e.message).join(" ")}`);
+}
+
+// A scored application with a tailoring plan recorded, ready for a draft.
+export function aPlannedApplication(ctx: ServerContext, job: Partial<Job> = {}, fit: Partial<FitInput> = {}): string {
+  const applicationId = aScoredApplication(ctx, job, fit);
+  aRecordedPlan(ctx, applicationId);
+  return applicationId;
+}
+
 // An application whose resume (Alex's master resume) has passed every check and awaits approval.
 export async function anApplicationAwaitingApproval(ctx: ServerContext, job: Partial<Job> = {}): Promise<string> {
   const applicationId = aScoredApplication(ctx, job);
+  aRecordedPlan(ctx, applicationId);
   const outcome = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
   if (!outcome.ok) throw new Error(`The draft was refused: ${outcome.errors.map((e) => e.message).join(" ")}`);
   return applicationId;

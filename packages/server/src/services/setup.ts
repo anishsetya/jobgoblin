@@ -11,7 +11,7 @@ import {
   type UploadKind,
   TODO,
 } from "@jobgoblin/schemas";
-import { buildMasterResume, redactContactDetails } from "@jobgoblin/core";
+import { redactContactDetails } from "@jobgoblin/core";
 import { extractResumeText, ResumeFileError } from "@jobgoblin/render";
 import {
   getProfileSection,
@@ -20,13 +20,13 @@ import {
   listRunsByStatus,
   listStoryItemsByStatus,
   newId,
-  saveMasterResume,
   saveProfileSection,
   setSetting,
   type Upload,
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceProfileChange, saveChangesSoon } from "./changes";
+import { rebuildMasterResume } from "./masterResume";
 import { voidChangedApprovals } from "./approvalVoiding";
 import { queueRun } from "./runs";
 import { getSettingsResponse } from "./settings";
@@ -132,15 +132,28 @@ function neutralFileName(upload: Upload): string {
 }
 
 // The last step of the wizard: the master resume is built from the confirmed items, and setup is done.
+// Setup can't finish while Your story has items waiting: an achievement left pending never reaches a
+// resume, and a person who finished with every achievement pending got resumes with no bullets at all.
 export function finishSetup(ctx: ServerContext): SettingsResponse {
   if (ctx.folder === null) {
     throw unavailable("no-person-folder", "Choose where Jobgoblin keeps your files first.", "Go back to the folder step.");
   }
-  const confirmed = listStoryItemsByStatus(ctx.db, "confirmed");
-  saveMasterResume(ctx.db, buildMasterResume(confirmed), ctx.now().toISOString());
+  refuseWhileStoryIsWaiting(ctx);
+  rebuildMasterResume(ctx);
   setSetting(ctx.db, "setupComplete", true);
 
   ctx.bus.emit({ type: "needs-you.changed" });
   saveChangesSoon(ctx); // the first backup and tracker file of a finished setup
   return getSettingsResponse(ctx);
+}
+
+function refuseWhileStoryIsWaiting(ctx: ServerContext): void {
+  const waiting = listStoryItemsByStatus(ctx.db, "pending").length;
+  if (waiting > 0) {
+    const items = waiting === 1 ? "1 item in Your story is" : `${waiting} items in Your story are`;
+    throw invalid("story-waiting", `${items} still waiting. Only confirmed items are used in a resume.`, "Go back to Your story and confirm or drop each one.");
+  }
+  if (listStoryItemsByStatus(ctx.db, "confirmed").length === 0) {
+    throw invalid("story-empty", "Nothing in Your story is confirmed, so a resume would be empty.", "Go back to Your story and confirm what is true.");
+  }
 }

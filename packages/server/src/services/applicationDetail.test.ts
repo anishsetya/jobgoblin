@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { ApplicationDetail } from "@jobgoblin/schemas";
-import { getRun, updateRun } from "@jobgoblin/storage";
+import { getRun, setRunTaskState, updateRun } from "@jobgoblin/storage";
 import { getApplicationDetail } from "./applicationDetail";
 import { listAskResults, startAsk } from "./askRuns";
 import { getApplicationForRun, getPipelineSummary, listReady } from "./askReadModels";
@@ -10,6 +10,7 @@ import { listPipeline } from "./pipeline";
 import { recoverInterruptedRuns } from "./runRecovery";
 import { startHunt } from "./runLifecycle";
 import { rejectStoryItem } from "./story";
+import { requestEdit } from "./tailoring";
 import { aScoredApplication, anApplicationAwaitingApproval, closeTestContexts, createTestContext } from "./testSupport";
 
 afterEach(closeTestContexts);
@@ -23,7 +24,8 @@ describe("getApplicationDetail", () => {
 
     expect(detail).toMatchObject({ resume: null, dataSheet: null, dataSheetHash: null, diff: null, approval: null });
     expect(detail.actions).toMatchObject({ canTailor: true, canSkip: true, canApprove: false, canAsk: true });
-    expect(detail.storyItems.map((item) => item.id)).toEqual(["ach-northwind-tracking-api"]);
+    // The fit's matched item, and the master's items, so a diff can name a line the resume leaves out.
+    expect(detail.storyItems.map((item) => item.id)).toEqual(expect.arrayContaining(["ach-northwind-tracking-api", "exp-northwind"]));
   });
 
   it("shows a resume awaiting approval with its data sheet, hash, diff and the stories it cites", async () => {
@@ -160,5 +162,26 @@ describe("recoverInterruptedRuns", () => {
 
     expect(getRun(ctx.db, going.id)).toMatchObject({ status: "interrupted", outcomeMessage: "This run was interrupted", pid: null });
     expect(getRun(ctx.db, asking.id)?.status).toBe("queued");
+  });
+});
+
+describe("what the tailoring did (#32)", () => {
+  it("shows the person's edit request and the run's note about what it could not do", async () => {
+    const ctx = createTestContext();
+    const applicationId = await anApplicationAwaitingApproval(ctx);
+    const run = requestEdit(ctx, applicationId, "Add my Rust experience");
+    const note = "Rust was not added: Your story has no Rust item, so nothing could be cited for it.";
+    setRunTaskState(ctx.db, { runId: run.id, applicationId, state: "done", note });
+
+    const detail = getApplicationDetail(ctx, applicationId);
+
+    expect(detail.tailorNote).toMatchObject({ request: "edit", editNote: "Add my Rust experience", note });
+  });
+
+  it("says nothing for a first draft whose run left no note", async () => {
+    const ctx = createTestContext();
+    const applicationId = await anApplicationAwaitingApproval(ctx);
+
+    expect(getApplicationDetail(ctx, applicationId).tailorNote).toBeNull();
   });
 });

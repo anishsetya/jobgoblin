@@ -1,6 +1,7 @@
 // How well a job fits: the score and band, the one-line reason, the risks (flags, in amber), the gaps,
-// and the parts of Your story that support the fit. Spec: PRD F1, F2 and "Review".
-import type { Fit, StoryItem } from "@jobgoblin/schemas";
+// and the parts of Your story that support the fit. A matched line the resume left out says so, so the list never
+// claims a line the page no longer shows (#32). Spec: PRD F1, F2 and "Review".
+import type { Fit, ResumeBody, StoryItem } from "@jobgoblin/schemas";
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BandBadge } from "./BandBadge";
@@ -11,6 +12,8 @@ type FitSummaryProps = {
   fit: Fit | null;
   // The story items the server sent with the application; the ones the fit matched are shown by name.
   storyItems: StoryItem[];
+  // The resume under review, if there is one: matched lines it does not show are marked.
+  resume?: ResumeBody | null;
 };
 
 function BulletList({ title, items }: { title: string; items: string[] }) {
@@ -27,7 +30,7 @@ function BulletList({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function FitSummary({ fit, storyItems }: FitSummaryProps) {
+export function FitSummary({ fit, storyItems, resume = null }: FitSummaryProps) {
   const { t } = useTranslation();
 
   if (fit === null) {
@@ -38,7 +41,10 @@ export function FitSummary({ fit, storyItems }: FitSummaryProps) {
     );
   }
 
-  const matchedTexts = storyItems.filter((item) => fit.matchedItemIds.includes(item.id)).map((item) => item.data.text);
+  const onResume = resume === null ? null : idsOnResume(resume);
+  const matchedTexts = storyItems
+    .filter((item) => fit.matchedItemIds.includes(item.id))
+    .map((item) => (onResume === null || onResume.has(item.id) ? item.data.text : `${item.data.text} ${t("common:fit.notOnResume")}`));
 
   return (
     <Card title={t("common:fit.title")}>
@@ -80,4 +86,14 @@ export function FitSummary({ fit, storyItems }: FitSummaryProps) {
       </div>
     </Card>
   );
+}
+
+function idsOnResume(body: ResumeBody): Set<string> {
+  const ids = new Set<string>(body.skills.map((skill) => skill.src));
+  if (body.headline !== null) ids.add(body.headline.src);
+  for (const entry of [...body.sections.experience, ...body.sections.projects]) {
+    ids.add(entry.src);
+    for (const bullet of entry.bullets) ids.add(bullet.src);
+  }
+  return ids;
 }

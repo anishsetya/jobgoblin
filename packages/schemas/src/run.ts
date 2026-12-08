@@ -4,7 +4,7 @@
 // Spec: "Runner". ARCHITECTURE.md sections 5.8 and 10.
 import { z } from "zod";
 
-export const RunKind = z.enum(["setup", "hunt", "paste", "tailor", "answers", "ask"]);
+export const RunKind = z.enum(["setup", "hunt", "paste", "tailor", "answers", "ask", "story"]);
 export type RunKind = z.infer<typeof RunKind>;
 
 // "cancelled" is its own end state so a cancel never looks like a failure (decision D11).
@@ -28,13 +28,17 @@ export type ModelTier = z.infer<typeof ModelTier>;
 // What a run was started for. It goes into the run's playbook (line 2, decision D6) and is stored
 // with the run, so a retry or a restart starts it with the same input.
 //   paste: jobId        tailor: editNote (when the person asked for an edit)
-//   ask: applicationId and question
+//   ask: applicationId and question         story: storyItemIds (the jobs and projects whose interview to read)
 // Which applications a run works through is not here: each one is a RunTask.
 export const RunInput = z.object({
   jobId: z.string().optional(),
   applicationId: z.string().optional(),
   question: z.string().optional(),
   editNote: z.string().optional(),
+  storyItemIds: z.array(z.string()).optional(),
+  // tailor: the person turned on the reviewer pass in Settings (#57). Copied in when the run is queued, so a
+  // retry or a restart reviews (or not) the same way.
+  reviewDrafts: z.boolean().optional(),
 });
 export type RunInput = z.infer<typeof RunInput>;
 
@@ -96,11 +100,17 @@ export const StartRunRequest = z.object({
 export type StartRunRequest = z.infer<typeof StartRunRequest>;
 
 // The only built-in Claude Code tools any run may have. Bash and PowerShell are never available.
-// "Agent" lets the hunt run start its screener subagent.
+// "Agent" lets the hunt run start its screener subagent, and a tailor run with reviewDrafts its reviewer.
 export type BuiltInTool = "WebSearch" | "WebFetch" | "Agent";
+
+// How hard the model thinks before it answers. The runner passes it as `--effort`; null leaves Claude
+// Code's default. Tailoring is a careful edit of one page, so it runs at xhigh even on haiku.
+export const RunEffort = z.enum(["low", "medium", "high", "xhigh", "max"]);
+export type RunEffort = z.infer<typeof RunEffort>;
 
 export type RunKindSettings = {
   model: ModelTier;
+  effort: RunEffort | null;
   maxTurns: number;
   timeoutMinutes: number;
   builtInTools: readonly BuiltInTool[]; // passed as `--tools`; an empty list means none
@@ -109,17 +119,21 @@ export type RunKindSettings = {
 // The fixed settings of each run kind, from the runner table. Data only: packages/server turns these
 // into command-line flags.
 //   hunt:   the model is the main one; its screener subagent runs on haiku.
-//   tailor: starts on haiku. The one retry run, after drafts fail every check, is started on sonnet.
+//   tailor: starts on haiku at xhigh effort: per application it reads the whole posting, records a plan,
+//           then drafts (about 5 turns each). The one retry run, after drafts fail every check, is on sonnet.
+//   story:  sonnet: it turns the person's own answers into lines, where the wording and the honesty of each verb matter.
 export const RUN_KIND_SETTINGS: Record<RunKind, RunKindSettings> = {
-  setup: { model: "sonnet", maxTurns: 40, timeoutMinutes: 10, builtInTools: [] },
+  setup: { model: "sonnet", effort: null, maxTurns: 40, timeoutMinutes: 10, builtInTools: [] },
   hunt: {
     model: "sonnet",
+    effort: null,
     maxTurns: 120,
     timeoutMinutes: 30,
     builtInTools: ["WebSearch", "WebFetch", "Agent"],
   },
-  paste: { model: "haiku", maxTurns: 15, timeoutMinutes: 5, builtInTools: [] },
-  tailor: { model: "haiku", maxTurns: 80, timeoutMinutes: 20, builtInTools: [] },
-  answers: { model: "sonnet", maxTurns: 30, timeoutMinutes: 10, builtInTools: [] },
-  ask: { model: "sonnet", maxTurns: 20, timeoutMinutes: 5, builtInTools: [] },
+  paste: { model: "haiku", effort: null, maxTurns: 15, timeoutMinutes: 5, builtInTools: [] },
+  tailor: { model: "haiku", effort: "xhigh", maxTurns: 120, timeoutMinutes: 30, builtInTools: [] },
+  answers: { model: "sonnet", effort: null, maxTurns: 30, timeoutMinutes: 10, builtInTools: [] },
+  ask: { model: "sonnet", effort: null, maxTurns: 20, timeoutMinutes: 5, builtInTools: [] },
+  story: { model: "sonnet", effort: null, maxTurns: 30, timeoutMinutes: 10, builtInTools: [] },
 };

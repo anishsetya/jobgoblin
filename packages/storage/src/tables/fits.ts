@@ -52,3 +52,15 @@ export function getFit(db: Database, applicationId: string): Fit | null {
     createdAt: row.created_at,
   });
 }
+
+// Every must-have the hunt has seen, repeats included, from the fits of jobs that were not hard-skipped.
+// The master resume weighs a skill the market asks for more (packages/core storyStrength.ts).
+export function listAllMustHaves(db: Database): string[] {
+  const rows = db.sqlite.prepare("SELECT must_haves FROM fits WHERE hard_skip IS NULL").all();
+  const mustHaves: string[] = [];
+  for (const row of rows) {
+    const value = jsonColumn(row, "must_haves");
+    if (Array.isArray(value)) mustHaves.push(...value.filter((item): item is string => typeof item === "string"));
+  }
+  return mustHaves;
+}

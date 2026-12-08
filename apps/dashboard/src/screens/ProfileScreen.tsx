@@ -1,4 +1,4 @@
-// Profile: the person's facts, kept true and current. Four tabs: Your story, Form answers, Targets and
+// Profile: the person's facts, kept true and current. Tabs: Your story, Main resume, Form answers, Targets and
 // Banned words. The open tab is part of the address (/profile/answers), so a reload keeps it.
 // Spec: PRD "Screens: Profile" and P2-P5, ARCHITECTURE.md section 12 (/profile/:tab).
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import { FormAnswersForm } from "@/components/FormAnswersForm";
 import { TargetsForm } from "@/components/TargetsForm";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { usePageTitle } from "@/lib/pageTitle";
+import { MainResumeTab } from "./profile/MainResumeTab";
 import { StoryTab } from "./profile/StoryTab";
 import { PROFILE_TABS, parseProfileTab, type ProfileTab } from "./profile/profileTabs";
 
@@ -34,6 +35,9 @@ export function ProfileScreen({ tab, onTabChange }: ProfileScreenProps) {
 
         <TabsContent value="story">
           <StoryTab />
+        </TabsContent>
+        <TabsContent value="resume">
+          <MainResumeTab />
         </TabsContent>
         <TabsContent value="answers">
           <FormAnswersForm saveLabel={t("common:actions.save")} />

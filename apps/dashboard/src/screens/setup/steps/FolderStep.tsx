@@ -9,6 +9,7 @@ import { BackupList } from "@/components/BackupList";
 import { FolderChooser } from "@/components/FolderChooser";
 import { Card } from "@/components/ui/Card";
 import { SetupFrame } from "../SetupFrame";
+import { SETUP_STEP } from "../setupSteps";
 
 export function FolderStep() {
   const { t } = useTranslation();
@@ -19,7 +20,7 @@ export function FolderStep() {
   const currentFolder = settings.data?.personFolder ?? null;
 
   return (
-    <SetupFrame step={3} title={t("setup:folder.title")} description={t("setup:folder.description")} canContinue={currentFolder !== null}>
+    <SetupFrame step={SETUP_STEP.folder} title={t("setup:folder.title")} description={t("setup:folder.description")} canContinue={currentFolder !== null}>
       <div className="space-y-6">
         <FolderChooser currentFolder={currentFolder} onChosen={(response) => setBackupsFound(response.backupsFound)} />
 

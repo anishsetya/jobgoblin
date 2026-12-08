@@ -10,6 +10,7 @@ import { usePageTitle } from "@/lib/pageTitle";
 import { BackupsSection } from "./settings/BackupsSection";
 import { FolderSection } from "./settings/FolderSection";
 import { LimitsSection } from "./settings/LimitsSection";
+import { ResumeQualitySection } from "./settings/ResumeQualitySection";
 import { TrackerSection } from "./settings/TrackerSection";
 
 export function SettingsScreen() {
@@ -29,6 +30,7 @@ export function SettingsScreen() {
       </Card>
       <FolderSection settings={settings.data} />
       <LimitsSection settings={settings.data} />
+      <ResumeQualitySection settings={settings.data} />
       <TrackerSection settings={settings.data} />
       <BackupsSection settings={settings.data} />
     </div>

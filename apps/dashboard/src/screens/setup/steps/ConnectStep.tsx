@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useClaudeStatus } from "@/api/claude";
 import { ClaudeConnection } from "@/components/ClaudeConnection";
 import { SetupFrame } from "../SetupFrame";
+import { SETUP_STEP } from "../setupSteps";
 
 export function ConnectStep() {
   const { t } = useTranslation();
@@ -11,7 +12,7 @@ export function ConnectStep() {
 
   return (
     <SetupFrame
-      step={2}
+      step={SETUP_STEP.connect}
       title={t("setup:connect.title")}
       description={t("setup:connect.description")}
       canContinue={status.data?.state === "connected"}

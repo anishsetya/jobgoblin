@@ -55,6 +55,20 @@ describe("redactContactDetails: a normal resume", () => {
 });
 
 describe("redactContactDetails: details anywhere in the text", () => {
+  it("keeps a degree such as B.Tech or B.Com, which looks like a web address but is not one", () => {
+    const text = `Alex Rivera
+alex@example.com | linkedin.com/in/alexrivera | B.Tech
+
+EDUCATION
+B.Tech in Computer Science, State University. Also a B.Com from 2019.`;
+
+    const { redacted, found } = redactContactDetails(text);
+
+    expect(redacted).toContain("B.Tech in Computer Science, State University. Also a B.Com from 2019.");
+    expect(found.portfolio).toBeUndefined();
+    expect(found.linkedin).toBe("linkedin.com/in/alexrivera");
+  });
+
   it("replaces an email, phone number, link and the name found below the header with placeholders", () => {
     const text = `Alex Rivera
 alex@example.com
