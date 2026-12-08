@@ -1,6 +1,6 @@
 // The "story" run, scripted (#54). Claude would turn the person's interview answers into resume lines. The fake
-// takes each line of the "What did you build or change?" answer as one achievement, word for word, with the tools
-// from the "What did you build it with?" answer that the line itself names, and the numbers written in it. So it
+// takes each line of the "What did you do or improve?" answer as one achievement, word for word, with the tools
+// from the "What did you use to do it?" answer that the line itself names, and the numbers written in it. So it
 // never says more than the person did, and the server's truth check passes.
 //
 // The calls, in order:

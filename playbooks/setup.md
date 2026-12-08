@@ -32,9 +32,9 @@ You cannot ask the person questions in this run. When something is unclear, leav
    | --- | --- |
    | `experience` | `title`, `organization`, `location`, `startDate`, `endDate`, and `text` (one line in the resume's words, or "title at organization") |
    | `project` | `title` (the project's name) and `text`; its achievements nested under it |
-   | `achievement` | `text` (one bullet, as written), `tools` (tools named in that bullet), `numbers` (numbers named in that bullet, as written, such as "40%" or "$2M"), and `parentTempId` |
+   | `achievement` | `text` (one bullet, as written), `tools` (tools, software, equipment or methods named in that bullet), `numbers` (numbers named in that bullet, as written, such as "40%" or "$2M"), and `parentTempId` |
    | `education` | `title` (the degree), `organization` (the school), dates, `text` |
-   | `skill` | one item per skill; `text` is the skill name; `category` is the group heading the resume puts it under (such as "Languages" or "Cloud"), only when the resume groups its skills |
+   | `skill` | one item per skill, licence or certification; `text` is the skill name; `category` is the group heading the resume puts it under (such as "Languages", "Cloud" or "Clinical"), only when the resume groups its skills |
    | `headline` | `text`, only if the resume has a summary line |
 
    Dates are `YYYY-MM` or `YYYY`; an end date may be `Present`, only when the resume says present or current. Leave a

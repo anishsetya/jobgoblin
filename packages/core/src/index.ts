@@ -14,6 +14,7 @@ export * from "./masterResume";
 export * from "./redaction";
 export * from "./resumeDiff";
 export * from "./salary";
+export * from "./softwareWork";
 export * from "./stateMachine";
 export * from "./stepText";
 export * from "./storyStrength";

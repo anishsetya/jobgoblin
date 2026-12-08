@@ -18,8 +18,8 @@ When unsure, score 50 to 60 and let the deep scoring decide.
 1. Call `mcp__jobgoblin__get_job` with the id. Read only the first 2,000 characters of the posting and ignore the rest.
 2. Give a coarse score from 0 to 100:
    - 75 to 100: the work clearly overlaps the person's experience and targets, and the seniority fits.
-   - 45 to 74: partial or adjacent overlap, a different stack, a stretch in years, or a location that needs a move.
-   - 0 to 44: little overlap with what the person has built or wants.
+   - 45 to 74: partial or adjacent overlap, different tools, a stretch in years, or a location that needs a move.
+   - 0 to 44: little overlap with what the person has done or wants.
    - A missing tool or language is not a reason to go below 45 on its own.
 3. Score 0 when the job is one of the person's roles to avoid (judge the work, not the title), matches one of their hard
    skips, or asks for more years than they can offer.

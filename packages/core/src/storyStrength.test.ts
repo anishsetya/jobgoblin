@@ -9,6 +9,9 @@ describe("describesEmployerNotWork", () => {
     "Worked at a Series B startup in the payments space",
     "Part of a fast-paced platform team",
     "Founding engineer, Northwind Logistics · new route planning product for small carriers",
+    "Senior nurse, St. Mary's Hospital",
+    "Assistant store manager at a busy high-street shop",
+    "Compassionate caregiver with a warm manner",
   ])("flags a line about the company, a trait or a role: %s", (text) => {
     expect(describesEmployerNotWork(text)).toBe(true);
   });
@@ -19,6 +22,11 @@ describe("describesEmployerNotWork", () => {
     "Worked with 4 teams to move billing onto the new ledger",
     "Wrote the on-call runbooks for the payments team",
     "Founded the platform team and hired its first 4 engineers",
+    "Treated patients in a fast-paced emergency room",
+    "Taught reading to adults at an award-winning community college",
+    "Worked with autistic children on daily living skills",
+    "Lead teacher training for new staff every autumn",
+    "Lead the weekly review with each store manager, then report to the region",
   ])("leaves a line about the person's work alone: %s", (text) => {
     expect(describesEmployerNotWork(text)).toBe(false);
   });

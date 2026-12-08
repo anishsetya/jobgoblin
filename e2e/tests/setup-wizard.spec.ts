@@ -92,8 +92,8 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled(); // every question is optional
 
       const northwind = page.getByRole("region", { name: "Questions about Software Engineer, Northwind Logistics" });
-      await northwind.getByLabel("What did you build or change?").fill("Built the carrier rate importer in Go for 40 carriers");
-      await northwind.getByLabel("What did you build it with?").fill("Go, Kafka");
+      await northwind.getByLabel("What did you do or improve?").fill("Built the carrier rate importer in Go for 40 carriers");
+      await northwind.getByLabel("What did you use to do it?").fill("Go, Kafka");
       await northwind.getByRole("button", { name: "Save answers" }).click();
       await expect(northwind.getByText("Saved.")).toBeVisible();
 

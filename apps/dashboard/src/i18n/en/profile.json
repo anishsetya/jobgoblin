@@ -124,7 +124,7 @@
   "targets": {
     "lookingFor": "What you are looking for",
     "roles": "Job titles you want",
-    "rolesHint": "One per line, for example Backend Engineer.",
+    "rolesHint": "One per line, for example Project Manager or Registered Nurse.",
     "where": "Where",
     "whereAnywhere": "Anywhere, until you choose where you can work",
     "cities": "On-site jobs only in",

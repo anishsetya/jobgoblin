@@ -29,14 +29,15 @@ questions in this run, and you have no web access.
 2. For each role, work out what the answers add:
    - **New achievements.** Each thing in `built` (one per line) can become one achievement. Combine it with the tools,
      scale and outcome the person gave for it: "Built the invoice export service in Go and Postgres that 40 customers
-     use daily". One fact per line; do not repeat an achievement the role already has.
+     use daily", or "Trained 12 new nurses on the Epic charting system". `built` is whatever the
+     person did, in any kind of work: teaching, care, sales, design, code. One fact per line; do not repeat an achievement the role already has.
    - **Better versions of thin lines.** When an existing achievement names no tool or number and the answers give one
      for that same work, suggest a better version: `editOf` set to that achievement's id, the same facts plus the new
      ones, and its parent left out (it stays where it is).
    - **Weak lines.** When an existing achievement describes the company or a trait instead of the person's work
      ("Experienced working in a high-growth company") and the answers say what they actually did, suggest the better
      line with `editOf` set to it and a short `note`, such as "Says what you did instead of describing the company".
-   - **Skills.** A tool the person named that is not in `skills`: propose a `skill` item with that name.
+   - **Skills.** A tool, method or language the person named that is not in `skills`: propose a `skill` item with that name.
 3. `propose_story_items` once, with every item:
    - a new achievement: `kind: "achievement"`, `parentId` = the role's `item.id`, `parentTempId: null`, `editOf: null`;
    - a better version: `kind: "achievement"`, `editOf` = the existing achievement's id, `parentId: null`;

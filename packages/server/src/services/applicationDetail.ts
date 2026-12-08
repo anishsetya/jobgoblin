@@ -4,7 +4,7 @@
 // The data sheet is rebuilt from the profile on every request, so what the person sees is what Approve will check.
 // Spec: ARCHITECTURE.md section 5.9 (ApplicationDetail) and 8.5.
 import type { Answer, ApplicationDetail, DataSheet, ResumeBody, ResumeHeaderGap, TailorRunNote } from "@jobgoblin/schemas";
-import { allowedMoves, diffAgainstMaster, fillPlaceholders } from "@jobgoblin/core";
+import { allowedMoves, diffAgainstMaster, fillPlaceholders, showsSoftwareWork } from "@jobgoblin/core";
 import {
   findLatestRunTaskOfKind,
   getDraftReport,
@@ -105,15 +105,16 @@ function tailorNoteOf(ctx: ServerContext, applicationId: string): TailorRunNote 
 }
 
 // What the header would print but can't: an empty location or link in Form answers, or no headline at all.
-// A placeholder value ("TODO") counts as empty.
+// A placeholder value ("TODO") counts as empty. A missing GitHub link matters only to someone who works in software.
 function findHeaderGaps(ctx: ServerContext, body: ResumeBody): ResumeHeaderGap[] {
   const contact = getProfileSection(ctx.db, "contact");
   const isEmpty = (value: string | undefined): boolean => value === undefined || value.trim() === "" || value === "TODO";
+  const confirmed = listStoryItemsByStatus(ctx.db, "confirmed");
   const gaps: ResumeHeaderGap[] = [];
   if (isEmpty(contact.location)) gaps.push("location");
   if (isEmpty(contact.linkedin)) gaps.push("linkedin");
-  if (isEmpty(contact.github)) gaps.push("github");
-  const hasHeadlineItem = listStoryItemsByStatus(ctx.db, "confirmed").some((item) => item.kind === "headline");
+  if (isEmpty(contact.github) && showsSoftwareWork(confirmed)) gaps.push("github");
+  const hasHeadlineItem = confirmed.some((item) => item.kind === "headline");
   if (body.headline === null && !hasHeadlineItem) gaps.push("headline");
   return gaps;
 }

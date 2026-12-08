@@ -11,11 +11,11 @@ const Answer = z.string().max(ANSWER_MAX_CHARACTERS).default("");
 
 // Every question is optional; an empty answer means "skipped".
 export const StoryInterviewAnswers = z.object({
-  built: Answer, // What did you build or change? One thing per line.
-  tools: Answer, // What did you build it with? Languages, frameworks, infrastructure.
-  scale: Answer, // How big was it? Users, requests, data, team, money: any numbers.
-  part: Answer, // What was your part? Built alone, owned, led, contributed to.
-  outcome: Answer, // What changed because of it? Outcome, metric, who used it.
+  built: Answer, // What did you do or improve? One thing per line. (Any kind of work, not only things built.)
+  tools: Answer, // What did you use to do it? Tools, software, equipment, methods, languages.
+  scale: Answer, // How big was it? People, customers, orders, data, budget, team: any numbers.
+  part: Answer, // What was your part? Did it alone, owned, led, helped with.
+  outcome: Answer, // What changed because of it? A result, a number, who it helped.
 });
 export type StoryInterviewAnswers = z.infer<typeof StoryInterviewAnswers>;
 

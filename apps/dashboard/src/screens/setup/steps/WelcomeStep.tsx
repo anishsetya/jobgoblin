@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SetupFrame } from "../SetupFrame";
 import { SETUP_STEP } from "../setupSteps";
 
-const WHAT_HAPPENS = ["connect", "folder", "resume", "story", "answers", "targets"] as const;
+const WHAT_HAPPENS = ["connect", "folder", "resume", "story", "interview", "answers", "targets"] as const;
 
 export function WelcomeStep() {
   const { t } = useTranslation();
