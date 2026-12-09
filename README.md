@@ -1,0 +1,1 @@
+﻿Screenshots for the UI/UX audit of 2026-12-09 (Playwright, fixture demo person Alex Rivera; no personal data). Embedded in GitHub issues by commit SHA. Do not merge; keep until those issues are closed.
