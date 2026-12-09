@@ -56,6 +56,8 @@ export const ResumeStyle = z.object({
     rule: z.boolean(), // a line drawn under each section title
     ruleGap: Points, // from the title's baseline down to the line
     ruleThickness: z.number().min(0).max(5),
+    // Letter spacing in em: "S U M M A R Y" titles are spaced out. Styles read before this existed have none.
+    tracking: z.number().min(-0.05).max(0.4).default(0),
   }),
   gap: z.object({
     afterName: Points, // name baseline to the next line's baseline

@@ -32,7 +32,7 @@ function aResumeStyle(overrides: Partial<ResumeStyle> = {}): ResumeStyle {
       separator: "#999999",
     },
     header: { align: "left", locationLast: true, headlineBold: true, separator: "|" },
-    sectionTitle: { uppercase: true, bold: true, rule: true, ruleGap: 5, ruleThickness: 0.75 },
+    sectionTitle: { uppercase: true, bold: true, rule: true, ruleGap: 5, ruleThickness: 0.75, tracking: 0.08 },
     gap: { afterName: 19.5, afterHeadline: 16.5, afterContact: 22.5, beforeSection: 23, afterSectionTitle: 18.5, line: 14, bullet: 15.5, afterEntryHeading: 15.5, entry: 18.5 },
     bullet: { marker: "•", indent: 0, textIndent: 11 },
     entry: { rows: "one", separator: " · ", placeAfterDates: true },
@@ -89,6 +89,7 @@ describe("the person's own layout (template t3)", () => {
     expect(back.sectionTitle.rule).toBe(true);
     expect(back.sectionTitle.ruleThickness).toBeCloseTo(0.75, 1);
     expect(back.sectionTitle.ruleGap).toBeCloseTo(5, 0);
+    expect(back.sectionTitle.tracking).toBeCloseTo(0.08, 2);
     expectClose(back.margin, { top: 56, left: 44 });
     expectClose(back.gap, style.gap);
     expect(back.bullet.marker).toBe("•");
@@ -105,7 +106,7 @@ describe("the person's own layout (template t3)", () => {
     const style = aResumeStyle({
       paper: "us-letter",
       header: { align: "center", locationLast: false, headlineBold: false, separator: "•" },
-      sectionTitle: { uppercase: false, bold: true, rule: false, ruleGap: 4, ruleThickness: 0.6 },
+      sectionTitle: { uppercase: false, bold: true, rule: false, ruleGap: 4, ruleThickness: 0.6, tracking: 0 },
       entry: { rows: "two", separator: ", ", placeAfterDates: false },
       dates: { format: "Month YYYY", dash: "-" },
       skills: { layout: "inline", labelWidth: 0 },
@@ -119,6 +120,7 @@ describe("the person's own layout (template t3)", () => {
     expect(back.header.separator).toBe("•");
     expect(back.sectionTitle.uppercase).toBe(false);
     expect(back.sectionTitle.rule).toBe(false);
+    expect(back.sectionTitle.tracking).toBe(0);
     expect(back.entry.rows).toBe("two");
     expect(back.dates.format).toBe("Month YYYY");
     expect(back.skills.layout).toBe("inline");

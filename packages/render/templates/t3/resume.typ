@@ -58,6 +58,7 @@
     size: pt(style.size.sectionTitle),
     weight: if style.sectionTitle.bold { "bold" } else { "regular" },
     fill: rgb(style.color.sectionTitle),
+    tracking: style.sectionTitle.at("tracking", default: 0) * 1em,
     shown,
   )
   if style.sectionTitle.rule {

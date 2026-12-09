@@ -47,6 +47,20 @@ function candidates(original: string): string[] {
   return [...new Set([original, ...(SAME_WIDTH_FONTS[key] ?? []), ...kind, ...ALWAYS_THERE])];
 }
 
+// The letter spacing that makes `family` set the sample as wide as the file did, in em; 0 when the difference is
+// too small to be spacing. Used for spaced-out section titles.
+const MIN_TITLE_TRACKING_EM = 0.01;
+const MAX_TITLE_TRACKING_EM = 0.4;
+
+export function trackingFor(compiler: NodeCompiler, family: string, sample: FontSample): number {
+  const width = measureWidths(compiler, family, [sample])?.[0];
+  const gaps = Math.max(1, sample.text.length - 1);
+  if (width === undefined || sample.width <= 0) return 0;
+  const tracking = (sample.width - width) / (gaps * sample.size);
+  if (Math.abs(tracking) < MIN_TITLE_TRACKING_EM) return 0;
+  return round(Math.max(-MAX_TRACKING_EM, Math.min(MAX_TITLE_TRACKING_EM, tracking)), 3);
+}
+
 function choiceFor(family: string, samples: readonly FontSample[], widths: readonly number[]): FontChoice {
   const theirs = samples.reduce((sum, sample) => sum + sample.width, 0);
   const ours = widths.reduce((sum, width) => sum + width, 0);

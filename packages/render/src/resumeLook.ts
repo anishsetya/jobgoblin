@@ -11,8 +11,9 @@ import type { Dot, PageLayout, TextLine, TextPart } from "./pdfLayout";
 // A line of the person's text set in their font, for matching the font: how wide their file set it.
 export type FontSample = { text: string; size: number; bold: boolean; italic: boolean; width: number };
 
+// `titleSample` is a section title as the file set it, for measuring its letter spacing once the font is chosen.
 export type ResumeLookReading =
-  | { ok: true; style: ResumeStyle; samples: FontSample[]; notes: string[] }
+  | { ok: true; style: ResumeStyle; samples: FontSample[]; titleSample: FontSample; notes: string[] }
   | { ok: false; reason: string };
 
 const SECTION_TITLES: Record<StyleSection, readonly string[]> = {
@@ -95,6 +96,7 @@ export function readResumeLook(page: PageLayout): ResumeLookReading {
       rule: titleRules.found,
       ruleGap: titleRules.gap,
       ruleThickness: titleRules.thickness,
+      tracking: 0, // measured with the chosen font (renderResume.ts)
     },
     gap: measureGaps(lines, { name, headline, contact, firstTitle }, bodySize),
     bullet: markers,
@@ -104,7 +106,8 @@ export function readResumeLook(page: PageLayout): ResumeLookReading {
     sections: uniqueSections(titles),
     sectionNames: sectionNamesOf(titles),
   };
-  return { ok: true, style, samples: fontSamples(lines, bodySize), notes };
+  const titleSample = { text: sectionTitle.text, size: sizeOf(sectionTitle), bold: sectionTitle.parts.every((part) => part.bold), italic: false, width: sectionTitle.xEnd - sectionTitle.x };
+  return { ok: true, style, samples: fontSamples(lines, bodySize), titleSample, notes };
 }
 
 // ---------------------------------------------------------------------------------------------

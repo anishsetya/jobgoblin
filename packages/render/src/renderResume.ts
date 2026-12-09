@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import type { ResumeStyle } from "@jobgoblin/schemas";
 import { buildResumeView, type ResumeViewInput } from "./resumeView";
-import { chooseFont } from "./fontMatch";
+import { chooseFont, trackingFor } from "./fontMatch";
 import { readPageLayout } from "./pdfLayout";
 import { readResumeLook } from "./resumeLook";
 import { buildStyledResumeView } from "./styledView";
@@ -73,7 +73,9 @@ export function createResumeRenderer(options: { templatesDir: string }): ResumeR
     if (font.family !== look.style.font.original) {
       notes.push(`Your resume uses ${look.style.font.original}, which isn't installed on this computer, so resumes use ${font.family}, the closest one that is.`);
     }
-    return { ok: true, style: { ...look.style, font: { ...look.style.font, ...font } }, notes };
+    const titleTracking = trackingFor(compiler, font.family, look.titleSample);
+    const sectionTitle = { ...look.style.sectionTitle, tracking: titleTracking };
+    return { ok: true, style: { ...look.style, font: { ...look.style.font, ...font }, sectionTitle }, notes };
   }
 
   return { renderResumePdf, measureResume, readResumeStyle };
