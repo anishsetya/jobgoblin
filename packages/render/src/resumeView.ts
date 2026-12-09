@@ -33,6 +33,7 @@ export type ResumeView = {
   fullName: string;
   contact: ContactItem[];
   headline: string | null;
+  summary: string | null; // printed in its own section, above experience
   experience: ViewEntry[];
   projects: ViewEntry[];
   skills: string[];
@@ -57,6 +58,7 @@ export function buildResumeView(input: ResumeViewInput): ResumeView {
     fullName: header.fullName.trim(),
     contact: buildContactItems(header),
     headline: body.headline === null ? null : body.headline.text,
+    summary: body.summary === undefined || body.summary === null ? null : body.summary.text,
     experience: body.sections.experience.map((entry) => experienceEntry(entry, lookup(entry.src))),
     projects: body.sections.projects.map((entry) => projectEntry(entry, lookup(entry.src))),
     skills: body.skills.map((skill) => skill.text),
@@ -103,7 +105,7 @@ function educationEntry(item: StoryItem): ViewEntry {
 // When only some skills have a group, the rest go under "Other", so no skill is printed without a label.
 const UNGROUPED_LABEL = "Other";
 
-function groupSkills(skills: { text: string; category: string | undefined }[]): ViewSkillGroup[] {
+export function groupSkills(skills: { text: string; category: string | undefined }[]): ViewSkillGroup[] {
   if (skills.length === 0) return [];
   const hasGroups = skills.some((skill) => (skill.category ?? "").trim() !== "");
   if (!hasGroups) return [{ label: "", skills: skills.map((skill) => skill.text) }];
@@ -118,7 +120,7 @@ function groupSkills(skills: { text: string; category: string | undefined }[]): 
 
 // The truth trace has already checked every `src` before a resume is rendered, so a missing item here
 // is a programming mistake (the wrong story items were passed in). It throws instead of printing a gap.
-function createStoryLookup(storyItems: StoryItem[]): (id: string) => StoryItem {
+export function createStoryLookup(storyItems: StoryItem[]): (id: string) => StoryItem {
   const itemsById = new Map<string, StoryItem>();
   for (const item of storyItems) itemsById.set(item.id, item);
 

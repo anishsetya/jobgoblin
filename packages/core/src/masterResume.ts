@@ -6,7 +6,7 @@
 // Spec: "Resume pipeline". ARCHITECTURE.md decision D7 and section 6.
 import type { MasterPreferences, ResumeBody, ResumeEntry, StoryItem } from "@jobgoblin/schemas";
 import { MASTER_ORDER_PROJECTS, MASTER_ORDER_SKILLS } from "@jobgoblin/schemas";
-import { achievementStrength, skillWeight, type Demand } from "./storyStrength";
+import { achievementStrength, skillWeight, standoutPoints, type Demand } from "./storyStrength";
 
 // Generous caps on what is tried before the page decides; fitting then drops the weakest lines.
 export const MASTER_MAX_ACHIEVEMENTS_PER_EXPERIENCE = 10;
@@ -90,9 +90,11 @@ function buildCandidate(storyItems: readonly StoryItem[], options: MasterOptions
     .slice(0, MASTER_MAX_PROJECTS)
     .map((project) => {
       const achievements = rankAchievements(project, confirmed, preferences, strengthOf).slice(0, MASTER_MAX_ACHIEVEMENTS_PER_PROJECT);
-      // A project with no line left is dropped with its last one (withoutParts), unless it is pinned.
+      // A project with no line left is dropped with its last one (withoutParts), unless it is pinned. A standout
+      // project's lines are kept longer.
+      const projectStandout = standoutPoints(`${project.data.title ?? ""} ${project.data.text}`);
       achievements.forEach((item) => {
-        if (!pinned.has(item.id)) droppable.push({ id: item.id, value: strengthOf(item), position: position++ });
+        if (!pinned.has(item.id)) droppable.push({ id: item.id, value: strengthOf(item) + projectStandout, position: position++ });
       });
       return entryOf(project, achievements);
     });
@@ -103,8 +105,11 @@ function buildCandidate(storyItems: readonly StoryItem[], options: MasterOptions
   });
 
   const headline = ofKind("headline")[0];
+  const summary = ofKind("summary")[0];
   const body: ResumeBody = {
     headline: headline === undefined ? null : { src: headline.id, text: headline.data.text },
+    // Only when the person has a summary, so a master without one keeps its shape.
+    ...(summary === undefined ? {} : { summary: { src: summary.id, text: summary.data.text } }),
     sections: { experience: experiences, projects },
     skills: skills.map((item) => ({ src: item.id, text: item.data.text })),
     education: newestFirst(ofKind("education")).map((item) => ({ src: item.id })),
@@ -153,7 +158,8 @@ function rankAchievements(
   return withPersonOrderFirst(ranked, preferences.order[parent.id], preferences.pinned);
 }
 
-// A project's strength is its strongest achievement's.
+// A project's strength is its strongest achievement's, plus the standout points of the project itself ("Route
+// planner · Patent pending"), so a patented or award-winning project isn't the one left off.
 function rankProjects(
   projects: readonly StoryItem[],
   confirmed: readonly StoryItem[],
@@ -162,7 +168,8 @@ function rankProjects(
 ): StoryItem[] {
   const bestOf = (project: StoryItem): number => {
     const strengths = confirmed.filter((item) => item.kind === "achievement" && item.parentId === project.id).map(strengthOf);
-    return strengths.length === 0 ? Number.NEGATIVE_INFINITY : Math.max(...strengths);
+    if (strengths.length === 0) return Number.NEGATIVE_INFINITY;
+    return Math.max(...strengths) + standoutPoints(`${project.data.title ?? ""} ${project.data.text}`);
   };
   const ranked = stableSortBy(newestFirst(projects), (project) => -bestOf(project));
   return withPersonOrderFirst(ranked, preferences.order[MASTER_ORDER_PROJECTS], preferences.pinned);

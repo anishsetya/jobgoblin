@@ -89,8 +89,8 @@ export function addPartsThatCannotBeTraced(body: ResumeBody): ResumeBody {
 // Repair: drop the parts the server's errors point at
 // ---------------------------------------------------------------------------------------------
 
-// A part to remove: one element of an array (a bullet, a skill, an entry), or the headline.
-type Removal = { kind: "array-element"; array: unknown[]; element: unknown } | { kind: "headline" };
+// A part to remove: one element of an array (a bullet, a skill, an entry), the headline or the summary.
+type Removal = { kind: "array-element"; array: unknown[]; element: unknown } | { kind: "headline" } | { kind: "summary" };
 
 // Errors name a part by path, such as "sections.experience[0].bullets[2]". Each is dropped; the rest of
 // the draft is kept. `droppedCount` is 0 when no error pointed at a part that could be dropped (a
@@ -138,6 +138,7 @@ function findPartToRemove(draft: ResumeBody, path: string): Removal | null {
 
     if (index === undefined) {
       if (cursor === draft && key === "headline") removal = { kind: "headline" };
+      if (cursor === draft && key === "summary") removal = { kind: "summary" };
       cursor = child;
       continue;
     }
@@ -156,6 +157,11 @@ function remove(draft: ResumeBody, removal: Removal): boolean {
     const hadHeadline = draft.headline !== null;
     draft.headline = null;
     return hadHeadline;
+  }
+  if (removal.kind === "summary") {
+    const hadSummary = draft.summary !== undefined && draft.summary !== null;
+    delete draft.summary;
+    return hadSummary;
   }
 
   const position = removal.array.indexOf(removal.element);
@@ -206,6 +212,7 @@ export function addAchievementsNamedByPageShort(
 export function asDraftInput(applicationId: string, body: ResumeBody): {
   applicationId: string;
   headline: ResumeBody["headline"];
+  summary: SourcedText | null;
   experience: ResumeEntry[];
   projects: ResumeEntry[];
   skillIds: string[];
@@ -214,6 +221,7 @@ export function asDraftInput(applicationId: string, body: ResumeBody): {
   return {
     applicationId,
     headline: body.headline,
+    summary: body.summary ?? null,
     experience: body.sections.experience,
     projects: body.sections.projects,
     skillIds: body.skills.map((skill) => skill.src),

@@ -21,6 +21,7 @@ Each file starts with a comment saying what it covers. The numbers are sections 
 | `profile.ts` | `TODO`, the seven profile sections, `Profile`, `ProfileResponse` (with `homeRegion`, `yearsLimit` and `warnings`), `YearsLimit`, `PERSONAL_SECTIONS`, `MissingValue`, `ProfileWarning` | 5.3 |
 | `job.ts` | `Job`, `FeedPosting`, `Company`, `Region`, `JobSource`, `HttpUrl` | 5.4 |
 | `fit.ts` | `Band`, `FitInput`, `Fit` | 5.5 |
+| `resumeStyle.ts` | `ResumeStyle`, `StoredResumeStyle`, `ResumeLayout`, `ResumeLayoutResponse`: the person's own layout | 5.6, 8.1 |
 | `resume.ts` | `ResumeBody`, `ResumeHeader`, `ResumeCheckError`, `ResumeVersion`, `ApplicationResume`, `ResumeDiff`, hash and version id formats | 5.6 |
 | `application.ts` | `Application`, `SubmitMode` | 5.7 |
 | `dataSheet.ts` | `DataSheetKey`, `DataSheetField`, `DataSheet`, `Approval` | 5.7 |

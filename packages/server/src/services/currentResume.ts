@@ -6,12 +6,13 @@
 import type { Application, ResumeHeader, ResumeVersion, ResumeVersionId } from "@jobgoblin/schemas";
 import { getProfileSection, getResumeVersion } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
-import { buildResumeHeader, versionIdFor } from "./resumeVersions";
+import { buildResumeHeader, lookOf, versionIdFor, type ResumeLook } from "./resumeVersions";
 
 export type CurrentResume = {
   stored: ResumeVersion; // the version saved with the application
   header: ResumeHeader; // built from the contact section as it is now
   versionId: ResumeVersionId; // the id the body has with that header: equal to stored.versionId unless contact details changed
+  look: ResumeLook; // how it prints: the layout it was made with
 };
 
 // Null while the application has no resume yet.
@@ -21,5 +22,6 @@ export function resolveCurrentResume(ctx: ServerContext, application: Applicatio
   if (stored === null) return null;
 
   const header = buildResumeHeader(getProfileSection(ctx.db, "contact"));
-  return { stored, header, versionId: versionIdFor(stored.body, header) };
+  const look = lookOf(ctx.db, stored);
+  return { stored, header, versionId: versionIdFor(stored.body, header, look), look };
 }

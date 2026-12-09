@@ -14,6 +14,7 @@ const TOOL_POINTS_EACH = 1;
 const MAX_TOOL_POINTS = 2;
 const DEMAND_POINTS_EACH = 1;
 const MAX_DEMAND_POINTS = 2;
+const STANDOUT_POINTS = 4;
 const EMPLOYER_LINE_PENALTY = 4;
 const SHORT_LINE_PENALTY = 1;
 const SHORT_LINE_CHARACTERS = 40;
@@ -30,9 +31,18 @@ export function achievementStrength(item: StoryItem, demand: Demand = []): numbe
   if (findStrongVerbs(text).length > 0) score += STRONG_VERB_POINTS;
   score += Math.min(MAX_TOOL_POINTS, item.data.tools.length * TOOL_POINTS_EACH);
   score += Math.min(MAX_DEMAND_POINTS, countDemandMentions(text, item.data.tools, demand) * DEMAND_POINTS_EACH);
+  score += standoutPoints(text);
   if (describesEmployerNotWork(text)) score -= EMPLOYER_LINE_PENALTY;
   if (text.trim().length < SHORT_LINE_CHARACTERS) score -= SHORT_LINE_PENALTY;
   return score;
+}
+
+// Recognition few people have: a patent, an award, a publication, a first place. A reader looks for these, so a
+// line or project that names one ranks high even without a number.
+const STANDOUT = /\b(patents?|patented|award(ed|s)?|prizes?|winners?|won (the|a|first|second|third)|first place|1st place|published|publications?|peer[- ]reviewed|fellowship|scholarship)\b/i;
+
+export function standoutPoints(text: string): number {
+  return STANDOUT.test(text) ? STANDOUT_POINTS : 0;
 }
 
 function countDemandMentions(text: string, tools: readonly string[], demand: Demand): number {

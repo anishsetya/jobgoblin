@@ -37,7 +37,11 @@ The template never receives text as Typst source. It receives one JSON string, d
 | `src/resumeView.ts` | `buildResumeView`: the view model the template prints |
 | `src/resumeDates.ts` | "2024-06" to "Jun 2024", ranges such as "Jun 2024 – Present" |
 | `src/contactLine.ts` | The contact line: order, empty fields skipped, which items become links |
-| `src/renderResume.ts` | `createResumeRenderer`: view to Typst to PDF bytes |
+| `src/renderResume.ts` | `createResumeRenderer`: view to Typst to PDF bytes; `readResumeStyle` for an uploaded PDF |
+| `templates/t3/resume.typ`, `src/styledView.ts` | The person's own layout: every size, color, gap and the font come from a `ResumeStyle` |
+| `src/pdfLayout.ts` | Page 1 of a PDF as lines (baseline, x, size, weight, color), rules and bullet dots |
+| `src/resumeLook.ts` | Reads a `ResumeStyle` from those lines, or a plain reason it can't (two columns, no section titles) |
+| `src/fontMatch.ts` | The installed font that sets the person's lines at the same width, with letter spacing for the rest |
 | `src/withOpenPdf.ts` | The one place that opens a PDF with pdf.js (legacy build) and always closes it |
 | `src/readPdf.ts` | `readPdf`: page count and text |
 | `src/extractResumeText.ts`, `src/resumeFileError.ts` | PDF via pdf.js, `.docx` via mammoth, plain errors for anything else |
@@ -52,7 +56,7 @@ To change the look, copy the current template folder (`templates/t2`) to the nex
 
 ## How it is tested
 
-`pnpm exec vitest run packages/render` runs three files:
+`pnpm exec vitest run packages/render` runs four files (`resumeStyle.test.ts` prints Alex Rivera in two different styles with template t3, reads each style back from the PDF and checks it matches, and covers dates in each format, the section order and the contact order):
 
 - `renderResume.test.ts` renders real PDFs: the demo resume is exactly one page and contains the name and every bullet; an oversized resume reads back as two or more pages; the version id is in the PDF metadata; the same resume gives the same bytes; special characters and hidden Typst code print literally; a citation to a missing story item is refused.
 - `resumeView.test.ts` checks the view model and date formatting without rendering.

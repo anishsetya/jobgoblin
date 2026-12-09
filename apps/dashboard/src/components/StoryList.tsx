@@ -57,6 +57,7 @@ export function StoryList({ items, mode, groupFooter }: StoryListProps) {
   const experiences = groupsToShow(grouped.experiences);
   const projects = groupsToShow(grouped.projects);
   const headlines = grouped.headlines.filter(showsItem);
+  const summaries = grouped.summaries.filter(showsItem);
   const skills = grouped.skills.filter(showsItem);
   const education = grouped.education.filter(showsItem);
   const orphans = grouped.orphans.filter(showsItem);
@@ -84,6 +85,11 @@ export function StoryList({ items, mode, groupFooter }: StoryListProps) {
       {headlines.length > 0 && (
         <Section title={t("common:story.sections.headline")}>
           <LooseItems items={headlines} />
+        </Section>
+      )}
+      {summaries.length > 0 && (
+        <Section title={t("common:story.sections.summary")}>
+          <LooseItems items={summaries} />
         </Section>
       )}
       {skills.length > 0 && (

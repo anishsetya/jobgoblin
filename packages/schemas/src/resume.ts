@@ -35,7 +35,10 @@ export const ResumeEntry = z.object({
 export type ResumeEntry = z.infer<typeof ResumeEntry>;
 
 export const ResumeBody = z.object({
-  headline: SourcedText.nullable(),
+  headline: SourcedText.nullable(), // one line under the name: "Registered Nurse · Pediatric ICU"
+  // A short paragraph in its own section, from the person's confirmed summary. Left out (not null) on resumes made
+  // before summaries existed, so their version ids stay the same.
+  summary: SourcedText.nullable().optional(),
   sections: z.object({
     experience: z.array(ResumeEntry),
     projects: z.array(ResumeEntry),
@@ -74,6 +77,7 @@ export type ResumeHeader = z.infer<typeof ResumeHeader>;
 // Other checks (epic #58):
 //   hidden          a part cites an item the person hid from their resumes (#55)
 //   page-short      the page is well short of full while confirmed achievements are left unused (#56)
+//   job-missing     a job on the main resume is left off (a job that disappears reads as a gap in the person's history)
 export const ResumeCheckErrorCode = z.enum([
   "schema",
   "untraced",
@@ -90,6 +94,7 @@ export const ResumeCheckErrorCode = z.enum([
   "gap-claimed",
   "hidden",
   "page-short",
+  "job-missing",
 ]);
 export type ResumeCheckErrorCode = z.infer<typeof ResumeCheckErrorCode>;
 
@@ -103,8 +108,8 @@ export type ResumeCheckError = z.infer<typeof ResumeCheckError>;
 
 // The content of a resume, shared by every application that uses it (decision D18). Two applications
 // with the same resume point at the same version, so they can never clash.
-// The version id covers the body, the header and the template version, so a new phone number or a new
-// template makes a new version. `headerHash` is the SHA-256 of the header it was built with; the
+// The version id covers the body, the header, the template version and the style, so a new phone number, a new
+// template or a new layout makes a new version. `headerHash` is the SHA-256 of the header it was built with; the
 // header itself is not stored with the version, it is built from the contact section at render time.
 export const ResumeVersion = z.object({
   versionId: ResumeVersionId,
@@ -112,6 +117,8 @@ export const ResumeVersion = z.object({
   body: ResumeBody,
   headerHash: Sha256Hex,
   templateVersion: z.string(), // for example "t1"; old templates are kept so a version can be explained
+  // The person's layout it prints in (template t3): the id of a stored ResumeStyle. Null for the standard layout.
+  styleId: Sha256Hex.nullable(),
   createdAt: z.iso.datetime(),
 });
 export type ResumeVersion = z.infer<typeof ResumeVersion>;

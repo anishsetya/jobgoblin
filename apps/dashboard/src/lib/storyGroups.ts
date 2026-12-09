@@ -1,5 +1,5 @@
 // Arranges the flat list of Your story items the way a resume reads: each experience or project with
-// its achievements under it, then the loose items (headlines, skills, education).
+// its achievements under it, then the loose items (headlines, summaries, skills, education).
 // Dropped (rejected) items are left out; the person has decided they are never used.
 import type { StoryItem } from "@jobgoblin/schemas";
 
@@ -12,6 +12,7 @@ export type GroupedStory = {
   experiences: StoryGroup[];
   projects: StoryGroup[];
   headlines: StoryItem[];
+  summaries: StoryItem[];
   skills: StoryItem[];
   education: StoryItem[];
   // Achievements whose experience or project is missing. They are shown so they are not lost.
@@ -35,6 +36,7 @@ export function groupStory(items: StoryItem[]): GroupedStory {
     experiences: groupsOfKind("experience"),
     projects: groupsOfKind("project"),
     headlines: keptItems.filter((item) => item.kind === "headline"),
+    summaries: keptItems.filter((item) => item.kind === "summary"),
     skills: keptItems.filter((item) => item.kind === "skill"),
     education: keptItems.filter((item) => item.kind === "education"),
     orphans: keptItems.filter(

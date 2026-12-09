@@ -29,7 +29,8 @@ export function traceResume(body: ResumeBody, storyItems: readonly StoryItem[]):
     vocabulary: vocabularyFromStory(storyItems),
   };
   return [
-    ...traceHeadline(body.headline, story),
+    ...traceSingleLine("headline", body.headline, story),
+    ...traceSingleLine("summary", body.summary ?? null, story),
     ...traceEntries("experience", "sections.experience", body.sections.experience, story),
     ...traceEntries("project", "sections.projects", body.sections.projects, story),
     ...traceSkills(body.skills, story),
@@ -37,14 +38,15 @@ export function traceResume(body: ResumeBody, storyItems: readonly StoryItem[]):
   ];
 }
 
-function traceHeadline(headline: SourcedText | null, story: Story): ResumeCheckError[] {
-  if (headline === null) return [];
+// The headline cites a headline item and the summary a summary item; each may be reworded, not given new facts.
+function traceSingleLine(kind: "headline" | "summary", line: SourcedText | null, story: Story): ResumeCheckError[] {
+  if (line === null) return [];
 
-  const subject = "The headline";
-  const cited = resolveCitation(headline.src, "headline", story);
-  if ("problem" in cited) return [untraced("headline", subject, headline.src, cited.problem, "headline")];
+  const subject = kind === "headline" ? "The headline" : "The summary";
+  const cited = resolveCitation(line.src, kind, story);
+  if ("problem" in cited) return [untraced(kind, subject, line.src, cited.problem, kind)];
 
-  return checkWording({ subject, path: "headline", text: headline.text, item: cited.item, parent: null }, story);
+  return checkWording({ subject, path: kind, text: line.text, item: cited.item, parent: null }, story);
 }
 
 function traceEntries(
@@ -141,6 +143,7 @@ const KIND_WORDS: Record<StoryItemKind, string> = {
   achievement: "an achievement",
   skill: "a skill",
   headline: "a headline",
+  summary: "a summary",
 };
 
 // The cited item, or why it cannot be cited here. The problem finishes the sentence '... cites "x", which ...'.
