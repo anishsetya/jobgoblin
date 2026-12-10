@@ -75,6 +75,8 @@ You have no web access. Take your time on each application: the quality of the p
      refuses a draft that leaves one out). A patent, award or publication stays on the page.
    - **Headline and summary.** Cite the `headline` item and the `summary` item if they exist, else null. Either may be
      reworded for this job under the bullet rules; the summary leads with what the job asks for, in two to four lines.
+   - **Bold.** Only when the context's `boldPhrases` is true: in `emphasis`, mark at most 2 spans per bullet or summary
+     as `[start, end]` character positions in `text`, each a whole number, tool or keyword of the cited item. No markup.
    - Each education line cites an `education` item.
    - Never mention a gap, not even as "familiar with". If a must-have is not in Your story, it stays off the page.
    - Apply the `editNote` (from the context or the run input) where the story supports it. If it asks for something the

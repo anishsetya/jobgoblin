@@ -1,12 +1,17 @@
 // The view template t3 prints: the person's resume laid out in their own style. It holds the same facts as the
 // standard view (resumeView.ts), arranged the way the style says: the sections in the person's order and with their
-// titles, dates in their format, and each heading's parts in their order. The style travels with it, so the
-// template only reads numbers and colors from it.
+// titles, dates in their format, each heading's parts in their order, and the key phrases a line marks in bold when
+// the person bolds them. The style travels with it, so the template only reads numbers and colors from it.
 // Spec: ARCHITECTURE.md section 8.1 (the person's layout).
-import type { ResumeEntry, ResumeStyle, StoryItem, StyleSection } from "@jobgoblin/schemas";
+import type { ResumeEntry, ResumeStyle, SourcedText, StoryItem, StyleSection } from "@jobgoblin/schemas";
 import { buildContactItems, type ContactItem } from "./contactLine";
 import { formatDateRangeAs } from "./resumeDates";
 import { createStoryLookup, groupSkills, type ResumeViewInput, type ViewSkillGroup } from "./resumeView";
+
+// A bullet or the summary as runs of text, each printed plain or bold. The template prints every run's text as a
+// plain string (a bold one inside strong()), so no text can become markup. One plain run when the person's layout
+// doesn't bold phrases or the line marks none.
+export type StyledRun = { text: string; bold: boolean };
 
 // One job, project or school. One row: "lead · leadRest            right". Two rows: lead and right, then
 // second and secondRight. `right` and `secondRight` are printed smaller or lighter when the person's are.
@@ -16,11 +21,11 @@ export type StyledEntry = {
   right: string;
   second: string; // italic; empty on one-row headings
   secondRight: string;
-  bullets: string[];
+  bullets: StyledRun[][];
 };
 
 export type StyledSection =
-  | { kind: "summary"; title: string; text: string }
+  | { kind: "summary"; title: string; text: StyledRun[] }
   | { kind: "experience" | "projects" | "education"; title: string; entries: StyledEntry[] }
   | { kind: "skills"; title: string; groups: ViewSkillGroup[] };
 
@@ -48,16 +53,17 @@ export function buildStyledResumeView(input: ResumeViewInput & { style: ResumeSt
   const lookup = createStoryLookup(input.storyItems);
   const dates = (item: StoryItem): string => formatDateRangeAs(item.data.startDate, item.data.endDate, style.dates.format, style.dates.dash);
   const titleOf = (section: StyleSection): string => style.sectionNames[section] ?? DEFAULT_TITLES[section];
+  const runs = (line: SourcedText): StyledRun[] => runsOf(line, style.emphasis.boldPhrases);
 
   const sections: StyledSection[] = [];
   for (const kind of sectionOrder(style.sections)) {
     const title = titleOf(kind);
-    if (kind === "summary" && body.summary !== undefined && body.summary !== null) sections.push({ kind, title, text: body.summary.text });
+    if (kind === "summary" && body.summary !== undefined && body.summary !== null) sections.push({ kind, title, text: runs(body.summary) });
     if (kind === "experience" && body.sections.experience.length > 0) {
-      sections.push({ kind, title, entries: body.sections.experience.map((entry) => experienceEntry(entry, lookup(entry.src), style, dates)) });
+      sections.push({ kind, title, entries: body.sections.experience.map((entry) => experienceEntry(entry, lookup(entry.src), style, dates, runs)) });
     }
     if (kind === "projects" && body.sections.projects.length > 0) {
-      sections.push({ kind, title, entries: body.sections.projects.map((entry) => projectEntry(entry, lookup(entry.src), style, dates)) });
+      sections.push({ kind, title, entries: body.sections.projects.map((entry) => projectEntry(entry, lookup(entry.src), style, dates, runs)) });
     }
     if (kind === "skills" && body.skills.length > 0) {
       const groups = groupSkills(body.skills.map((skill) => ({ text: skill.text, category: lookup(skill.src).data.category })));
@@ -92,18 +98,35 @@ export function sectionOrder(personal: readonly StyleSection[]): StyleSection[] 
   return order;
 }
 
+// Splits a line at its bold spans. The truth trace has already checked the spans (inside the text, in whole words,
+// not overlapping); one that is still out of range or overlaps an earlier one is skipped here rather than printed.
+export function runsOf(line: SourcedText, boldPhrases: boolean): StyledRun[] {
+  const spans = boldPhrases ? [...(line.emphasis ?? [])].sort((a, b) => a[0] - b[0]) : [];
+  const result: StyledRun[] = [];
+  let position = 0;
+  for (const [start, end] of spans) {
+    if (start < position || end <= start || end > line.text.length) continue;
+    if (start > position) result.push({ text: line.text.slice(position, start), bold: false });
+    result.push({ text: line.text.slice(start, end), bold: true });
+    position = end;
+  }
+  if (position < line.text.length) result.push({ text: line.text.slice(position), bold: false });
+  return result;
+}
+
 type Dates = (item: StoryItem) => string;
+type Runs = (line: SourcedText) => StyledRun[];
 
 function joinNonEmpty(parts: readonly string[], separator: string): string {
   return parts.map((part) => part.trim()).filter((part) => part !== "").join(separator);
 }
 
 // One row: "Title · Company            06/2025 – Present · City". Two rows: company and city, then title and dates.
-function experienceEntry(entry: ResumeEntry, item: StoryItem, style: ResumeStyle, dates: Dates): StyledEntry {
+function experienceEntry(entry: ResumeEntry, item: StoryItem, style: ResumeStyle, dates: Dates, runs: Runs): StyledEntry {
   const organization = item.data.organization ?? "";
   const title = item.data.title ?? "";
   const place = item.data.location ?? "";
-  const bullets = entry.bullets.map((bullet) => bullet.text);
+  const bullets = entry.bullets.map(runs);
   if (style.entry.rows === "two") {
     return { lead: organization || title || item.data.text, leadRest: "", right: place, second: organization === "" ? "" : title, secondRight: dates(item), bullets };
   }
@@ -118,11 +141,11 @@ function experienceEntry(entry: ResumeEntry, item: StoryItem, style: ResumeStyle
 }
 
 // "Name · what it is            tools". The description is the project's one-line summary from Your story.
-function projectEntry(entry: ResumeEntry, item: StoryItem, style: ResumeStyle, dates: Dates): StyledEntry {
+function projectEntry(entry: ResumeEntry, item: StoryItem, style: ResumeStyle, dates: Dates, runs: Runs): StyledEntry {
   const name = item.data.title ?? item.data.text;
   const description = item.data.title !== undefined && item.data.text.trim() !== item.data.title.trim() ? item.data.text : "";
   const tools = item.data.tools.join(", ");
-  const bullets = entry.bullets.map((bullet) => bullet.text);
+  const bullets = entry.bullets.map(runs);
   if (style.entry.rows === "two") return { lead: name, leadRest: description, right: dates(item), second: tools, secondRight: "", bullets };
   return { lead: name, leadRest: description, right: joinNonEmpty([tools, dates(item)], style.entry.separator), second: "", secondRight: "", bullets };
 }

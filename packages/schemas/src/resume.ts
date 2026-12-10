@@ -20,10 +20,21 @@ export type ResumeShortId = z.infer<typeof ResumeShortId>;
 // one cannot be traced to something the person confirmed, so the schema refuses it before the trace runs.
 const StoryItemId = z.string().min(1);
 
+// A span of a line to print in bold: [start, end) as character positions in `text` (JavaScript string indexes).
+// Never markup in the text: the truth trace checks each span covers a fact or keyword of the cited item.
+export const EmphasisRange = z.tuple([z.number().int().nonnegative(), z.number().int().positive()]);
+export type EmphasisRange = z.infer<typeof EmphasisRange>;
+
 // A line of text and the story item it comes from. The text may be reworded; its facts may not change.
+// `emphasis` marks a few key phrases (a number, a tool, a keyword) for layouts where the person bolds them. Left out
+// when there are none, so resumes made before it existed keep their version ids.
 export const SourcedText = z.object({
   src: StoryItemId,
   text: z.string().min(1),
+  emphasis: z
+    .array(EmphasisRange)
+    .optional()
+    .describe("Bold spans as [start, end) character positions in text, at most 2, each covering a number, tool or keyword of the cited item. Only when boldPhrases is true."),
 });
 export type SourcedText = z.infer<typeof SourcedText>;
 
@@ -78,6 +89,7 @@ export type ResumeHeader = z.infer<typeof ResumeHeader>;
 //   hidden          a part cites an item the person hid from their resumes (#55)
 //   page-short      the page is well short of full while confirmed achievements are left unused (#56)
 //   job-missing     a job on the main resume is left off (a job that disappears reads as a gap in the person's history)
+//   emphasis        a bold span is out of range, overlaps another, cuts a word, or covers no fact or keyword of its item
 export const ResumeCheckErrorCode = z.enum([
   "schema",
   "untraced",
@@ -95,6 +107,7 @@ export const ResumeCheckErrorCode = z.enum([
   "hidden",
   "page-short",
   "job-missing",
+  "emphasis",
 ]);
 export type ResumeCheckErrorCode = z.infer<typeof ResumeCheckErrorCode>;
 

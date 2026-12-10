@@ -86,6 +86,10 @@ export const ResumeStyle = z.object({
     layout: z.enum(["table", "inline", "list"]), // table: labels in a column; inline: "Label: a, b"; list: "a, b, c"
     labelWidth: Points, // the label column of a table
   }),
+  // boldPhrases: the person sets a few words inside their bullets or summary in bold ("cut latency by 40%" with "40%"
+  // bold). Template t3 then prints the spans a resume marks (SourcedText.emphasis) in bold. Styles read before this
+  // existed have it off.
+  emphasis: z.object({ boldPhrases: z.boolean() }).default({ boldPhrases: false }),
   sections: z.array(StyleSection).min(1), // in the order the person's resume has them
   sectionNames: z.partialRecord(StyleSection, z.string().min(1).max(40)), // the person's own titles, such as "Technical Skills"
 });

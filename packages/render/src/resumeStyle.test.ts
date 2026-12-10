@@ -1,14 +1,14 @@
 // The person's own layout (template t3): a resume printed in a style must read back as that same style, so a style
 // read from the person's upload really reproduces their page. Fonts bundled with Typst keep these tests the same on
 // every computer. Spec: ARCHITECTURE.md section 8.1.
-import type { ResumeBody, ResumeStyle, StoryItem } from "@jobgoblin/schemas";
+import type { ResumeBody, ResumeEntry, ResumeStyle, SourcedText, StoryItem } from "@jobgoblin/schemas";
 import { describe, expect, it } from "vitest";
 import { buildContactItems } from "./contactLine";
 import { readPageLayout } from "./pdfLayout";
 import { createResumeRenderer } from "./renderResume";
 import { formatDateRangeAs, formatStoryDateAs } from "./resumeDates";
 import { readResumeLook, sectionOf } from "./resumeLook";
-import { sectionOrder } from "./styledView";
+import { runsOf, sectionOrder } from "./styledView";
 import { defaultTemplatesDir, STYLED_TEMPLATE_VERSION } from "./templates";
 import { buildFullBody, loadAlexRivera, readResumeFixture } from "./testSupport";
 
@@ -38,6 +38,7 @@ function aResumeStyle(overrides: Partial<ResumeStyle> = {}): ResumeStyle {
     entry: { rows: "one", separator: " · ", placeAfterDates: true },
     dates: { format: "MM/YYYY", dash: "–" },
     skills: { layout: "table", labelWidth: 92 },
+    emphasis: { boldPhrases: true },
     sections: ["summary", "experience", "projects", "skills", "education"],
     sectionNames: { summary: "Summary", experience: "Experience", projects: "Projects", skills: "Technical Skills", education: "Education" },
     ...overrides,
@@ -60,7 +61,16 @@ function alexWithSummary(): { header: ReturnType<typeof loadAlexRivera>["header"
   };
   const grouped = storyItems.map((item, index) => (item.kind === "skill" ? { ...item, data: { ...item.data, category: index % 2 === 0 ? "Languages" : "Platforms" } } : item));
   const items = [...grouped, summary];
-  return { header, storyItems: items, body: { ...buildFullBody(items), summary: { src: summary.id, text: summary.data.text } } };
+  const full = buildFullBody(items);
+  const withBoldNumbers = (entries: ResumeEntry[]): ResumeEntry[] => entries.map((entry) => ({ ...entry, bullets: entry.bullets.map(boldFirstNumber) }));
+  const sections = { experience: withBoldNumbers(full.sections.experience), projects: withBoldNumbers(full.sections.projects) };
+  return { header, storyItems: items, body: { ...full, sections, summary: { src: summary.id, text: summary.data.text } } };
+}
+
+// Marks the first number of a bullet ("2M", "40%") bold, as a tailor run does for a person who bolds them.
+function boldFirstNumber(bullet: SourcedText): SourcedText {
+  const match = /(?<![\w.])\d[\d,.]*[%MKk+]?(?![\w])/.exec(bullet.text);
+  return match === null ? bullet : { ...bullet, emphasis: [[match.index, match.index + match[0].length]] };
 }
 
 async function renderAndReadBack(style: ResumeStyle): Promise<ResumeStyle> {
@@ -98,6 +108,7 @@ describe("the person's own layout (template t3)", () => {
     expect(back.dates).toEqual(style.dates);
     expect(back.skills.layout).toBe("table");
     expect(back.skills.labelWidth).toBeCloseTo(92, 0);
+    expect(back.emphasis).toEqual({ boldPhrases: true });
     expect(back.sections).toEqual(style.sections);
     expect(back.sectionNames).toEqual(style.sectionNames);
   });
@@ -110,6 +121,7 @@ describe("the person's own layout (template t3)", () => {
       entry: { rows: "two", separator: ", ", placeAfterDates: false },
       dates: { format: "Month YYYY", dash: "-" },
       skills: { layout: "inline", labelWidth: 0 },
+      emphasis: { boldPhrases: false },
       sections: ["experience", "education", "skills", "projects"],
       sectionNames: { experience: "Work History", education: "Education", skills: "Skills", projects: "Projects" },
     });
@@ -124,6 +136,8 @@ describe("the person's own layout (template t3)", () => {
     expect(back.entry.rows).toBe("two");
     expect(back.dates.format).toBe("Month YYYY");
     expect(back.skills.layout).toBe("inline");
+    // The bullets mark numbers bold, but this person doesn't bold phrases, so they print plain and read back so.
+    expect(back.emphasis.boldPhrases).toBe(false);
     // The summary the style had no place for goes first; the person's own order follows.
     expect(back.sections).toEqual(["summary", "experience", "education", "skills", "projects"]);
     expect(back.sectionNames.experience).toBe("Work History");
@@ -180,6 +194,20 @@ describe("the parts of a styled resume", () => {
   it("adds sections the person's resume didn't have where they usually go", () => {
     expect(sectionOrder(["experience", "education"])).toEqual(["summary", "experience", "projects", "skills", "education"]);
     expect(sectionOrder(["summary", "skills", "experience"])).toEqual(["summary", "skills", "experience", "projects", "education"]);
+  });
+
+  it("splits a line at its bold spans, and prints it plain when the person doesn't bold phrases", () => {
+    const line: SourcedText = { src: "ach-1", text: "Cut p95 latency 40% with Redis", emphasis: [[25, 30], [16, 19]] };
+
+    expect(runsOf(line, true)).toEqual([
+      { text: "Cut p95 latency ", bold: false },
+      { text: "40%", bold: true },
+      { text: " with ", bold: false },
+      { text: "Redis", bold: true },
+    ]);
+    expect(runsOf(line, false)).toEqual([{ text: line.text, bold: false }]);
+    // A span past the end or over an earlier one is skipped rather than printed.
+    expect(runsOf({ ...line, emphasis: [[16, 19], [17, 20], [25, 99]] }, true).filter((run) => run.bold)).toEqual([{ text: "40%", bold: true }]);
   });
 
   it("puts the city last in the contact line when the person's resume does", () => {

@@ -1,6 +1,6 @@
 // Reads the look of a person's resume from the lines of its first page: page size, margins, sizes, colors, the
 // header, section titles and their rules, bullets, how a job's heading is laid out, the date format, the skills
-// layout and the spacing between each kind of line. The text itself is only used to recognise these parts and is
+// layout, whether key phrases inside bullets are bold, and the spacing between each kind of line. The text itself is only used to recognise these parts and is
 // never kept. A resume this can't read well (two columns, no section titles, no text) gets a plain reason instead,
 // and resumes then use the standard layout.
 // The font is matched separately (fontMatch.ts), because that needs the Typst compiler.
@@ -30,6 +30,7 @@ const TWO_COLUMN_LINE_SHARE = 0.25;
 const PAPER_SIZES = { a4: 595.3, "us-letter": 612 } as const;
 const MIN_SAMPLE_LENGTH = 12;
 const MAX_SAMPLES = 80;
+const MIN_BOLD_PHRASES = 2;
 const MONTHS_SHORT = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec";
 const MONTHS_LONG = "january|february|march|april|may|june|july|august|september|october|november|december";
 
@@ -103,6 +104,7 @@ export function readResumeLook(page: PageLayout): ResumeLookReading {
     entry: entryLayout(lines),
     dates: dateFormatOf(lines),
     skills: skillsLayout(lines, left),
+    emphasis: { boldPhrases: boldsPhrases(lines) },
     sections: uniqueSections(titles),
     sectionNames: sectionNamesOf(titles),
   };
@@ -337,6 +339,18 @@ function skillsLayout(lines: Classified[], left: number): ResumeStyle["skills"] 
   const labelsEndWithColon = labelled.every((line) => /:\s*$/.test(line.parts[0]?.text ?? ""));
   if (spread < 2 && labelled.length > 1 && !labelsEndWithColon) return { layout: "table", labelWidth: round((median(valueStarts) ?? left) - left) };
   return { layout: "inline", labelWidth: 0 };
+}
+
+// Whether the person bolds a few words inside their bullets or summary ("cut latency by 40%" with "40%" bold): bold
+// parts on a line of bullet or summary text that also has regular words. A line all in bold (a heading, a skills label
+// on its own) doesn't count, and neither does a single bold part, which may be a slip.
+function boldsPhrases(lines: Classified[]): boolean {
+  const isRunningText = (line: Classified): boolean => line.kind === "bullet" || line.kind === "continuation" || (line.section === "summary" && line.kind === "text");
+  const boldParts = lines.filter(isRunningText).flatMap((line) => {
+    const words = line.parts.filter((part) => /[A-Za-z0-9]/.test(part.text));
+    return words.some((part) => !part.bold) ? words.filter((part) => part.bold) : [];
+  });
+  return boldParts.length >= MIN_BOLD_PHRASES;
 }
 
 // ---------------------------------------------------------------------------------------------

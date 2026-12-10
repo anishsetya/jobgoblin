@@ -68,6 +68,10 @@
 
 #let detail(content) = text(size: pt(style.size.detail), fill: rgb(style.color.detail), content)
 
+// A bullet or the summary: runs of text, the key phrases the person bolds inside strong(). The runs were split from
+// the line by character ranges the truth trace checked (src/styledView.ts); each is printed as a plain string.
+#let rich(runs) = runs.map(run => if run.bold { strong(run.text) } else { run.text }).join()
+
 // One heading row: the left part wraps if it has to; the right part stays on one line at the right.
 #let heading-row(main, aside) = grid(columns: (1fr, auto), column-gutter: 0.8em, align: (left + top, right + top), main, aside)
 
@@ -78,7 +82,7 @@
     if index > 0 { v(pt(style.gap.bullet)) }
     block(width: 100%, inset: (left: text-indent), {
       place(top + left, dx: marker-indent - text-indent, style.bullet.marker)
-      item
+      rich(item)
     })
   }
 }
@@ -154,7 +158,7 @@
   section-title(section.title)
   v(pt(style.gap.afterSectionTitle))
   if section.kind == "summary" {
-    block(width: 100%, section.text)
+    block(width: 100%, rich(section.text))
   } else if section.kind == "skills" {
     skills(section.groups)
   } else {

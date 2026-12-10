@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { ResumeBody, ResumeCheckError, StoryItem } from "@jobgoblin/schemas";
+import type { EmphasisRange, ResumeBody, ResumeCheckError, SourcedText, StoryItem } from "@jobgoblin/schemas";
 import { traceResume } from "./truthTrace";
 import {
   ALEX,
@@ -11,7 +11,7 @@ import {
 } from "./testing/alexRivera";
 
 // Alex's master resume with the bullets of the Northwind entry replaced by `bullets`.
-function resumeWithNorthwindBullets(bullets: { src: string; text: string }[]): ResumeBody {
+function resumeWithNorthwindBullets(bullets: SourcedText[]): ResumeBody {
   const body = alexRiveraMasterBody();
   const northwind = body.sections.experience[0];
   if (northwind === undefined) throw new Error("The test data should have a Northwind entry.");
@@ -50,6 +50,72 @@ describe("traceResume: a resume made of Your story", () => {
     );
 
     expect(errors).toEqual([]);
+  });
+});
+
+const LATENCY_LINE = "Cut p95 latency of the orders service 40% by adding a Redis read-through cache";
+
+// The span of each phrase in the text, as a run marks it.
+function spansOf(text: string, phrases: readonly string[]): EmphasisRange[] {
+  return phrases.map((phrase) => {
+    const start = text.indexOf(phrase);
+    if (start < 0) throw new Error(`"${phrase}" is not in the line.`);
+    return [start, start + phrase.length];
+  });
+}
+
+function traceBoldLatency(emphasis: EmphasisRange[], story: StoryItem[] = alexRiveraStory()): ResumeCheckError[] {
+  return traceResume(resumeWithNorthwindBullets([{ src: ALEX.latency, text: LATENCY_LINE, emphasis }]), story);
+}
+
+describe("traceResume: bold phrases (rule 6)", () => {
+  const path = "sections.experience[0].bullets[0]";
+
+  it("passes a bold number and a bold tool from the cited item", () => {
+    expect(traceBoldLatency(spansOf(LATENCY_LINE, ["40%", "Redis read-through cache"]))).toEqual([]);
+  });
+
+  it("passes a bold keyword of the cited item", () => {
+    const story = alexRiveraStory().map((item) => (item.id === ALEX.latency ? { ...item, keywords: ["orders service"] } : item));
+
+    expect(traceBoldLatency(spansOf(LATENCY_LINE, ["orders service"]), story)).toEqual([]);
+  });
+
+  it("refuses a bold phrase that covers no number, tool or keyword", () => {
+    expect(traceBoldLatency(spansOf(LATENCY_LINE, ["orders service"]))).toEqual([
+      { code: "emphasis", path, message: 'Bullet 1 of Northwind Logistics marks "orders service" bold, but it holds no number, tool or keyword of its story item. Bold only those.' },
+    ]);
+  });
+
+  it("refuses a tool the cited item does not name, even one elsewhere in the story", () => {
+    const text = `${LATENCY_LINE} for the Kubernetes services`;
+    const errors = traceResume(resumeWithNorthwindBullets([{ src: ALEX.latency, text, emphasis: spansOf(text, ["Kubernetes"]) }]), alexRiveraStory());
+
+    expect(errors.map((error) => error.code)).toEqual(["changed-fact", "emphasis"]);
+  });
+
+  it("refuses more than two bold phrases in a line", () => {
+    const errors = traceBoldLatency(spansOf(LATENCY_LINE, ["p95", "40%", "Redis"]));
+
+    expect(errors).toEqual([{ code: "emphasis", path, message: "Bullet 1 of Northwind Logistics marks 3 phrases bold. Mark at most 2." }]);
+  });
+
+  it("refuses a span that cuts a word, runs past the text or overlaps another", () => {
+    const [start] = spansOf(LATENCY_LINE, ["40%"])[0] ?? [0];
+
+    expect(traceBoldLatency([[start, start + 1]])[0]?.message).toContain("cuts a word");
+    expect(traceBoldLatency([[start - 1, start + 3]])[0]?.message).toContain("cuts a word"); // starts with a space
+    expect(traceBoldLatency([[0, 500]])[0]?.message).toContain(`has ${LATENCY_LINE.length} characters`);
+    expect(traceBoldLatency([[start, start + 3], [start + 1, start + 3]])[0]?.message).toContain("overlap");
+  });
+
+  it("refuses bold in the headline, which prints as it is", () => {
+    const body = alexRiveraMasterBody();
+    const headline = body.headline;
+    if (headline === null) throw new Error("The test data should have a headline.");
+    body.headline = { ...headline, emphasis: spansOf(headline.text, ["APIs"]) };
+
+    expect(traceResume(body, alexRiveraStory())).toEqual([{ code: "emphasis", path: "headline", message: expect.stringContaining("Only bullets and the summary") }]);
   });
 });
 

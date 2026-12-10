@@ -28,6 +28,8 @@ export const GetTailoringContextOutput = z.object({
   editNote: z.string().nullable(), // what the person asked to change, when this is a request edit
   answeredQuestions: z.array(Answer), // questions the run asked earlier and the person has answered
   plan: TailoringPlan.nullable(), // the plan recorded earlier for this application, if any
+  // The person's own layout bolds key phrases inside bullets: the run may mark them with SourcedText.emphasis.
+  boldPhrases: z.boolean(),
 });
 export type GetTailoringContextOutput = z.infer<typeof GetTailoringContextOutput>;
 
