@@ -106,7 +106,7 @@ Every type is a zod schema with an inferred type of the same name. Timestamps ar
 ### 5.2 `story.ts`
 
 ```ts
-StoryItemKind = "experience" | "project" | "education" | "achievement" | "skill" | "headline"
+StoryItemKind = "experience" | "project" | "education" | "achievement" | "skill" | "headline" | "summary"   // headline: the short line under the name; summary: the paragraph in its own section
 StoryItemStatus = "pending" | "confirmed" | "rejected"
 StoryItemData = { text, title?, organization?, location?, startDate? /* YYYY-MM | YYYY */, endDate? /* or "Present" */, tools: string[], numbers: string[] }
 StoryItem = { id, kind, parentId: string | null, status, data: StoryItemData, keywords: string[], createdAt, updatedAt, note?: string | null /* a run's note for the person */, editOf?: string | null /* a pending suggested change to that item */ }
@@ -167,11 +167,15 @@ Fit = FitInput + { applicationId, band, rubricVersion, createdAt }
 ```ts
 SourcedText = { src /* story item id */, text }
 ResumeEntry = { src /* experience or project id */, bullets: SourcedText[] }
-ResumeBody = { headline: SourcedText | null, sections: { experience: ResumeEntry[], projects: ResumeEntry[] }, skills: SourcedText[], education: { src }[] }
+ResumeBody = { headline: SourcedText | null, summary?: SourcedText | null /* left out on resumes without one, so their ids don't change */, sections: { experience: ResumeEntry[], projects: ResumeEntry[] }, skills: SourcedText[], education: { src }[] }
 ResumeHeader = { fullName, email, phone, location, links: string[] }   // filled by code from the contact section, never by a run
 ResumeCheckErrorCode = "schema" | "untraced" | "changed-fact" | "inflated-verb" | "banned" | "cap" | "pages" | "banned-in-pdf"
 ResumeCheckError = { code, path /* "sections.experience[0].bullets[2]" */, message /* plain words a run can act on */ }
-ResumeVersion = { versionId /* "r-" + 64 hex */, shortId /* "r-" + 8 hex */, body, headerHash, templateVersion, createdAt }
+ResumeVersion = { versionId /* "r-" + 64 hex */, shortId /* "r-" + 8 hex */, body, headerHash, templateVersion, styleId: string | null /* the person's layout, template t3 */, createdAt }
+// resumeStyle.ts: the look read from the person's uploaded PDF (section 8.1). Never any text from it.
+ResumeStyle = { paper, margin, font: { family, original, widthRatio, tracking }, size, color, header, sectionTitle, gap /* baseline to baseline */, bullet, entry: { rows: "one" | "two", separator, placeAfterDates }, dates: { format, dash }, skills: { layout: "table" | "inline" | "list", labelWidth }, sections, sectionNames }
+StoredResumeStyle = { id /* SHA-256 of the style */, style, sourceFileName, notes: string[], createdAt }
+ResumeLayout = "original" | "standard";  ResumeLayoutResponse = { layout, style: StoredResumeStyle | null, unreadableReason: string | null }
 ApplicationResume = { applicationId, versionId, shortId, state: "draft" | "approved", pdfSha256: string | null, createdAt }
 ResumeDiff = { added: string[], removed: string[], reordered: boolean, reworded: { src, from, to }[] }
 ```
@@ -335,7 +339,9 @@ Tables:
 | `feed_cache` | url PK, etag, last_modified, body, fetched_at |
 | `applications` | id PK, job_id FK, company, title, status CHECK, fit_score, band, resume_version, submit_mode, folder, applied_at, follow_up_on, tailor_attempts, tailor_error, created_at, updated_at |
 | `fits` | application_id PK, score, band, track, must_haves, gaps, flags, matched_item_ids, reason, hard_skip, rubric_version, created_at |
-| `resume_versions` | version_id PK, body JSON, header_hash, template_version, created_at |
+| `resume_versions` | version_id PK, body JSON, header_hash, template_version, style_id FK (null for the standard layout), created_at |
+| `resume_styles` | id PK (SHA-256 of the style), style JSON, source_file_name, notes JSON, created_at |
+| `resume_layout` | id = 1, layout (original, standard), style_id FK (read from the newest upload), unreadable_reason, updated_at |
 | `application_resumes` | application_id, version_id, state, pdf_sha256, pdf_bytes BLOB (approved only), created_at; PK (application_id, version_id) |
 | `approvals` | id, application_id, data_sheet JSON, data_sheet_hash, resume_version, pdf_sha256, submit_mode, approved_at, used_at, voided_at |
 | `submissions` | id, application_id, resume_version, attached_sha256, proof_type, proof, submitted_at |
@@ -373,16 +379,22 @@ Backups (`src/backups.ts`; file names and retention are in `src/backupFiles.ts`)
 ### 8.1 Render (`packages/render`)
 
 ```ts
-TEMPLATE_VERSION = "t2"
+TEMPLATE_VERSION = "t2"            // the standard layout
+STYLED_TEMPLATE_VERSION = "t3"     // the person's own layout
 createResumeRenderer({ templatesDir }): {
-  renderResumePdf(input: { header, body, storyItems, versionId, templateVersion? }): Promise<Uint8Array>,
-  measureResume(input): { pages, pageFill }   // synchronous: a Typst metadata marker after the content reports where it ends
+  renderResumePdf(input: { header, body, storyItems, versionId, templateVersion?, style? }): Promise<Uint8Array>,
+  measureResume(input): { pages, pageFill },   // synchronous: a Typst metadata marker after the content reports where it ends, with the page height and margins
+  readResumeStyle(pdfBytes): Promise<{ ok: true, style, notes } | { ok: false, reason }>
 }
 readPdf(bytes): Promise<{ pages: number, text: string }>
 extractResumeText(bytes, fileName): Promise<string>        // PDF (pdfjs-dist) or Word (mammoth)
 ```
 
 The template (`templates/t1/resume.typ`) ports the prototype's `resume/design.yaml`: Jake's resume layout, one column, US letter, 0.5 in top and bottom and 0.6 in side margins, New Computer Modern, small-caps section titles with a full rule, company and location on row one, title and dates on row two. Data goes in as JSON through `sys.inputs`; untrusted text is never concatenated into Typst markup. The PDF's metadata carries the version id. `t2` (epic #58, #56) gives a second row that won't fit beside its date a line of its own (the date moves up, the location joins the heading), and prints one line per skill group when skills have a `category` (setup reads it from the uploaded resume). A resume renders with the template version it was made with.
+
+**The person's own layout (`t3`).** When a resume is uploaded as a PDF, the server reads its look and stores it as a `ResumeStyle` (`resume_styles`); never the file or its text. `pdfLayout.ts` turns page 1 into lines (baseline, x, size, weight, color from the operator list) plus the rules and bullet dots drawn on it; `resumeLook.ts` finds the header, the section titles and the rule under them, the bullets, how a job's heading is laid out (one row or two, the separator, dates before or after the place), the date format, the skills layout and every gap as a median baseline-to-baseline distance; `fontMatch.ts` asks Typst which installed font sets the person's lines at the same width (their own font, then a same-width twin such as Carlito for Calibri, then the nearest common one), and evens out a small difference with letter spacing. Two columns, no section titles or no text give a plain reason instead, and resumes keep the standard layout. Template `t3` sets text with its edges on the baseline, so every gap in the style is reproduced exactly; `styledView.ts` arranges the sections in the person's order, with their titles. A readable upload switches new resumes to the original layout; Profile > Main resume can switch back, or read the look of another PDF (`POST /api/resume-layout/upload`, which imports no text). A version names its style, and the version id covers it, so a resume prints as it was reviewed after a new upload. Round-trip tests print Alex Rivera in a style and read the same style back.
+
+**Bold key phrases.** Many people bold a few words inside their bullets (a number, a product, the scale). `resumeLook.ts` sets `style.emphasis.boldPhrases` when at least two bold parts sit on bullet or summary lines that also have regular words (a line all in bold, such as a heading, doesn't count); styles read before this have it off. `get_tailoring_context` passes it to the run as `boldPhrases`, and the run marks spans on a bullet or the summary as `SourcedText.emphasis: [start, end][]` (character positions in `text`, end exclusive; left out when there are none, so older version ids don't change). The text never carries markup: the truth trace checks every span (rule 6 in 8.2), `styledView.ts` splits each line into plain and bold runs only when the style has `boldPhrases`, and template `t3` prints each run as a plain string, bold ones inside `strong()`. The standard templates ignore the spans.
 
 ### 8.2 Truth trace rules (`core/truthTrace.ts`)
 
@@ -393,6 +405,7 @@ For every part of `ResumeBody`:
 3. Facts in the text must appear in the cited item (text, title, organization, tools, numbers, dates) or, for a bullet, its parent entry: numbers and percentages (`40%`, `3x`, `$2M`, `500`), years and month-year dates, named tools (anything that is a tool or skill anywhere in Your story, plus a built-in list of common technologies), job titles and organization names (any title or organization that appears in Your story). Otherwise `changed-fact`.
 4. A strong verb (`led, owned, built, designed, launched, managed, architected, founded, created, spearheaded, directed, headed, drove, established, pioneered, mentored, scaled, shipped`, in any tense) must also appear in the cited item, else `inflated-verb`.
 5. Messages are short and say what to fix: `Bullet 3 of Northwind Logistics says "led", but your story says "contributed to". Use the story's verb.`
+6. Bold spans (`emphasis`) appear only on bullets and the summary, at most 2 per line. Each lies inside the text, covers whole words, overlaps no other, is at most 60 characters, and holds a number, tool, name or date the cited item (or a bullet's entry) has, or one of the item's `keywords`. Otherwise `emphasis`. Bold can point at a fact; it can never add one.
 
 ### 8.3 Starting tailoring
 
@@ -425,7 +438,8 @@ The plan is stored in `tailoring_plans` (one row per application) and returned i
    - one of the plan's top 3 best items is missing (`best-missing`),
    - fewer than 75% of the covered keywords are readable on the page (`keywords`),
    - a line names a gap (`gap-claimed`).
-3. Build the header from the contact section; `versionId = resumeVersionId(body, headerHash(header), TEMPLATE_VERSION)`.
+   - a job on the main resume is left out (`job-missing`): tailoring drops lines, never jobs.
+3. Build the header from the contact section and take the current look (`currentLook`: the person's layout when chosen, else the standard one); `versionId = resumeVersionId(body, headerHash(header), look.templateVersion, look.styleId)`.
 4. Render the preview PDF and `readPdf` it: exactly one page (`pages`), and `findBannedTerms` over its text (`banned-in-pdf`). Then `measureResume` for the page fill (`services/pageFill.ts`): under 85% is refused (`page-short`, naming the strongest unused achievements) while confirmed achievements are left out, unless the run is a request edit; with nothing left to add it is accepted with a `short-page` note for Review. A draft citing a line the person hid is refused (`hidden`). A kept line that dropped a number or scale phrase its story item has (`core/lostDetails.ts`) is not refused: it becomes a `lost-detail` note, returned to the run and shown on Review (#57).
 
 **Reviewer pass** (#57, Settings > Resume quality, `reviewDrafts`, off by default). A tailor run queued while it is on carries `input.reviewDrafts`; the runner then gives it the `Agent` tool and the `resume-reviewer` subagent (Sonnet, `playbooks/agents/resume-reviewer.md`, tools `get_job` and `get_tailoring_context`), which reads the posting and the draft as the hiring manager and returns at most 5 findings. The run submits first; the reviewer reads the saved draft; the run revises once and submits again (`submit_resume_draft` may replace a draft that the same run saved while it still awaits approval, without moving the application: real runs reviewed after saving, and every finding was left unresolved before this), then calls `record_draft_review`; unresolved findings become `review` notes on the draft's report. Measured on real runs (2026-12-02): about $0.045 of plan usage per resume without the reviewer and $0.135 with it (the Sonnet reviewer is about $0.105). The run skips the reviewer when every confirmed achievement is already on the page.
@@ -578,6 +592,8 @@ Middleware: `hostCheck` (Host must be `127.0.0.1:<port>` or `localhost:<port>`) 
 | `GET /api/profile`; `PUT /api/profile/:section` | → `ProfileResponse` |
 | `GET /api/story`; `POST /api/story`; `PUT /api/story/:id`; `POST /api/story/:id/confirm`, `/reject` | → `StoryItem[]` / `StoryItem` |
 | `POST /api/import-resume` | multipart `file` (≤ 10 MB, PDF or Word) and `kind` (resume or linkedin) → `{ runId }` (the setup run starts after the resume upload) |
+| `GET /api/resume-layout`; `PUT /api/resume-layout` | `{ layout }` → `ResumeLayoutResponse` (original needs a style; the master is refitted) |
+| `POST /api/resume-layout/upload` | multipart `file` (a PDF) → `ResumeLayoutResponse` (reads only its look; no text is imported and no run starts) |
 | `POST /api/setup/finish` | → `SettingsResponse` (builds the master resume, marks setup complete) |
 | `GET /api/claude/status`; `POST /api/claude/install`, `/sign-in` | → `ClaudeStatus`; install answers 409 `claude-install-failed` / `claude-update-failed` when Claude Code is still missing or too old |
 | `GET /api/settings`; `PUT /api/settings` | `Partial<Settings>` → `SettingsResponse` |

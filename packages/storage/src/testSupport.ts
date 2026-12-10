@@ -152,6 +152,7 @@ export function aResumeVersion(overrides: Partial<ResumeVersion> = {}): ResumeVe
     body: aResumeBody(),
     headerHash: aSha256("b"),
     templateVersion: "t1",
+    styleId: null,
     createdAt: TEST_TIMESTAMP,
     ...overrides,
   };

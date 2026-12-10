@@ -191,6 +191,12 @@
   v(space-below-contact)
 })
 
+// A summary, when the resume has one (resumes made before summaries existed have none and print as before).
+#if resume.at("summary", default: none) != none {
+  section-title("Summary")
+  block(width: 100%, resume.summary)
+}
+
 #entries-section("Experience", resume.experience)
 #entries-section("Projects", resume.projects)
 

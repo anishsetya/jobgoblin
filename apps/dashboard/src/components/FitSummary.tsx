@@ -91,6 +91,7 @@ export function FitSummary({ fit, storyItems, resume = null }: FitSummaryProps) 
 function idsOnResume(body: ResumeBody): Set<string> {
   const ids = new Set<string>(body.skills.map((skill) => skill.src));
   if (body.headline !== null) ids.add(body.headline.src);
+  if (body.summary !== undefined && body.summary !== null) ids.add(body.summary.src);
   for (const entry of [...body.sections.experience, ...body.sections.projects]) {
     ids.add(entry.src);
     for (const bullet of entry.bullets) ids.add(bullet.src);

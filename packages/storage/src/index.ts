@@ -42,6 +42,15 @@ export {
   type MasterResume,
 } from "./tables/masterResume";
 export { insertUpload, listLatestUploads, listUploads, type Upload } from "./tables/uploads";
+export {
+  getResumeLayout,
+  getResumeStyle,
+  resumeStyleId,
+  saveUploadedLook,
+  setResumeLayoutChoice,
+  type ResumeLayoutState,
+  type UploadedLook,
+} from "./tables/resumeStyles";
 export { getCompany, insertCompanyIfMissing, listCompanies, setCompanyStatus } from "./tables/companies";
 export {
   countUnseenJobs,

@@ -63,9 +63,10 @@ export function headerHash(header: ResumeHeader): string {
   return sha256Hex(canonicalJson(header));
 }
 
-// "r-" plus the full SHA-256 of the body, the header hash and the template version.
-export function resumeVersionId(body: ResumeBody, headerDigest: string, templateVersion: string): ResumeVersionId {
-  const hash = sha256Hex(canonicalJson({ body, headerHash: headerDigest, templateVersion }));
+// "r-" plus the full SHA-256 of the body, the header hash, the template version and the person's layout (a style
+// id, for template t3). A resume in the standard layout has no style id, which leaves its id as it always was.
+export function resumeVersionId(body: ResumeBody, headerDigest: string, templateVersion: string, styleId: string | null = null): ResumeVersionId {
+  const hash = sha256Hex(canonicalJson({ body, headerHash: headerDigest, templateVersion, styleId: styleId ?? undefined }));
   return `${VERSION_ID_PREFIX}${hash}`;
 }
 

@@ -19,6 +19,7 @@ function toResumeVersion(row: Row): ResumeVersion {
     body: jsonColumn(row, "body"),
     headerHash: row.header_hash,
     templateVersion: row.template_version,
+    styleId: row.style_id ?? null,
     createdAt: row.created_at,
   });
 }
@@ -30,11 +31,11 @@ export function insertResumeVersionIfNew(db: Database, version: ResumeVersion): 
   const valid = ResumeVersion.parse(version);
   const result = db.sqlite
     .prepare(
-      `INSERT INTO resume_versions (version_id, short_id, body, header_hash, template_version, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO resume_versions (version_id, short_id, body, header_hash, template_version, style_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (version_id) DO NOTHING`,
     )
-    .run(valid.versionId, valid.shortId, toJson(valid.body), valid.headerHash, valid.templateVersion, valid.createdAt);
+    .run(valid.versionId, valid.shortId, toJson(valid.body), valid.headerHash, valid.templateVersion, valid.styleId, valid.createdAt);
   return result.changes === 1;
 }
 

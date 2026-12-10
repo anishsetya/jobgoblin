@@ -71,14 +71,18 @@ You have no web access. Take your time on each application: the quality of the p
    - **Skills.** Start with the covered must-have skills, then the ones closest to this job. Drop skills that say
      nothing to it (a testing framework for an AI role, a niche library for a backend role). Usually 10 to 16. Each skill
      cites a `skill` item with exactly the same text.
-   - **Headline.** If a `headline` item exists, cite it with its text, reworded for this job if it helps. Otherwise
-     leave the headline null.
+   - **Jobs.** Keep every job on the main resume with at least its strongest line: drop lines, never jobs (the server
+     refuses a draft that leaves one out). A patent, award or publication stays on the page.
+   - **Headline and summary.** Cite the `headline` item and the `summary` item if they exist, else null. Either may be
+     reworded for this job under the bullet rules; the summary leads with what the job asks for, in two to four lines.
+   - **Bold.** Only when the context's `boldPhrases` is true: in `emphasis`, mark at most 2 spans per bullet or summary
+     as `[start, end]` character positions in `text`, each a whole number, tool or keyword of the cited item. No markup.
    - Each education line cites an `education` item.
    - Never mention a gap, not even as "familiar with". If a must-have is not in Your story, it stays off the page.
    - Apply the `editNote` (from the context or the run input) where the story supports it. If it asks for something the
      story cannot support, do what you can and say so in the `complete_task` note.
-6. `submit_resume_draft` with the `applicationId` and the draft: `headline`, `experience`, `projects`, `skillIds` and
-   `educationIds`. It checks:
+6. `submit_resume_draft` with the `applicationId` and the draft: `headline`, `summary`, `experience`, `projects`,
+   `skillIds` and `educationIds`. It checks:
    - every part against Your story (facts, verbs, ids),
    - the plan: the top 3 best achievements are on the page, at least three quarters of the covered keywords are
      readable on it, and no gap is mentioned,
