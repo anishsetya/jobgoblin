@@ -27,7 +27,7 @@ export function FinishStep() {
       isWorking={finishSetup.isPending}
       onContinue={() => finishSetup.mutate(undefined, { onSuccess: () => void navigate({ to: "/today" }) })}
     >
-      <div className="space-y-4 text-sm">
+      <div className="space-y-4">
         <ul className="list-disc space-y-1 pl-5">
           <li>{t("setup:finish.confirmed", { count: confirmedCount })}</li>
           {missingCount > 0 ? (

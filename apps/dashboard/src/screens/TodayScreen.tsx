@@ -35,12 +35,12 @@ export function TodayScreen() {
   if (!setupComplete) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">{t("today:title")}</h1>
+        <h1 className="heading-page">{t("today:title")}</h1>
         <EmptyState
           title={t("today:setupIncomplete.title")}
           description={t("today:setupIncomplete.description")}
           action={
-            <Button asChild variant="accent">
+            <Button asChild variant="primary">
               <Link to="/setup/$step" params={{ step: "1" }}>
                 {t("today:setupIncomplete.action")}
               </Link>
@@ -59,7 +59,7 @@ export function TodayScreen() {
     doneToday.found + doneToday.tailored + doneToday.approved + doneToday.applied === 0;
 
   const findJobsButton = (
-    <Button variant="accent" disabled={isHuntActive || startHunt.isPending} onClick={() => runAfterNotice(() => startHunt.mutate())}>
+    <Button variant="primary" disabled={isHuntActive || startHunt.isPending} onClick={() => runAfterNotice(() => startHunt.mutate())}>
       {t("today:findJobs")}
     </Button>
   );
@@ -67,7 +67,7 @@ export function TodayScreen() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t("today:title")}</h1>
+        <h1 className="heading-page">{t("today:title")}</h1>
         <div className="flex flex-wrap gap-2">
           {!isFreshStart && findJobsButton}
           <Button
@@ -83,7 +83,7 @@ export function TodayScreen() {
 
       <ErrorNotice error={startHunt.error} />
       {addedMessage !== null && (
-        <p role="status" className="rounded-md border border-line bg-surface p-3 text-sm">
+        <p role="status" className="rounded-notice bg-surface px-4 py-3 text-sm shadow-card">
           {addedMessage}
         </p>
       )}
@@ -97,7 +97,7 @@ export function TodayScreen() {
       ) : (
         <>
           <section aria-labelledby="needs-you-heading" className="space-y-3">
-            <h2 id="needs-you-heading" className="text-lg font-semibold">
+            <h2 id="needs-you-heading" className="heading-section">
               {t("today:needsYou.title")}
             </h2>
             {needsYou.length > 0 ? (
@@ -109,7 +109,7 @@ export function TodayScreen() {
 
           {running.length > 0 && (
             <section aria-labelledby="running-heading" className="space-y-3">
-              <h2 id="running-heading" className="text-lg font-semibold">
+              <h2 id="running-heading" className="heading-section">
                 {t("today:running.title")}
               </h2>
               <div className="space-y-3">
@@ -125,7 +125,7 @@ export function TodayScreen() {
               {(["found", "tailored", "approved", "applied"] as const).map((measure) => (
                 <div key={measure}>
                   <dt className="text-sm text-muted">{t(`today:done.${measure}`)}</dt>
-                  <dd className="text-2xl font-semibold">{doneToday[measure]}</dd>
+                  <dd className="heading-section">{doneToday[measure]}</dd>
                 </div>
               ))}
             </dl>

@@ -20,15 +20,15 @@ export function DataSheetTable({ dataSheet, showCopyButtons }: DataSheetTablePro
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{t("common:dataSheet.caption")}</caption>
         <thead>
-          <tr className="border-b border-line text-xs text-muted">
-            <th scope="col" className="py-2 pr-4 font-medium">
+          <tr className="border-b border-line text-xs font-bold text-muted">
+            <th scope="col" className="py-2 pr-4 font-bold">
               {t("common:dataSheet.field")}
             </th>
-            <th scope="col" className="py-2 pr-4 font-medium">
+            <th scope="col" className="py-2 pr-4 font-bold">
               {t("common:dataSheet.value")}
             </th>
             {showCopyButtons && (
-              <th scope="col" className="py-2 font-medium">
+              <th scope="col" className="py-2 font-bold">
                 <span className="sr-only">{t("common:copy.copy")}</span>
               </th>
             )}
@@ -37,14 +37,14 @@ export function DataSheetTable({ dataSheet, showCopyButtons }: DataSheetTablePro
         <tbody>
           {dataSheet.fields.map((field) => (
             <tr key={field.key} className="border-b border-line last:border-b-0">
-              <th scope="row" className="py-2 pr-4 align-top font-normal text-muted">
+              <th scope="row" className="py-2 pr-4 align-baseline font-normal text-muted">
                 {field.label}
               </th>
-              <td className="py-2 pr-4 align-top break-words">
+              <td className="py-2 pr-4 align-baseline break-words">
                 {field.missing ? <Badge tone="amber">{t("common:dataSheet.missing")}</Badge> : field.value}
               </td>
               {showCopyButtons && (
-                <td className="py-1 align-top whitespace-nowrap">
+                <td className="py-1 align-baseline whitespace-nowrap">
                   {!field.missing && <CopyButton text={field.value} label={field.label} />}
                 </td>
               )}

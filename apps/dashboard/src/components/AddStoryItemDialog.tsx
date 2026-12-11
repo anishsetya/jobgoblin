@@ -63,7 +63,7 @@ export function AddStoryItemDialog({ items }: { items: StoryItem[] }) {
         footer={
           <>
             <Button onClick={close}>{t("common:actions.cancel")}</Button>
-            <Button type="submit" form="add-story-item" variant="accent" disabled={!canSave || addItem.isPending}>
+            <Button type="submit" form="add-story-item" variant="primary" disabled={!canSave || addItem.isPending}>
               {t("common:story.add.save")}
             </Button>
           </>

@@ -177,7 +177,7 @@ test.describe("As a job seeker, I follow my applications through the Pipeline", 
     });
 
     await test.step("filtering by fit", async () => {
-      await page.getByLabel("Fit", { exact: true }).selectOption({ label: "Strong match" });
+      await page.getByLabel("Fit", { exact: true }).selectOption({ label: "Great match" });
       await expect(cards).toHaveCount(1);
       await expect(cards).toContainText("Acme Cloud");
       await page.getByLabel("Fit", { exact: true }).selectOption({ label: "All fits" });

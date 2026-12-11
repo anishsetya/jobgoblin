@@ -38,7 +38,7 @@ export function ClaudeConnection({ recheckUntilConnected = false }: ClaudeConnec
         {claude.plan !== null && <span className="text-sm text-muted">{t("common:claude.plan", { plan: claude.plan })}</span>}
       </div>
 
-      <p className="text-sm">{t(`common:claude.explain.${claude.state}`)}</p>
+      <p>{t(`common:claude.explain.${claude.state}`)}</p>
 
       <div className="flex flex-wrap gap-2">
         {needsInstall && (
@@ -53,7 +53,7 @@ export function ClaudeConnection({ recheckUntilConnected = false }: ClaudeConnec
             {signInToClaude.isPending ? t("common:claude.signingIn") : t("common:claude.signIn")}
           </Button>
         )}
-        <Button variant="ghost" disabled={status.isFetching} onClick={() => void status.refetch()}>
+        <Button variant="tertiary" disabled={status.isFetching} onClick={() => void status.refetch()}>
           {t("common:claude.checkAgain")}
         </Button>
       </div>
@@ -71,7 +71,7 @@ export function ClaudeConnection({ recheckUntilConnected = false }: ClaudeConnec
         <details className="text-sm" open={needsInstall && installClaude.isError}>
           <summary className="cursor-pointer text-muted">{t("common:claude.showCommand")}</summary>
           <p className="mt-2 text-muted">{t("common:claude.commandNote")}</p>
-          <code className="mt-1 block rounded-md bg-surface-muted p-2 font-mono text-xs break-all">{command}</code>
+          <code className="mt-1 block rounded-control bg-surface-muted p-3 font-mono text-xs break-all">{command}</code>
         </details>
       )}
     </div>

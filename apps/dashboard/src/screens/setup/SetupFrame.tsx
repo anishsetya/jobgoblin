@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Wordmark } from "@/components/Wordmark";
 import { useFocusOnNavigation } from "@/lib/focusOnNavigation";
 import { usePageTitle } from "@/lib/pageTitle";
 import { SETUP_STEP_COUNT, useSetupNavigation } from "./setupSteps";
@@ -56,7 +57,7 @@ export function SetupFrame({
     <div className="px-4 py-8">
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="space-y-2">
-          <p className="text-base font-semibold">{t("common:appName")}</p>
+          <Wordmark className="mb-4" />
           <ProgressBar value={step} max={SETUP_STEP_COUNT} label={t("setup:progressLabel")} />
           <p className="text-sm text-muted">{stepLabel}</p>
         </div>
@@ -64,8 +65,8 @@ export function SetupFrame({
         <main ref={mainRef} tabIndex={-1} className="space-y-6">
           <ConnectionBanner />
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold">{title}</h1>
-            {description !== undefined && <p className="text-sm text-muted">{description}</p>}
+            <h1 className="heading-page">{title}</h1>
+            {description !== undefined && <p className="max-w-reading text-muted">{description}</p>}
           </div>
 
           {children}
@@ -75,7 +76,7 @@ export function SetupFrame({
             {!hideContinue && (
               <div className="flex flex-col items-end gap-1.5">
                 <Button
-                  variant="accent"
+                  variant="primary"
                   disabled={isContinueDisabled}
                   aria-describedby={showHint ? CONTINUE_HINT_ID : undefined}
                   onClick={onContinue ?? goNext}

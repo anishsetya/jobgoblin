@@ -17,11 +17,11 @@ export function ConnectionBanner({ className }: { className?: string }) {
     <div
       role="alert"
       data-testid="connection-banner"
-      className={cn("flex items-start gap-3 rounded-md border border-line bg-danger-soft p-4 text-sm", className)}
+      className={cn("flex items-start gap-3 rounded-notice bg-danger-soft p-4 text-sm", className)}
     >
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger" />
       <div className="space-y-1">
-        <p className="font-medium text-danger">{t(`common:connection.${connection}.message`)}</p>
+        <p className="font-bold text-danger">{t(`common:connection.${connection}.message`)}</p>
         <p className="text-text">{t(`common:connection.${connection}.action`)}</p>
       </div>
     </div>

@@ -1,5 +1,5 @@
 {
-  "appName": "Jobgoblin",
+  "wordmark": "jobgoblin",
   "skipToContent": "Skip to the main content",
   "loading": "Loading...",
   "nav": {
@@ -83,8 +83,8 @@
     "Declined": "Declined"
   },
   "band": {
-    "apply": "Strong match",
-    "stretch": "Stretch",
+    "apply": "Great match",
+    "stretch": "Worth a stretch",
     "long-shot": "Long shot",
     "skip": "Low fit"
   },

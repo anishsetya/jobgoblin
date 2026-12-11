@@ -25,13 +25,13 @@ export function ApplicationHeader({ title, company, job, eyebrow, badges }: Appl
   return (
     <header className="space-y-2">
       {eyebrow !== undefined && <p className="text-sm text-muted">{eyebrow}</p>}
-      <h1 className="text-2xl font-semibold wrap-anywhere">{title}</h1>
+      <h1 className="heading-page wrap-anywhere">{title}</h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         <span className="wrap-anywhere">{company}</span>
         {job.location !== "" && <span className="wrap-anywhere">{job.location}</span>}
         {badges}
         {postingUrl !== null && (
-          <Button variant="ghost" size="small" onClick={() => openPostingLink(postingUrl)}>
+          <Button variant="tertiary" size="small" onClick={() => openPostingLink(postingUrl)}>
             {t("common:actions.openPosting")}
             <ExternalLink aria-hidden="true" className="size-4" />
           </Button>

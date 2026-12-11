@@ -129,7 +129,7 @@ export function StoryItemForm({ item, onDone }: StoryItemFormProps) {
         <Button type="submit" variant="secondary" size="small" disabled={updateItem.isPending}>
           {t("common:actions.save")}
         </Button>
-        <Button size="small" variant="ghost" onClick={onDone}>
+        <Button size="small" variant="tertiary" onClick={onDone}>
           {t("common:actions.cancel")}
         </Button>
       </div>

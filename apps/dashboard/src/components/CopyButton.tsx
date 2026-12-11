@@ -38,7 +38,7 @@ export function CopyButton({ text, label }: CopyButtonProps) {
 
   return (
     <span className="inline-flex items-center gap-2">
-      <Button variant="ghost" size="small" aria-label={t("common:copy.copyLabel", { label })} onClick={() => void copyText()}>
+      <Button variant="tertiary" size="small" aria-label={t("common:copy.copyLabel", { label })} onClick={() => void copyText()}>
         {state === "copied" ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}
         {t("common:copy.copy")}
       </Button>

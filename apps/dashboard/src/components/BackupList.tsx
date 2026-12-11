@@ -37,14 +37,14 @@ export function BackupList({ backups, onRestored }: BackupListProps) {
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-line rounded-md border border-line">
+      <ul className="divide-y divide-line">
         {backups.map((backup) => {
           const when = formatMoment(backup.createdAt);
           return (
-            <li key={backup.id} className="flex items-center justify-between gap-3 px-3 py-2">
+            <li key={backup.id} className="flex items-center justify-between gap-3 py-2">
               <div>
-                <p className="text-sm">{when}</p>
-                <p className="text-xs text-muted">{formatFileSize(backup.sizeBytes)}</p>
+                <p>{when}</p>
+                <p className="text-sm text-muted">{formatFileSize(backup.sizeBytes)}</p>
               </div>
               <Button size="small" aria-label={t("common:backups.restoreLabel", { when })} onClick={() => setBackupToRestore(backup)}>
                 {t("common:backups.restore")}

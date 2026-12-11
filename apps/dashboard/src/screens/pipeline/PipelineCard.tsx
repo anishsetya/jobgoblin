@@ -14,14 +14,14 @@ export function PipelineCard({ row }: { row: PipelineRow }) {
   const { t } = useTranslation();
 
   return (
-    <li data-testid="pipeline-card" className="rounded-lg border border-line bg-surface p-3 hover:bg-surface-muted">
+    <li data-testid="pipeline-card" className="rounded-card bg-surface shadow-card p-5 hover:bg-surface-muted">
       <Link to="/apps/$id" params={{ id: row.id }} className="block space-y-2">
-        <span className="block text-sm font-semibold wrap-anywhere">{row.title}</span>
+        <span className="block heading-card wrap-anywhere">{row.title}</span>
         <span className="block text-sm text-muted wrap-anywhere">{row.company}</span>
         <span className="flex flex-wrap items-center gap-2">
           <StatusBadge status={row.status} />
           {row.band !== null && <BandBadge band={row.band} />}
-          {row.fitScore !== null && <span className="text-xs text-muted">{t("pipeline:fit", { score: row.fitScore })}</span>}
+          {row.fitScore !== null && <span className="text-sm text-muted">{t("pipeline:fit", { score: row.fitScore })}</span>}
         </span>
         {/* This badge may wrap onto two lines, so a long date is not cut off in the narrow column. */}
         {row.followUpOn !== null && (

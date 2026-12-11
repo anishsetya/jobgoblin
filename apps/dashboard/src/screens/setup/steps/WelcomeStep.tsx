@@ -9,9 +9,9 @@ export function WelcomeStep() {
 
   return (
     <SetupFrame step={1} title={t("setup:welcome.title")} description={t("setup:welcome.description")} continueLabel={t("setup:welcome.start")}>
-      <div className="space-y-4 text-sm">
+      <div className="space-y-4">
         <p>{t("setup:welcome.promise")}</p>
-        <h2 className="text-base font-semibold">{t("setup:welcome.whatHappens")}</h2>
+        <h2 className="heading-panel">{t("setup:welcome.whatHappens")}</h2>
         <ol className="list-decimal space-y-1 pl-5">
           {WHAT_HAPPENS.map((item) => (
             <li key={item}>{t(`setup:welcome.steps.${item}`)}</li>

@@ -34,7 +34,7 @@ export function BannedWordsEditor({ initialWords }: { initialWords: string[] }) 
         />
       </Card>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="accent" disabled={saveSection.isPending}>
+        <Button type="submit" variant="primary" disabled={saveSection.isPending}>
           {saveSection.isPending ? t("common:actions.saving") : t("common:actions.save")}
         </Button>
         {hasSaved && (

@@ -112,10 +112,10 @@ export function ResumeStep() {
             </p>
           ) : (
             <div className="space-y-2">
-              <Button variant="accent" disabled={!canRead} onClick={startReading}>
+              <Button variant="primary" disabled={!canRead} onClick={startReading}>
                 {readButtonText({ isSending, isRunActive }, t)}
               </Button>
-              <p className="text-xs text-muted">{t("setup:resume.privacy")}</p>
+              <p className="text-sm text-muted">{t("setup:resume.privacy")}</p>
             </div>
           )}
 

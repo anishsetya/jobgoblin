@@ -20,7 +20,7 @@ export function ProgressBar({ value, max, label, className }: ProgressBarProps) 
       aria-valuemin={0}
       aria-valuemax={isKnown ? max : undefined}
       aria-valuenow={isKnown ? value : undefined}
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-surface-muted", className)}
+      className={cn("h-2.5 w-full overflow-hidden rounded-full bg-line", className)}
     >
       {isKnown ? (
         <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${percent}%` }} />

@@ -10,20 +10,20 @@ export function PipelineBoard({ rows }: { rows: PipelineRow[] }) {
   const { t } = useTranslation();
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-x-4 gap-y-8">
       {STATUS_GROUPS.map((group) => {
         const rowsInGroup = rows.filter((row) => group.statuses.includes(row.status));
         const headingId = `pipeline-group-${group.name.replace(/\s+/g, "-")}`;
         return (
           <section key={group.name} aria-labelledby={headingId} className="min-w-0 space-y-3">
-            <h2 id={headingId} className="flex items-center justify-between text-sm font-semibold">
+            <h2 id={headingId} className="flex items-center justify-between heading-panel">
               {t(`pipeline:groups.${group.name}`, { defaultValue: group.name })}
-              <span className="rounded-full bg-surface-muted px-2 text-xs font-normal text-muted">{rowsInGroup.length}</span>
+              <span className="rounded-full bg-status-todo px-2.5 py-0.5 font-sans text-xs font-bold text-status-todo-text">{rowsInGroup.length}</span>
             </h2>
             {rowsInGroup.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-line p-3 text-xs text-muted">{t("pipeline:emptyColumn")}</p>
+              <p className="rounded-card bg-surface-muted p-4 text-sm text-muted">{t("pipeline:emptyColumn")}</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {rowsInGroup.map((row) => (
                   <PipelineCard key={row.id} row={row} />
                 ))}
