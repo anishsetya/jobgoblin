@@ -54,6 +54,9 @@ export const NeedsYouItem = z.object({
   title: z.string(),
   detail: z.string(),
   nextStep: RunNextStep.nullable(), // set for "run-attention" only
+  // How well the job fits, for an item about one application. Null for "run-attention", and before the job is scored.
+  fitScore: z.number().int().nullable(),
+  band: Band.nullable(),
   createdAt: z.iso.datetime(),
 });
 export type NeedsYouItem = z.infer<typeof NeedsYouItem>;

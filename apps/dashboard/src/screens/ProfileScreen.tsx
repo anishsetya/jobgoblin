@@ -21,7 +21,7 @@ export function ProfileScreen({ tab, onTabChange }: ProfileScreenProps) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("profile:title")}</h1>
+      <h1 className="heading-page">{t("profile:title")}</h1>
 
       <Tabs value={tab} onValueChange={(value) => onTabChange(parseProfileTab(value))}>
         <TabsList aria-label={t("profile:tabsLabel")}>

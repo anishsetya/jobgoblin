@@ -43,6 +43,18 @@ describe("getToday", () => {
     expect(item?.detail).toContain("Fit 86");
   });
 
+  it("says how well the job fits, and leaves it out of an item that is not about one job", async () => {
+    const ctx = createTestContext();
+    await anApplicationAwaitingApproval(ctx);
+    const run = startHunt(ctx);
+    updateRun(ctx.db, run.id, { status: "failed", endedAt: ctx.now().toISOString(), outcomeMessage: "It stopped." });
+
+    expect(getToday(ctx).needsYou).toMatchObject([
+      { kind: "review", fitScore: 86, band: "apply" },
+      { kind: "run-attention", fitScore: null, band: null },
+    ]);
+  });
+
   it("says an approved application is ready to submit, and asks for another look when details changed", async () => {
     const ctx = createTestContext();
     const applicationId = await anApplicationAwaitingApproval(ctx);

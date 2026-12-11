@@ -14,7 +14,7 @@ export function ResumeText({ text, isReworded }: ResumeTextProps) {
   if (!isReworded) return <>{text}</>;
 
   return (
-    <span className={cn("rounded-sm border-l-2 border-accent bg-accent-soft px-1.5")}>
+    <span className={cn("border-l-2 border-accent bg-band-great px-1 box-decoration-clone")}>
       <span className="sr-only">{t("common:resumePreview.rewordedPrefix")} </span>
       {text}
     </span>

@@ -41,10 +41,10 @@ export function StoryItemCard({ item }: { item: StoryItem }) {
             <Badge>{t(`common:story.kind.${item.kind}`)}</Badge>
             <Badge tone={isPending ? "amber" : "green"}>{t(`common:story.status.${item.status}`)}</Badge>
           </div>
-          <p className={hasHeading ? "text-sm font-semibold" : "text-sm"}>{hasHeading ? name : item.data.text}</p>
+          <p className={hasHeading ? "heading-card" : undefined}>{hasHeading ? name : item.data.text}</p>
           {detail !== "" && <p className="text-sm text-muted">{detail}</p>}
           {item.data.tools.length > 0 && (
-            <p className="text-xs text-muted">{t("common:story.tools", { tools: item.data.tools.join(", ") })}</p>
+            <p className="text-sm text-muted">{t("common:story.tools", { tools: item.data.tools.join(", ") })}</p>
           )}
         </div>
 
@@ -59,7 +59,7 @@ export function StoryItemCard({ item }: { item: StoryItem }) {
               {t("common:actions.confirm")}
             </Button>
           )}
-          <Button size="small" variant="ghost" aria-label={t("common:story.editLabel", { name })} onClick={() => setIsEditing(true)}>
+          <Button size="small" variant="tertiary" aria-label={t("common:story.editLabel", { name })} onClick={() => setIsEditing(true)}>
             {t("common:actions.edit")}
           </Button>
           <Button

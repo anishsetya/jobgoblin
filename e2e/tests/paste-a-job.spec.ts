@@ -25,7 +25,7 @@ test.describe("As a job seeker, I add a job I found myself", () => {
       await expect(needsYouItem(page, GRIDLINE)).toContainText("Ready to review", { timeout: 60_000 });
       await needsYouItem(page, GRIDLINE).getByRole("link", { name: "Review" }).click();
       await expect(page.getByLabel("Fit score 78 out of 100")).toBeVisible();
-      await expect(page.getByText("Strong match", { exact: true }).first()).toBeVisible();
+      await expect(page.getByText("Great match", { exact: true }).first()).toBeVisible();
     });
 
     await test.step("it is in the Pipeline once, not twice, when I add the same link again", async () => {

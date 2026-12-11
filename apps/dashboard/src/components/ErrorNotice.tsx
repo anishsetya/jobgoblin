@@ -28,11 +28,11 @@ export function ErrorNotice({ error, onRetry, className }: ErrorNoticeProps) {
   return (
     <div
       role="alert"
-      className={cn("flex items-start gap-3 rounded-md border border-line bg-danger-soft p-4 text-sm", className)}
+      className={cn("flex items-start gap-3 rounded-notice bg-danger-soft p-4 text-sm", className)}
     >
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-danger" />
       <div className="space-y-1">
-        <p className="font-medium text-danger">{message}</p>
+        <p className="font-bold text-danger">{message}</p>
         {action !== "" && <p className="text-text">{action}</p>}
         {onRetry !== undefined && (
           <Button variant="secondary" size="small" className="mt-2" onClick={onRetry}>

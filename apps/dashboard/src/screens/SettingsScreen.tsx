@@ -22,7 +22,7 @@ export function SettingsScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("settings:title")}</h1>
+      <h1 className="heading-page">{t("settings:title")}</h1>
 
       <Card title={t("settings:claude.title")} description={t("settings:claude.description")}>
         <ClaudeConnection />

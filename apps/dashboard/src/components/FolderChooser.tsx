@@ -37,8 +37,8 @@ export function FolderChooser({ currentFolder, onChosen }: FolderChooserProps) {
   return (
     <div className="space-y-4">
       {currentFolder !== null && (
-        <p className="text-sm">
-          {t("common:folder.current")} <span className="font-medium break-all">{currentFolder}</span>
+        <p>
+          {t("common:folder.current")} <span className="font-bold break-all">{currentFolder}</span>
         </p>
       )}
 

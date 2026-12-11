@@ -212,7 +212,7 @@ RUN_KIND_SETTINGS: Record<RunKind, { model, maxTurns, timeoutMinutes, builtInToo
 ApiError = { code, message, action, field? }   // field: the form field a refusal is about, as "section.key"
 NeedsYouKind = "review" | "question" | "ready-to-submit" | "long-shot" | "not-tailored" | "follow-up-due" | "run-attention"
 RunNextStep = "open-settings" | "try-again"
-NeedsYouItem = { kind, id, applicationId, runId, title, detail, nextStep: RunNextStep | null /* run-attention only */, createdAt }
+NeedsYouItem = { kind, id, applicationId, runId, title, detail, nextStep: RunNextStep | null /* run-attention only */, fitScore: number | null, band: Band | null /* both null for run-attention */, createdAt }
 TodayResponse = { needsYou: NeedsYouItem[], running: Run[], doneToday: { found, tailored, approved, applied }, setupComplete: boolean, usageNoticeSeen: boolean }
 PipelineRow = Application + { overdue: boolean, location, region }
 ApplicationActions = { canApprove, canSkip, canUndoSkip, canRequestEdit, canTailor, canWithdraw, canMarkSubmitted, canAsk }   // booleans computed by the server with core
@@ -563,7 +563,7 @@ React 19 + Vite + Tailwind 4 + TanStack Query + TanStack Router (code-based rout
 | --- | --- |
 | `/setup/:step` | 1 Welcome, 2 Connect Claude (status, Install, Sign in), 3 Your folder (offers Restore when backups are found), 4 Your resume (upload, optional LinkedIn PDF, then the setup run's progress), 5 Your story (confirm, edit, drop), 6 Form answers (missing values marked; values a run suggested are shown for the person to confirm), 7 Targets, then Finish |
 | `/today` | Find jobs, Add a job (link or text; asks for company, title and text when a link needs a login), usage notice before the first run, Needs you, Running (cards with step, progress while running, Cancel, Try again after a stop or a cancel), Done today |
-| `/review/:id` | Role, company, fit, band, reason, flags, gaps, matched items; changes vs master; HTML resume preview with reworded lines highlighted; data sheet; Approve (the only accent button), Request edit (asks for a note), Skip; keys A, E, S, J, K |
+| `/review/:id` | Role, company, fit, band, reason, flags, gaps, matched items; changes vs master; HTML resume preview with reworded lines highlighted; data sheet; Approve (the only "go" button), Request edit (asks for a note), Skip; keys A, E, S, J, K |
 | `/apply/:id` | Posting link (opens in the browser), I submitted (proof type and proof) right under the introduction so it is in view on arrival, Open resume file, a copy button for every field of the **frozen** `approval.dataSheet` and every answer (or a sentence for `answersState` when there are none); "Your details changed since you approved. Review it again." when the approval is void |
 | `/pipeline` | Board by status group (columns at least 15rem wide that share the width and wrap onto a new row, so none is hidden sideways) and list view, search, filters, overdue follow-ups in amber |
 | `/apps/:id` | Job description, fit, resume versions, answers (or the same `answersState` sentence as `/apply/:id`), history, status change (only `allowedStatusMoves`), Withdraw, Undo skip, Tailor, Ask about this application |
@@ -576,7 +576,7 @@ React 19 + Vite + Tailwind 4 + TanStack Query + TanStack Router (code-based rout
 - A screen that cannot open shows `RouteErrorScreen` inside the sidebar frame (each route under the frame has its own `errorComponent`); only errors outside the frame take the whole page. Screens other than Today load with `lazyScreen` (`src/lazyScreen.tsx`): a file that cannot be fetched fails with the `network` problem ("Jobgoblin could not be reached"), and Try again, or leaving the error screen, fetches it again (React.lazy would keep the failure).
 - `src/api/token.ts`: `readSessionToken()` (preload, then `sessionStorage`, then the `#token=` fragment, which it removes from the address bar).
 - `src/api/desktop.ts`: `chooseFolder()` and `openPath()` through `window.jobgoblin` when present; in a browser, a text field for the folder path.
-- Theme: CSS variables for neutral grays and one accent; amber only for flags, green only for success; dark mode follows `prefers-color-scheme`; hairline borders; no shadows.
+- Theme: warm, rounded and plain ("friendly coach", issue #61). `src/styles.css` defines every color, text size, radius and shadow as a CSS variable, and the dashboard README ("The look") says when to use each. Fit bands and status families have one color each on every screen. Cards have no border: a cream page and a soft bottom edge set them apart, and a card never sits inside a card. Dark mode follows `prefers-color-scheme`, except for the resume preview, which is always a white sheet. The fonts are bundled, so the app needs no network to look right.
 - Text from a posting (role, company, place, description) may break inside a word (`wrap-anywhere`), so one long word never makes a screen wider than the window. An e2e story checks it at 1280 and 640 px.
 - Every interactive element has an accessible name; Playwright runs axe on every screen.
 

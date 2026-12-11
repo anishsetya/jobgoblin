@@ -14,10 +14,10 @@ type EmptyStateProps = {
 export function EmptyState({ title, description, action, headingLevel = 2, className }: EmptyStateProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <div className={cn("rounded-lg border border-dashed border-line px-6 py-10 text-center", className)}>
-      <Heading className="text-base font-semibold">{title}</Heading>
-      {description !== undefined && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{description}</p>}
-      {action !== undefined && <div className="mt-4 flex justify-center">{action}</div>}
+    <div className={cn("rounded-panel bg-highlight px-6 py-10 text-center", className)}>
+      <Heading className="heading-panel">{title}</Heading>
+      {description !== undefined && <p className="mx-auto mt-2 max-w-md text-soft">{description}</p>}
+      {action !== undefined && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   );
 }

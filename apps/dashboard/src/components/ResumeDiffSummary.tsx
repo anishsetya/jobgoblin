@@ -16,7 +16,7 @@ function IdList({ title, ids, itemsById }: { title: string; ids: string[]; items
   if (ids.length === 0) return null;
   return (
     <div>
-      <h3 className="mb-1 text-sm font-medium">{title}</h3>
+      <h3 className="mb-1 text-sm font-bold">{title}</h3>
       <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted">
         {ids.map((id) => (
           <li key={id}>{itemsById.get(id)?.data.text ?? t("common:diff.unknownLine")}</li>
@@ -50,15 +50,15 @@ export function ResumeDiffSummary({ diff, storyItems }: ResumeDiffSummaryProps) 
         {diff.reordered && <p className="text-sm text-muted">{t("common:diff.reordered")}</p>}
         {diff.reworded.length > 0 && (
           <div>
-            <h3 className="mb-1 text-sm font-medium">{t("common:diff.reworded")}</h3>
+            <h3 className="mb-1 text-sm font-bold">{t("common:diff.reworded")}</h3>
             <ul className="space-y-3">
               {diff.reworded.map((line) => (
-                <li key={line.src} className="text-sm">
+                <li key={line.src}>
                   <p className="text-muted">
-                    <span className="font-medium">{t("common:diff.before")}</span> {line.from}
+                    <span className="font-bold">{t("common:diff.before")}</span> {line.from}
                   </p>
                   <p>
-                    <span className="font-medium">{t("common:diff.after")}</span> {line.to}
+                    <span className="font-bold">{t("common:diff.after")}</span> {line.to}
                   </p>
                 </li>
               ))}

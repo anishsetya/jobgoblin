@@ -33,7 +33,7 @@ test.describe("As a job seeker, I review, approve and apply to the best job", ()
 
       const fit = page.getByRole("region", { name: "Fit", exact: true });
       await expect(fit.getByLabel("Fit score 86 out of 100")).toBeVisible();
-      await expect(fit.getByText("Strong match", { exact: true })).toBeVisible(); // the band
+      await expect(fit.getByText("Great match", { exact: true })).toBeVisible(); // the band
       await expect(fit).toContainText("Strong match: Your story shows"); // the one-line reason
       await expect(fit.getByRole("heading", { name: "Not shown in your story" })).toBeVisible(); // the gaps
       await expect(fit.getByRole("heading", { name: "From your story" })).toBeVisible(); // what supports the fit
@@ -63,7 +63,7 @@ test.describe("As a job seeker, I review, approve and apply to the best job", ()
       await expect(dataSheet.getByRole("row", { name: /Resume file name Alex Rivera - Resume.pdf/ })).toBeVisible();
     });
 
-    await test.step("pressing A approves it (the only accent button is Approve)", async () => {
+    await test.step("pressing A approves it (the only 'go' button is Approve)", async () => {
       await page.getByRole("heading", { level: 1, name: "Backend Engineer" }).click(); // focus on the page, not in a field
       await page.keyboard.press("a");
       // The next waiting application (Brightpath) opens, so Acme Cloud has left the review list.

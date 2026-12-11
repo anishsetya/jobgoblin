@@ -31,15 +31,15 @@ export function StoryGroupCard({ group, visibleChildren }: StoryGroupCardProps) 
   }
 
   return (
-    <li className="rounded-lg border border-line bg-surface">
-      <div className="p-4">
+    <li className="rounded-card bg-surface shadow-card">
+      <div className="p-5">
         <StoryItemCard item={group.parent} />
       </div>
 
       {visibleChildren.length > 0 && (
         <ul className="divide-y divide-line border-t border-line">
           {visibleChildren.map((child) => (
-            <li key={child.id} className="py-3 pr-4 pl-8">
+            <li key={child.id} className="py-4 pr-5 pl-9">
               <StoryItemCard item={child} />
             </li>
           ))}
@@ -47,7 +47,7 @@ export function StoryGroupCard({ group, visibleChildren }: StoryGroupCardProps) 
       )}
 
       {waitingItems.length > 1 && (
-        <div className="space-y-2 border-t border-line p-3">
+        <div className="space-y-2 border-t border-line px-5 py-4">
           <Button size="small" disabled={confirmItem.isPending} onClick={() => void confirmAll()}>
             {t("common:story.confirmAll", { count: waitingItems.length })}
           </Button>

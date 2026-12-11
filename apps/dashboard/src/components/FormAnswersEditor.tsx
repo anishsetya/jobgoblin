@@ -259,7 +259,7 @@ export function FormAnswersEditor({ profileResponse, saveLabel, onSaved }: FormA
       <p className="text-sm text-muted">{t("profile:answers.privacy")}</p>
 
       {profileResponse.missing.length > 0 && (
-        <p className="rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
+        <p className="rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
           {t("profile:answers.missingSummary", {
             count: profileResponse.missing.length,
             labels: profileResponse.missing.map((missing) => missing.label).join(", "),
@@ -271,8 +271,8 @@ export function FormAnswersEditor({ profileResponse, saveLabel, onSaved }: FormA
 
       <Card title={t("profile:answers.sections.places")} description={t("profile:answers.places.hint")}>
         <div className="space-y-5">
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("profile:answers.places.legend")}</legend>
+          <fieldset>
+            <legend className="text-sm font-bold">{t("profile:answers.places.legend")}</legend>
             {PLACE_CHOICES.map((code) => (
               <Checkbox
                 key={code}
@@ -309,7 +309,7 @@ export function FormAnswersEditor({ profileResponse, saveLabel, onSaved }: FormA
       </Card>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="accent" disabled={saveSection.isPending}>
+        <Button type="submit" variant="primary" disabled={saveSection.isPending}>
           {saveSection.isPending ? t("common:actions.saving") : saveLabel}
         </Button>
         {hasSaved && (

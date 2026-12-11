@@ -75,7 +75,18 @@ function applicationItem(
   detail: string,
   createdAt: string = application.updatedAt,
 ): NeedsYouItem {
-  return { kind, id: application.id, applicationId: application.id, runId: null, title: describe(application), detail, nextStep: null, createdAt };
+  return {
+    kind,
+    id: application.id,
+    applicationId: application.id,
+    runId: null,
+    title: describe(application),
+    detail,
+    nextStep: null,
+    fitScore: application.fitScore,
+    band: application.band,
+    createdAt,
+  };
 }
 
 function questionItems(ctx: ServerContext): NeedsYouItem[] {
@@ -92,6 +103,8 @@ function questionItems(ctx: ServerContext): NeedsYouItem[] {
       title: describe(application),
       detail: question.text,
       nextStep: null,
+      fitScore: application.fitScore,
+      band: application.band,
       createdAt: question.askedAt,
     });
   }
@@ -165,6 +178,8 @@ function runAttentionItems(ctx: ServerContext): NeedsYouItem[] {
       title: RUN_TITLES[run.kind],
       detail: run.outcomeMessage ?? "This run stopped before it finished.",
       nextStep: nextStepFor(run),
+      fitScore: null,
+      band: null,
       createdAt: run.endedAt ?? run.queuedAt,
     }));
 }

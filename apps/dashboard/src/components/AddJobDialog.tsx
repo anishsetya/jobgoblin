@@ -92,7 +92,7 @@ export function AddJobDialog({ open, onOpenChange, onAdded }: AddJobDialogProps)
       footer={
         <>
           <Button onClick={close}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form="add-job" variant="accent" disabled={addJob.isPending}>
+          <Button type="submit" form="add-job" variant="primary" disabled={addJob.isPending}>
             {addJob.isPending ? t("today:addJob.adding") : t("today:addJob.submit")}
           </Button>
         </>
@@ -100,7 +100,7 @@ export function AddJobDialog({ open, onOpenChange, onAdded }: AddJobDialogProps)
     >
       <form id="add-job" onSubmit={submit} className="space-y-4">
         {needsTextMessage !== null && (
-          <p role="status" className="rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
+          <p role="status" className="rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
             {needsTextMessage}
           </p>
         )}
@@ -111,7 +111,7 @@ export function AddJobDialog({ open, onOpenChange, onAdded }: AddJobDialogProps)
         </Field>
 
         {!showsText && (
-          <Button variant="ghost" size="small" onClick={() => setShowsText(true)}>
+          <Button variant="tertiary" size="small" onClick={() => setShowsText(true)}>
             {t("today:addJob.pasteInstead")}
           </Button>
         )}

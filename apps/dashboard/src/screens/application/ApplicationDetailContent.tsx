@@ -45,7 +45,7 @@ export function ApplicationDetailContent({ detail }: { detail: ApplicationDetail
       />
 
       {application.tailorError !== null && (
-        <p role="status" className="rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
+        <p role="status" className="rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
           {application.tailorError}
         </p>
       )}

@@ -12,20 +12,21 @@ export function Checkbox({ label, hint, className, ...props }: CheckboxProps) {
   const hintId = `${id}-hint`;
 
   return (
-    <div className={cn("flex items-start gap-2", className)}>
+    <div className={cn("flex items-start gap-3", className)}>
       <input
         id={id}
         type="checkbox"
         aria-describedby={hint === undefined ? undefined : hintId}
-        className="mt-0.5 size-4 shrink-0 accent-accent"
+        className="mt-3 size-5 shrink-0 accent-accent"
         {...props}
       />
       <div>
-        <label htmlFor={id} className="text-sm">
+        {/* The padding makes the words a target 44 pixels high. */}
+        <label htmlFor={id} className="block py-2.5">
           {label}
         </label>
         {hint !== undefined && (
-          <p id={hintId} className="text-xs text-muted">
+          <p id={hintId} className="-mt-2 pb-1 text-sm text-muted">
             {hint}
           </p>
         )}

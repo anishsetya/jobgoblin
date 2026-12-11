@@ -1,5 +1,5 @@
 // The Review screen: role, company, fit, what changed, the resume, and the data that will be sent,
-// then three choices. Approve is the only accent button on the screen. Keys: A approve, E request edit,
+// then three choices. Approve is the only "go" button on the screen. Keys: A approve, E request edit,
 // S skip, J next and K previous among the applications waiting for review.
 // Spec: PRD A1-A3 and "Interaction rules", ARCHITECTURE.md sections 8.5 and 12.
 import type { ApplicationDetail } from "@jobgoblin/schemas";
@@ -89,7 +89,7 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
       />
 
       {!isWaitingForReview && (
-        <p className="rounded-md border border-line bg-surface p-3 text-sm">
+        <p className="rounded-notice bg-surface px-4 py-3 text-sm shadow-card">
           {t("review:notWaiting")}{" "}
           <Link to="/apps/$id" params={{ id: applicationId }} className="text-accent-text underline">
             {t("review:seeApplication")}
@@ -97,9 +97,9 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
         </p>
       )}
 
-      <section aria-label={t("review:decision.label")} className="space-y-3 rounded-lg border border-line bg-surface p-4">
+      <section aria-label={t("review:decision.label")} className="space-y-3 rounded-card bg-surface shadow-card p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="accent" disabled={!canApproveNow || approve.isPending} onClick={approveApplication}>
+          <Button variant="go" disabled={!canApproveNow || approve.isPending} onClick={approveApplication}>
             {approve.isPending ? t("review:approving") : t("review:approve")}
           </Button>
           <Button disabled={!actions.canRequestEdit} onClick={openNoteDialog}>
@@ -109,11 +109,11 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
             {t("review:skip")}
           </Button>
         </div>
-        <p className="text-xs text-muted">{t("review:shortcuts")}</p>
+        <p className="text-sm text-muted">{t("review:shortcuts")}</p>
 
         {untracedLines.length > 0 && (
-          <div role="status" className="space-y-2 rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
-            <p className="font-medium">{t("review:untraced.title")}</p>
+          <div role="status" className="space-y-2 rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
+            <p className="font-bold">{t("review:untraced.title")}</p>
             <p>{t("review:untraced.description")}</p>
             <ul className="list-disc space-y-0.5 pl-5">
               {untracedLines.map((line) => (
@@ -152,6 +152,7 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
 
         <div className="min-w-0">
           <Card
+            isFlat
             title={t("review:resume.title")}
             description={resume === null ? undefined : t("review:resume.version", { version: resume.shortId })}
             actions={

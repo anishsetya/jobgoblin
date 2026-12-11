@@ -4,6 +4,7 @@ import type { Fit, StoryItem } from "@jobgoblin/schemas";
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BandBadge } from "./BandBadge";
+import { ScoreTile } from "./ScoreTile";
 import { Badge } from "./ui/Badge";
 import { Card } from "./ui/Card";
 
@@ -17,7 +18,7 @@ function BulletList({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <h3 className="mb-1 text-sm font-medium">{title}</h3>
+      <h3 className="mb-1 text-sm font-bold">{title}</h3>
       <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted">
         {items.map((item) => (
           <li key={item}>{item}</li>
@@ -44,16 +45,11 @@ export function FitSummary({ fit, storyItems }: FitSummaryProps) {
     <Card title={t("common:fit.title")}>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-3xl font-semibold" aria-label={t("common:fit.scoreLabel", { score: fit.score })}>
-            {fit.score}
-            <span aria-hidden="true" className="ml-1 text-sm font-normal text-muted">
-              / 100
-            </span>
-          </p>
+          <ScoreTile score={fit.score} band={fit.band} />
           <BandBadge band={fit.band} />
         </div>
 
-        <p className="text-sm">{fit.reason}</p>
+        <p>{fit.reason}</p>
 
         {fit.hardSkip !== null && (
           <p className="text-sm text-flag">{t("common:fit.hardSkip", { reason: fit.hardSkip })}</p>
@@ -61,7 +57,7 @@ export function FitSummary({ fit, storyItems }: FitSummaryProps) {
 
         {fit.flags.length > 0 && (
           <div>
-            <h3 className="mb-1 text-sm font-medium">{t("common:fit.flags")}</h3>
+            <h3 className="mb-1 text-sm font-bold">{t("common:fit.flags")}</h3>
             <ul className="flex flex-wrap gap-2">
               {fit.flags.map((flag) => (
                 <li key={flag}>
