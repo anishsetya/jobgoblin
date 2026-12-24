@@ -54,6 +54,15 @@ export function ResumePreview({ header, body, storyItems, diff }: ResumePreviewP
           </p>
         )}
 
+        {body.summary !== undefined && body.summary !== null && (
+          <>
+            <SectionTitle>{t("common:resumePreview.summary")}</SectionTitle>
+            <p>
+              <ResumeText text={body.summary.text} isReworded={rewordedSources.has(body.summary.src)} />
+            </p>
+          </>
+        )}
+
         <SectionTitle>{t("common:resumePreview.experience")}</SectionTitle>
         <ResumeEntries entries={body.sections.experience} itemsById={itemsById} rewordedSources={rewordedSources} />
 

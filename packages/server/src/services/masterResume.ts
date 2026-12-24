@@ -16,7 +16,7 @@ import {
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceProfileChange, saveChangesSoon } from "./changes";
-import { buildResumeHeader } from "./resumeVersions";
+import { buildResumeHeader, currentLook } from "./resumeVersions";
 
 // Measuring needs a version id for the PDF metadata; nothing is saved from a measure, so any well-formed id does.
 const MEASURE_VERSION_ID = `r-${"0".repeat(64)}`;
@@ -34,14 +34,16 @@ export function masterOptions(ctx: ServerContext): MasterOptions {
 
 function measurePageWith(ctx: ServerContext, storyItems: StoryItem[]): MeasurePage {
   const header = buildResumeHeader(getProfileSection(ctx.db, "contact"));
-  return (body) => ctx.renderer.measureResume({ header, body, storyItems, versionId: MEASURE_VERSION_ID });
+  const { templateVersion, style } = currentLook(ctx.db);
+  return (body) => ctx.renderer.measureResume({ header, body, storyItems, versionId: MEASURE_VERSION_ID, templateVersion, style });
 }
 
 export function getMasterResumeView(ctx: ServerContext): MasterResumeResponse {
   const confirmed = listStoryItemsByStatus(ctx.db, "confirmed");
   const body = getMasterResume(ctx.db)?.body ?? rebuildMasterResume(ctx);
   const header = buildResumeHeader(getProfileSection(ctx.db, "contact"));
-  const measure = ctx.renderer.measureResume({ header, body, storyItems: confirmed, versionId: MEASURE_VERSION_ID });
+  const { templateVersion, style } = currentLook(ctx.db);
+  const measure = ctx.renderer.measureResume({ header, body, storyItems: confirmed, versionId: MEASURE_VERSION_ID, templateVersion, style });
   return {
     body,
     header,

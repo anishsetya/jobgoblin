@@ -9,6 +9,7 @@ import { useMasterResume, useUpdateMasterPreferences } from "@/api/masterResume"
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
 import { MasterLine } from "@/components/MasterLine";
+import { ResumeLayoutCard } from "@/components/ResumeLayoutCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { hide, move, show, togglePin } from "@/lib/masterPreferences";
@@ -90,6 +91,8 @@ export function MainResumeTab() {
         </p>
       )}
       <ErrorNotice error={update.error} />
+
+      <ResumeLayoutCard />
 
       <Card title={t("profile:mainResume.experience")}>
         <div className="space-y-5">{view.body.sections.experience.map(renderEntry)}</div>

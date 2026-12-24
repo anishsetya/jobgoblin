@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { Application, Job, ResumeBody, ResumeCheckError, StoryItem } from "@jobgoblin/schemas";
 import { checkDraftAgainstPlan, checkLimits, findBannedTerms, traceResume, type TextToCheck } from "@jobgoblin/core";
-import { getProfileSection, getSettings, getTailoringPlan, listLimitCandidates, listStoryItems } from "@jobgoblin/storage";
+import { getMasterResume, getProfileSection, getSettings, getTailoringPlan, listLimitCandidates, listStoryItems } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { hiddenItemIds } from "./masterResume";
 
@@ -23,6 +23,7 @@ export function checkDraftContent(
     ...findBannedTerms(textsOf(body), getProfileSection(ctx.db, "rules").bannedTerms),
     ...checkAgainstTailoringPlan(ctx, application, body, storyItems),
     ...refuseHiddenLines(body, hiddenItemIds(ctx)),
+    ...refuseMissingJobs(ctx, body, storyItems),
   ];
 
   // The backstop: tailoring was admitted within the limits, but they may have changed since.
@@ -37,6 +38,29 @@ export function checkDraftContent(
     reapplyDays: settings.reapplyDays,
   });
   return limitProblem === null ? errors : [...errors, limitProblem];
+}
+
+// Every job on the main resume stays on each tailored resume, with at least one line: a job that disappears leaves
+// a gap in the person's history that a reader notices. Lines are what tailoring drops, never jobs.
+function refuseMissingJobs(ctx: ServerContext, body: ResumeBody, storyItems: readonly StoryItem[]): ResumeCheckError[] {
+  const master = getMasterResume(ctx.db)?.body;
+  if (master === undefined) return [];
+  const onDraft = new Set(body.sections.experience.map((entry) => entry.src));
+  const byId = new Map(storyItems.map((item) => [item.id, item]));
+  const hidden = hiddenItemIds(ctx);
+  // A master saved before a job was dropped or hidden may still list it; only jobs a resume may use count.
+  const usable = (id: string): boolean => byId.get(id)?.status === "confirmed" && !hidden.has(id);
+  return master.sections.experience
+    .filter((entry) => usable(entry.src) && !onDraft.has(entry.src))
+    .map((entry) => {
+      const item = byId.get(entry.src);
+      const name = item === undefined ? entry.src : [item.data.title, item.data.organization].filter((part) => part !== undefined && part !== "").join(", ") || item.data.text;
+      return {
+        code: "job-missing" as const,
+        path: "sections.experience",
+        message: `The resume leaves out "${name}" (${entry.src}). Every job on the main resume stays on each resume: add it back with at least its strongest line for this job, and shorten other lines if the page is full.`,
+      };
+    });
 }
 
 // A draft is made to a plan: without one the run has not read the whole posting yet.
@@ -70,6 +94,7 @@ function refuseHiddenLines(body: ResumeBody, hidden: ReadonlySet<string>): Resum
 export function citedPartsOf(body: ResumeBody): { path: string; src: string }[] {
   const parts: { path: string; src: string }[] = [];
   if (body.headline !== null) parts.push({ path: "headline", src: body.headline.src });
+  if (body.summary !== undefined && body.summary !== null) parts.push({ path: "summary", src: body.summary.src });
   const sections = [
     ["sections.experience", body.sections.experience],
     ["sections.projects", body.sections.projects],
@@ -90,6 +115,7 @@ export function citedPartsOf(body: ResumeBody): { path: string; src: string }[] 
 export function textsOf(body: ResumeBody): TextToCheck[] {
   const texts: TextToCheck[] = [];
   if (body.headline !== null) texts.push({ path: "headline", text: body.headline.text });
+  if (body.summary !== undefined && body.summary !== null) texts.push({ path: "summary", text: body.summary.text });
 
   const sections = [
     ["sections.experience", body.sections.experience],

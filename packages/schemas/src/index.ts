@@ -7,6 +7,7 @@ export * from "./profile";
 export * from "./job";
 export * from "./fit";
 export * from "./resume";
+export * from "./resumeStyle";
 export * from "./tailoringPlan";
 export * from "./draftReport";
 export * from "./masterResume";

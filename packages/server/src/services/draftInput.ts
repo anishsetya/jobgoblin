@@ -1,4 +1,4 @@
-// submit_resume_draft takes the draft flat (#27): headline, experience, projects, skill ids and education ids at the
+// submit_resume_draft takes the draft flat (#27): headline, summary, experience, projects, skill ids and education ids at the
 // top. This turns it into the ResumeBody every check, the renderer and storage use. A skill's text is its story
 // item's text, so the run never retypes it; an id that is not a story item keeps the id as its text, so the truth
 // trace names it as untraced instead of the schema failing on an empty line.
@@ -9,6 +9,8 @@ export function resumeBodyFromDraftInput(input: SubmitResumeDraftInput, storyIte
   const textById = new Map(storyItems.map((item) => [item.id, item.data.text]));
   return {
     headline: input.headline,
+    // Left out when the run sent none, so a resume without a summary keeps the id it always had.
+    ...(input.summary === undefined || input.summary === null ? {} : { summary: input.summary }),
     sections: { experience: input.experience, projects: input.projects },
     skills: input.skillIds.map((id) => ({ src: id, text: textById.get(id) ?? id })),
     education: input.educationIds.map((id) => ({ src: id })),
@@ -20,6 +22,7 @@ export function draftInputFromResumeBody(applicationId: string, body: ResumeBody
   return {
     applicationId,
     headline: body.headline,
+    summary: body.summary ?? null,
     experience: body.sections.experience,
     projects: body.sections.projects,
     skillIds: body.skills.map((skill) => skill.src),

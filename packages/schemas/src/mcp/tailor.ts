@@ -28,6 +28,8 @@ export const GetTailoringContextOutput = z.object({
   editNote: z.string().nullable(), // what the person asked to change, when this is a request edit
   answeredQuestions: z.array(Answer), // questions the run asked earlier and the person has answered
   plan: TailoringPlan.nullable(), // the plan recorded earlier for this application, if any
+  // The person's own layout bolds key phrases inside bullets: the run may mark them with SourcedText.emphasis.
+  boldPhrases: z.boolean(),
 });
 export type GetTailoringContextOutput = z.infer<typeof GetTailoringContextOutput>;
 
@@ -55,6 +57,7 @@ export type RecordTailoringPlanOutput = z.infer<typeof RecordTailoringPlanOutput
 export const SubmitResumeDraftInput = z.object({
   applicationId: z.string(),
   headline: SourcedText.nullable().describe("A headline item id and its text, or null."),
+  summary: SourcedText.nullable().optional().describe("A summary item id and its text (it may be reworded for this job, with no new facts), or null."),
   experience: z.array(ResumeEntry).describe("Experience entries, newest first: each { src: experience id, bullets: [{ src: achievement id, text }] }."),
   projects: z.array(ResumeEntry).describe("Project entries: each { src: project id, bullets: [{ src: achievement id, text }] }."),
   skillIds: z.array(z.string()).describe("Skill item ids in the order to print. Each prints as its item's text."),

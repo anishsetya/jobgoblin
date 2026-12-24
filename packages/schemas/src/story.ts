@@ -10,6 +10,7 @@ export const StoryItemKind = z.enum([
   "achievement",
   "skill",
   "headline",
+  "summary", // the short paragraph some resumes have under the name; printed in its own section
 ]);
 export type StoryItemKind = z.infer<typeof StoryItemKind>;
 

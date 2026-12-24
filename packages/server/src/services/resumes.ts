@@ -23,7 +23,7 @@ import {
   measureKeywordCoverage,
   storyVersionOf,
 } from "@jobgoblin/core";
-import { readPdf, TEMPLATE_VERSION } from "@jobgoblin/render";
+import { readPdf } from "@jobgoblin/render";
 import {
   getProfileSection,
   getTailoringPlan,
@@ -44,7 +44,7 @@ import { judgePageFill } from "./pageFill";
 import { REMAKE_NOTE } from "./tailoring";
 import { checkDraftContent, schemaErrorsOf } from "./resumeChecks";
 import { savePreview } from "./resumePdf";
-import { buildResumeHeader, chooseShortId, versionIdFor } from "./resumeVersions";
+import { buildResumeHeader, chooseShortId, currentLook, versionIdFor, type ResumeLook } from "./resumeVersions";
 import { conflict, failed, succeeded, type Outcome } from "./serviceError";
 
 const DRAFTABLE_STATUSES = ["Scored", "Long shot", "Tailored"];
@@ -73,14 +73,16 @@ export async function submitResumeDraft(
   if (contentErrors.length > 0) return failed(contentErrors);
 
   const header = buildResumeHeader(getProfileSection(ctx.db, "contact"));
-  const versionId = versionIdFor(parsed.data, header);
+  const look = currentLook(ctx.db);
+  const versionId = versionIdFor(parsed.data, header, look);
   const storyItems = listStoryItems(ctx.db);
-  const pdf = await ctx.renderer.renderResumePdf({ header, body: parsed.data, storyItems, versionId });
+  const printAs = { templateVersion: look.templateVersion, style: look.style };
+  const pdf = await ctx.renderer.renderResumePdf({ header, body: parsed.data, storyItems, versionId, ...printAs });
   const pdfErrors = await checkRenderedPdf(ctx, pdf);
   if (pdfErrors.length > 0) return failed(pdfErrors);
 
   // How full the one page is (#56): too short is refused while Your story has more to add.
-  const { pageFill } = ctx.renderer.measureResume({ header, body: parsed.data, storyItems, versionId });
+  const { pageFill } = ctx.renderer.measureResume({ header, body: parsed.data, storyItems, versionId, ...printAs });
   const hidden = hiddenItemIds(ctx);
   const usableItems = storyItems.filter((item) => item.status === "confirmed" && !hidden.has(item.id));
   // Only the person's own words may ask for a shorter page; "Make it again" carries the server's note, not a request.
@@ -95,7 +97,7 @@ export async function submitResumeDraft(
   }));
   const notes = [...fill.notes, ...lostDetails];
 
-  saveDraft(ctx, application, parsed.data, header, versionId, { pageFill, notes });
+  saveDraft(ctx, application, parsed.data, header, { versionId, look }, { pageFill, notes });
   savePreview(ctx, versionId, pdf);
   finishApplicationChange(ctx, application.id);
 
@@ -151,7 +153,7 @@ function saveDraft(
   application: Application,
   body: ResumeBody,
   header: ResumeHeader,
-  versionId: SubmitResumeDraftOutput["versionId"],
+  { versionId, look }: { versionId: SubmitResumeDraftOutput["versionId"]; look: ResumeLook },
   report: { pageFill: number; notes: DraftNote[] },
 ): void {
   const now = ctx.now().toISOString();
@@ -162,7 +164,8 @@ function saveDraft(
       shortId,
       body,
       headerHash: headerHash(header),
-      templateVersion: TEMPLATE_VERSION,
+      templateVersion: look.templateVersion,
+      styleId: look.styleId,
       createdAt: now,
     });
     insertApplicationResumeIfNew(ctx.db, { applicationId: application.id, versionId, createdAt: now });

@@ -233,6 +233,7 @@
     "legend": "Lines that were reworded for this job.",
     "legendSample": "Reworded line",
     "rewordedPrefix": "Reworded:",
+    "summary": "Summary",
     "experience": "Experience",
     "projects": "Projects",
     "skills": "Skills",
@@ -292,7 +293,8 @@
       "education": "Education",
       "achievement": "Achievement",
       "skill": "Skill",
-      "headline": "Headline"
+      "headline": "Headline",
+      "summary": "Summary"
     },
     "status": {
       "pending": "To confirm",
@@ -313,7 +315,8 @@
       "education": "Summary",
       "achievement": "What you did",
       "skill": "Skill",
-      "headline": "Headline"
+      "headline": "Headline",
+      "summary": "Summary"
     },
     "form": {
       "title": "Title",
@@ -333,6 +336,7 @@
       "experience": "Jobs",
       "projects": "Projects",
       "headline": "Headline",
+      "summary": "Summary",
       "skills": "Skills",
       "education": "Education",
       "other": "Other items"

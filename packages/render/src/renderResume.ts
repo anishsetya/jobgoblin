@@ -3,25 +3,38 @@
 // person can never become Typst markup: the template decodes it and prints it as plain strings.
 // A resume is rendered with the template version it was made with (it is part of its version id), so a
 // draft made before a template change still prints as it did; new resumes use the current version.
+// A resume in the person's own layout uses template t3 and carries the style it was made with.
 // Spec: "Resume pipeline" (Render); ARCHITECTURE.md section 8.1 and decision D13.
 import { readFileSync } from "node:fs";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import type { ResumeStyle } from "@jobgoblin/schemas";
 import { buildResumeView, type ResumeViewInput } from "./resumeView";
-import { TEMPLATE_VERSION, templateFilePath } from "./templates";
+import { chooseFont, trackingFor } from "./fontMatch";
+import { readPageLayout } from "./pdfLayout";
+import { readResumeLook } from "./resumeLook";
+import { buildStyledResumeView } from "./styledView";
+import { STYLED_TEMPLATE_VERSION, TEMPLATE_VERSION, templateFilePath } from "./templates";
 
 export type RenderResumeInput = ResumeViewInput & {
   templateVersion?: string; // the version the resume was made with; the current one when left out
+  style?: ResumeStyle | null; // the person's layout; needed by template t3, ignored by the others
 };
 
 // Where the content of a rendered resume ends: on which page, and how far down that page's writing area,
 // from 0 (nothing) to 1 (the bottom margin). A one-page resume at 0.6 leaves 40% of the page empty (#56).
 export type ResumeMeasure = { pages: number; pageFill: number };
 
+// The person's layout read from their uploaded resume, or the reason it can't be copied. The notes are plain
+// words about what couldn't be kept (a section with no place yet, a font that isn't installed).
+export type ResumeStyleReading = { ok: true; style: ResumeStyle; notes: string[] } | { ok: false; reason: string };
+
 export type ResumeRenderer = {
   renderResumePdf(input: RenderResumeInput): Promise<Uint8Array>;
   // Lays the resume out without making a PDF. Synchronous and fast, so a master resume can be fitted to the
   // page by trying a few selections in a row.
   measureResume(input: RenderResumeInput): ResumeMeasure;
+  // Reads the look of an uploaded PDF resume, with the installed font that sets its lines most like the file.
+  readResumeStyle(pdfBytes: Uint8Array): Promise<ResumeStyleReading>;
 };
 
 // `templatesDir` is the folder that holds one subfolder per template version (t1, t2, ...).
@@ -42,29 +55,51 @@ export function createResumeRenderer(options: { templatesDir: string }): ResumeR
   // Typst compiles synchronously, so this is `async` only to keep the door open for moving the work
   // to a worker thread later without changing any caller.
   async function renderResumePdf(input: RenderResumeInput): Promise<Uint8Array> {
-    const view = buildResumeView(input);
-    const pdf = compileToPdf(compiler, templateSource(input.templateVersion ?? TEMPLATE_VERSION), JSON.stringify(view));
+    const version = input.templateVersion ?? TEMPLATE_VERSION;
+    const pdf = compileToPdf(compiler, templateSource(version), viewJson(input, version));
     return Uint8Array.from(pdf);
   }
 
   function measureResume(input: RenderResumeInput): ResumeMeasure {
-    const view = buildResumeView(input);
-    const source = templateSource(input.templateVersion ?? TEMPLATE_VERSION) + CONTENT_END_MARKER;
-    return readContentEnd(compiler, source, JSON.stringify(view));
+    const version = input.templateVersion ?? TEMPLATE_VERSION;
+    return readContentEnd(compiler, templateSource(version) + CONTENT_END_MARKER, viewJson(input, version));
   }
 
-  return { renderResumePdf, measureResume };
+  async function readResumeStyle(pdfBytes: Uint8Array): Promise<ResumeStyleReading> {
+    const look = readResumeLook(await readPageLayout(pdfBytes));
+    if (!look.ok) return look;
+    const font = chooseFont(compiler, look.style.font.original, look.samples);
+    const notes = [...look.notes];
+    if (font.family !== look.style.font.original) {
+      notes.push(`Your resume uses ${look.style.font.original}, which isn't installed on this computer, so resumes use ${font.family}, the closest one that is.`);
+    }
+    const titleTracking = trackingFor(compiler, font.family, look.titleSample);
+    const sectionTitle = { ...look.style.sectionTitle, tracking: titleTracking };
+    return { ok: true, style: { ...look.style, font: { ...look.style.font, ...font }, sectionTitle }, notes };
+  }
+
+  return { renderResumePdf, measureResume, readResumeStyle };
+}
+
+function viewJson(input: RenderResumeInput, version: string): string {
+  if (version !== STYLED_TEMPLATE_VERSION) return JSON.stringify(buildResumeView(input));
+  if (input.style === undefined || input.style === null) throw new Error(`Template ${version} prints the person's own layout and needs their resume style.`);
+  return JSON.stringify(buildStyledResumeView({ ...input, style: input.style }));
 }
 
 // Placed after everything else on the page: Typst reports where it lands. Appended here, so every template
 // version can be measured the same way and the template files hold no measuring code.
 const CONTENT_END_LABEL = "<jobgoblin-content-end>";
-const CONTENT_END_MARKER = `\n#context [#metadata((page: here().position().page, y: here().position().y.pt())) ${CONTENT_END_LABEL}]\n`;
-
-// The templates' page: US letter with 0.5 in margins at the top and bottom, in points.
-const PAGE_HEIGHT_PT = 792;
-const MARGIN_TOP_PT = 36;
-const MARGIN_BOTTOM_PT = 36;
+// It also reports the page height and its top and bottom margins, which differ between templates and styles.
+const CONTENT_END_MARKER = `
+#context {
+  let points(value) = if type(value) == length { value.pt() } else { value.length.pt() }
+  let margin = page.margin
+  let top = if type(margin) == dictionary { margin.at("top") } else { margin }
+  let bottom = if type(margin) == dictionary { margin.at("bottom") } else { margin }
+  [#metadata((page: here().position().page, y: here().position().y.pt(), height: page.height.pt(), top: points(top), bottom: points(bottom))) ${CONTENT_END_LABEL}]
+}
+`;
 
 function readContentEnd(compiler: NodeCompiler, templateSource: string, resumeJson: string): ResumeMeasure {
   let result: unknown;
@@ -73,13 +108,14 @@ function readContentEnd(compiler: NodeCompiler, templateSource: string, resumeJs
   } catch (error) {
     throw new Error(`The resume template failed to compile: ${describeTypstError(error)}`, { cause: error });
   }
-  const marker = Array.isArray(result) ? (result[0] as { value?: { page?: unknown; y?: unknown } } | undefined) : undefined;
-  const page = marker?.value?.page;
-  const y = marker?.value?.y;
-  if (typeof page !== "number" || typeof y !== "number") throw new Error("The resume template did not report where its content ends.");
+  const marker = Array.isArray(result) ? (result[0] as { value?: Record<string, unknown> } | undefined) : undefined;
+  const { page, y, height, top, bottom } = marker?.value ?? {};
+  if (typeof page !== "number" || typeof y !== "number" || typeof height !== "number" || typeof top !== "number" || typeof bottom !== "number") {
+    throw new Error("The resume template did not report where its content ends.");
+  }
 
-  const writingHeight = PAGE_HEIGHT_PT - MARGIN_TOP_PT - MARGIN_BOTTOM_PT;
-  const pageFill = Math.min(1, Math.max(0, (y - MARGIN_TOP_PT) / writingHeight));
+  const writingHeight = height - top - bottom;
+  const pageFill = Math.min(1, Math.max(0, (y - top) / writingHeight));
   return { pages: page, pageFill };
 }
 

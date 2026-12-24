@@ -1,9 +1,11 @@
 // The truth trace: checks that every part of a resume can be traced to something the person confirmed.
 // A part must cite a confirmed story item of the right kind, keep that item's facts (numbers, dates, tools,
-// names) and not claim a stronger verb than the item uses ("contributed to" must not become "led").
+// names) and not claim a stronger verb than the item uses ("contributed to" must not become "led"). A phrase marked
+// bold must cover one of those facts or a keyword of the item.
 // Errors come back as values with plain-words messages a run can act on, all at once.
 // Spec: "Resume pipeline" step 2. ARCHITECTURE.md section 8.2.
 import type {
+  EmphasisRange,
   ResumeBody,
   ResumeCheckError,
   ResumeEntry,
@@ -11,7 +13,7 @@ import type {
   StoryItem,
   StoryItemKind,
 } from "@jobgoblin/schemas";
-import { extractFacts, supportedKeys, vocabularyFromStory, withoutDuplicateFacts } from "./facts";
+import { extractFacts, mentionsTerm, supportedKeys, vocabularyFromStory, withoutDuplicateFacts } from "./facts";
 import type { Fact, FactKind, Vocabulary } from "./facts";
 import { findStrongVerbs } from "./strongVerbs";
 
@@ -29,7 +31,8 @@ export function traceResume(body: ResumeBody, storyItems: readonly StoryItem[]):
     vocabulary: vocabularyFromStory(storyItems),
   };
   return [
-    ...traceHeadline(body.headline, story),
+    ...traceSingleLine("headline", body.headline, story),
+    ...traceSingleLine("summary", body.summary ?? null, story),
     ...traceEntries("experience", "sections.experience", body.sections.experience, story),
     ...traceEntries("project", "sections.projects", body.sections.projects, story),
     ...traceSkills(body.skills, story),
@@ -37,14 +40,17 @@ export function traceResume(body: ResumeBody, storyItems: readonly StoryItem[]):
   ];
 }
 
-function traceHeadline(headline: SourcedText | null, story: Story): ResumeCheckError[] {
-  if (headline === null) return [];
+// The headline cites a headline item and the summary a summary item; each may be reworded, not given new facts.
+function traceSingleLine(kind: "headline" | "summary", line: SourcedText | null, story: Story): ResumeCheckError[] {
+  if (line === null) return [];
 
-  const subject = "The headline";
-  const cited = resolveCitation(headline.src, "headline", story);
-  if ("problem" in cited) return [untraced("headline", subject, headline.src, cited.problem, "headline")];
+  const subject = kind === "headline" ? "The headline" : "The summary";
+  const cited = resolveCitation(line.src, kind, story);
+  if ("problem" in cited) return [untraced(kind, subject, line.src, cited.problem, kind)];
 
-  return checkWording({ subject, path: "headline", text: headline.text, item: cited.item, parent: null }, story);
+  const claim: Claim = { subject, path: kind, text: line.text, item: cited.item, parent: null };
+  const emphasis = kind === "summary" ? checkEmphasis(claim, line.emphasis, story.vocabulary) : refuseEmphasis(subject, kind, line);
+  return [...checkWording(claim, story), ...emphasis];
 }
 
 function traceEntries(
@@ -91,7 +97,8 @@ function traceBullet(
       "Cite one of this entry's own achievements.";
     return [{ code: "untraced", path: where.path, message }];
   }
-  return checkWording({ ...where, text: bullet.text, item: cited.item, parent: entryItem ?? null }, story);
+  const claim: Claim = { ...where, text: bullet.text, item: cited.item, parent: entryItem ?? null };
+  return [...checkWording(claim, story), ...checkEmphasis(claim, bullet.emphasis, story.vocabulary)];
 }
 
 // Skills cite a skill whose text is the same, ignoring case and spacing.
@@ -102,6 +109,7 @@ function traceSkills(skills: readonly SourcedText[], story: Story): ResumeCheckE
     const subject = `Skill ${index + 1}`;
     const path = `skills[${index}]`;
     const cited = resolveCitation(skill.src, "skill", story);
+    errors.push(...refuseEmphasis(subject, path, skill));
     if ("problem" in cited) {
       errors.push(untraced(path, subject, skill.src, cited.problem, "skill"));
     } else if (squash(skill.text) !== squash(cited.item.data.text)) {
@@ -141,6 +149,7 @@ const KIND_WORDS: Record<StoryItemKind, string> = {
   achievement: "an achievement",
   skill: "a skill",
   headline: "a headline",
+  summary: "a summary",
 };
 
 // The cited item, or why it cannot be cited here. The problem finishes the sentence '... cites "x", which ...'.
@@ -251,4 +260,62 @@ function checkVerbs(claim: Claim): ResumeCheckError[] {
 
 function firstWord(text: string): string {
   return text.trim().split(/\s+/)[0] ?? "";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rule 6: a bold span covers a fact or keyword of the item it cites
+// ---------------------------------------------------------------------------------------------
+
+const MOST_BOLD_SPANS = 2;
+const LONGEST_BOLD_SPAN = 60; // characters: a phrase, not half a bullet
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
+
+// Bold spans are marked as positions, never as markup in the text, so this can check each one: it lies inside the
+// text, covers whole words, overlaps no other, and holds a number, tool, name or date the cited item (or a bullet's
+// entry) has, or one of the item's keywords. Bold may point at a fact; it can never add one.
+function checkEmphasis(claim: Claim, spans: readonly EmphasisRange[] | undefined, vocabulary: Vocabulary): ResumeCheckError[] {
+  if (spans === undefined || spans.length === 0) return [];
+  const fail = (message: string): ResumeCheckError[] => [{ code: "emphasis", path: claim.path, message }];
+  if (spans.length > MOST_BOLD_SPANS) return fail(`${claim.subject} marks ${spans.length} phrases bold. Mark at most ${MOST_BOLD_SPANS}.`);
+
+  const sorted = [...spans].sort((a, b) => a[0] - b[0]);
+  const errors: ResumeCheckError[] = [];
+  const supported = supportedKeys(storyFactsFor(claim, vocabulary));
+  for (const [index, [start, end]] of sorted.entries()) {
+    if (start >= end || end > claim.text.length) {
+      errors.push(...fail(`${claim.subject} marks characters ${start} to ${end} bold, but its text has ${claim.text.length} characters. Give each span as [start, end] positions inside the text.`));
+      continue;
+    }
+    const previous = sorted[index - 1];
+    if (previous !== undefined && start < previous[1]) {
+      errors.push(...fail(`${claim.subject} marks bold phrases that overlap. Mark each phrase once.`));
+      continue;
+    }
+    const span = claim.text.slice(start, end);
+    if (cutsAWord(claim.text, start, end)) {
+      errors.push(...fail(`${claim.subject} marks "${span}" bold, which cuts a word or starts or ends with a space. Mark whole words.`));
+    } else if (span.length > LONGEST_BOLD_SPAN) {
+      errors.push(...fail(`${claim.subject} marks "${span}" bold. Bold a short phrase of at most ${LONGEST_BOLD_SPAN} characters.`));
+    } else if (!coversAFact(span, claim.item, supported, vocabulary)) {
+      errors.push(...fail(`${claim.subject} marks "${span}" bold, but it holds no number, tool or keyword of its story item. Bold only those.`));
+    }
+  }
+  return errors;
+}
+
+// The headline and skills print as they are: bold phrases belong in bullets and the summary.
+function refuseEmphasis(subject: string, path: string, line: SourcedText): ResumeCheckError[] {
+  if (line.emphasis === undefined || line.emphasis.length === 0) return [];
+  return [{ code: "emphasis", path, message: `${subject} marks a phrase bold. Only bullets and the summary may have bold phrases.` }];
+}
+
+function cutsAWord(text: string, start: number, end: number): boolean {
+  const span = text.slice(start, end);
+  if (span.trim() !== span) return true;
+  return WORD_CHARACTER.test(text.charAt(start - 1)) || WORD_CHARACTER.test(text.charAt(end));
+}
+
+function coversAFact(span: string, item: StoryItem, supported: ReadonlySet<string>, vocabulary: Vocabulary): boolean {
+  if (extractFacts(span, vocabulary).some((fact) => supported.has(fact.key))) return true;
+  return item.keywords.some((keyword) => mentionsTerm(span, keyword));
 }

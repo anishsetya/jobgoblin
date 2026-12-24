@@ -79,11 +79,12 @@ export function getApplicationDetail(ctx: ServerContext, applicationId: string):
   };
 }
 
-// The ids of every story item the resume cites: the headline, each entry, each bullet, skills and schools.
+// The ids of every story item the resume cites: the headline, the summary, each entry, each bullet, skills and schools.
 function citedItemIds(body: ResumeBody | null): string[] {
   if (body === null) return [];
   const ids: string[] = [];
   if (body.headline !== null) ids.push(body.headline.src);
+  if (body.summary !== undefined && body.summary !== null) ids.push(body.summary.src);
   for (const entry of [...body.sections.experience, ...body.sections.projects]) {
     ids.push(entry.src, ...entry.bullets.map((bullet) => bullet.src));
   }

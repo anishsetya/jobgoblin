@@ -21,7 +21,7 @@ import { mentionsTerm } from "./facts";
 // The plan against Your story
 // ---------------------------------------------------------------------------------------------
 
-const COVERING_KINDS: readonly StoryItemKind[] = ["achievement", "skill", "experience", "project", "headline"];
+const COVERING_KINDS: readonly StoryItemKind[] = ["achievement", "skill", "experience", "project", "headline", "summary"];
 
 export function checkTailoringPlan(plan: TailoringPlanContent, storyItems: readonly StoryItem[]): TailoringPlanError[] {
   const confirmed = storyItems.filter((item) => item.status === "confirmed");
@@ -260,6 +260,7 @@ function printedTextOfResume(body: ResumeBody, byId: ReadonlyMap<string, StoryIt
 function writtenTextsOf(body: ResumeBody): { path: string; text: string }[] {
   const texts: { path: string; text: string }[] = [];
   if (body.headline !== null) texts.push({ path: "headline", text: body.headline.text });
+  if (body.summary !== undefined && body.summary !== null) texts.push({ path: "summary", text: body.summary.text });
   const sections = [
     ["sections.experience", body.sections.experience],
     ["sections.projects", body.sections.projects],

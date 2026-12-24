@@ -11,13 +11,15 @@ export type ContactItem = { text: string; url: string | null };
 const WEB_ADDRESS = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i;
 const EMAIL_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function buildContactItems(header: ResumeHeader): ContactItem[] {
+// `locationLast` follows a person's own resume that puts the city at the end: "email | phone | link | city".
+export function buildContactItems(header: ResumeHeader, options: { locationLast?: boolean } = {}): ContactItem[] {
   const items: ContactItem[] = [];
 
-  addPlainText(items, header.location);
+  if (options.locationLast !== true) addPlainText(items, header.location);
   addEmail(items, header.email);
   addPlainText(items, header.phone);
   for (const link of header.links) addLink(items, link);
+  if (options.locationLast === true) addPlainText(items, header.location);
 
   return items;
 }

@@ -29,7 +29,7 @@ function splitByKind(ids: readonly string[], itemsById: Map<string, StoryItem>):
 // A job, project or school has a title and an organization; a bullet or headline is its text.
 function describeItem(item: StoryItem): string {
   const { title, organization, text } = item.data;
-  if (item.kind === "achievement" || item.kind === "headline") return text;
+  if (item.kind === "achievement" || item.kind === "headline" || item.kind === "summary") return text;
   const name = [title, organization].filter((part) => part !== undefined && part !== "").join(", ");
   return name === "" ? text : name;
 }

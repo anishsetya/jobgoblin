@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 
 export const TEMPLATE_VERSION = "t2";
 
+// The template that prints a resume in the person's own layout (a ResumeStyle read from their upload). It sits
+// beside the standard one: a resume uses it only when the person chose their original layout.
+export const STYLED_TEMPLATE_VERSION = "t3";
+
 // The Typst file of a template version, inside a templates folder.
 export const TEMPLATE_FILE_NAME = "resume.typ";
 

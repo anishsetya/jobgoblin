@@ -49,7 +49,7 @@ export const saveProfileSectionTool = defineTool({
 export const proposeStoryItemsTool = defineTool({
   name: "propose_story_items",
   description:
-    "Suggest items for Your story (headline, experience, project, achievement, skill, education), taken only from the person's resume text. They are saved as pending; only the person can confirm them.",
+    "Suggest items for Your story (headline, summary, experience, project, achievement, skill, education), taken only from the person's resume text. They are saved as pending; only the person can confirm them.",
   input: ProposeStoryItemsInput,
   output: ProposeStoryItemsOutput,
   readOnly: false,

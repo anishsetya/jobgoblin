@@ -6,10 +6,11 @@ import type { ResumeBody, ResumeDiff } from "@jobgoblin/schemas";
 // One part of a resume that comes from a story item. Entries and education have no text of their own.
 type Part = { src: string; text: string | null };
 
-// Every part in reading order: headline, experience, projects, skills, education.
+// Every part in reading order: headline, summary, experience, projects, skills, education.
 function listParts(body: ResumeBody): Part[] {
   const parts: Part[] = [];
   if (body.headline !== null) parts.push(body.headline);
+  if (body.summary !== undefined && body.summary !== null) parts.push(body.summary);
   for (const entry of [...body.sections.experience, ...body.sections.projects]) {
     parts.push({ src: entry.src, text: null }, ...entry.bullets);
   }

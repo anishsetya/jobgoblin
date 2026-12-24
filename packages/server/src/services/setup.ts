@@ -1,6 +1,8 @@
 // Setup: importing the person's resume (and an optional LinkedIn PDF), and finishing the wizard.
 // The contact details are taken out of the resume text by code before any run sees it (decision D10): what
 // was found fills the empty contact fields, and the run reads the text with {placeholders} in their place.
+// The look of an uploaded PDF resume (font, sizes, colors, spacing; never its text) is read too, so resumes can be
+// laid out the way the person's is (ARCHITECTURE.md section 8.1).
 // Spec: ARCHITECTURE.md decisions D7 and D10, and section 11 (POST /api/import-resume, POST /api/setup/finish).
 import path from "node:path";
 import {
@@ -20,6 +22,7 @@ import {
   listRunsByStatus,
   listStoryItemsByStatus,
   newId,
+  saveUploadedLook,
   saveProfileSection,
   setSetting,
   type Upload,
@@ -27,6 +30,7 @@ import {
 import type { ServerContext } from "../context";
 import { announceProfileChange, saveChangesSoon } from "./changes";
 import { rebuildMasterResume } from "./masterResume";
+import { readLook } from "./resumeLayout";
 import { voidChangedApprovals } from "./approvalVoiding";
 import { queueRun } from "./runs";
 import { getSettingsResponse } from "./settings";
@@ -54,6 +58,7 @@ export async function importResume(ctx: ServerContext, upload: ResumeUpload): Pr
     uploadedAt: ctx.now().toISOString(),
   });
   fillEmptyContactFields(ctx, found);
+  if (upload.kind === "resume") saveUploadedLook(ctx.db, await readLook(ctx, upload.bytes, fileName), ctx.now().toISOString());
 
   // The LinkedIn file only adds to what the resume says, so the run waits for the resume.
   if (upload.kind === "linkedin") return { runId: null };

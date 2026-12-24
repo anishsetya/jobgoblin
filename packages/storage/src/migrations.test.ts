@@ -57,7 +57,7 @@ describe("migrations", () => {
     expect(readSchemaVersion(db)).toBe(newestMigrationNumber());
     expect(tables).toEqual([
       "answers", "application_resumes", "applications", "approvals", "companies", "draft_reports", "feed_cache", "fits",
-      "history_events", "jobs", "master_preferences", "master_resume", "profile", "questions", "resume_versions", "run_tasks",
+      "history_events", "jobs", "master_preferences", "master_resume", "profile", "questions", "resume_layout", "resume_styles", "resume_versions", "run_tasks",
       "runs", "settings", "story_interviews", "story_items", "submissions", "tailoring_plans", "uploads",
     ]);
     db.close();
@@ -90,6 +90,33 @@ describe("migrations", () => {
     expect(after.sqlite.prepare("SELECT text FROM questions").all()).toEqual([{ text: "Which?" }]);
     expect(after.sqlite.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     after.sqlite.exec(`INSERT INTO runs (id, kind, status, model, input, queued_at) VALUES ('run-3', 'story', 'queued', 'sonnet', '{}', '${at}')`);
+    after.close();
+  });
+  it("keeps every story item and the answers that point at them when 0006 rebuilds story_items for summaries", () => {
+    const appDataDir = makeTempDir();
+    const allMigrations = fs.readdirSync(defaultMigrationsDir()).filter((name) => /^\d{4}_.+\.sql$/.test(name)).sort();
+    const upToFive = Object.fromEntries(
+      allMigrations.filter((name) => Number(name.slice(0, 4)) <= 5).map((name) => [name, fs.readFileSync(path.join(defaultMigrationsDir(), name), "utf8")]),
+    );
+    const before = openDatabase({ appDataDir, migrationsDir: makeMigrationsDir(upToFive), backupBeforeMigrate: () => undefined });
+    const at = "2026-11-01T00:00:00.000Z";
+    before.sqlite.exec(
+      `INSERT INTO story_items (id, kind, parent_id, status, data, keywords, created_at, updated_at) VALUES ('job', 'experience', NULL, 'confirmed', '{"text":"Engineer"}', '[]', '${at}', '${at}');
+       INSERT INTO story_items (id, kind, parent_id, status, data, keywords, created_at, updated_at, note) VALUES ('win', 'achievement', 'job', 'pending', '{"text":"Cut costs"}', '[]', '${at}', '${at}', 'thin');
+       INSERT INTO story_interviews (item_id, answers, updated_at) VALUES ('job', '{}', '${at}');`,
+    );
+    before.close();
+
+    const after = openDatabase({ appDataDir, migrationsDir: defaultMigrationsDir(), backupBeforeMigrate: () => undefined });
+
+    expect(after.sqlite.prepare("SELECT id, parent_id, note FROM story_items ORDER BY id").all()).toEqual([
+      { id: "job", parent_id: null, note: null },
+      { id: "win", parent_id: "job", note: "thin" },
+    ]);
+    expect(after.sqlite.prepare("SELECT item_id FROM story_interviews").all()).toEqual([{ item_id: "job" }]);
+    expect(after.sqlite.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+    after.sqlite.exec(`INSERT INTO story_items (id, kind, parent_id, status, data, keywords, created_at, updated_at) VALUES ('sum', 'summary', NULL, 'confirmed', '{"text":"Engineer who ships."}', '[]', '${at}', '${at}')`);
+    expect(() => after.sqlite.exec("INSERT INTO story_items (id, kind, parent_id, status, data, keywords, created_at, updated_at) VALUES ('bad', 'win', 'missing', 'confirmed', '{}', '[]', 'x', 'x')")).toThrow();
     after.close();
   });
   it("does not ask for a backup when the database is brand new", () => {

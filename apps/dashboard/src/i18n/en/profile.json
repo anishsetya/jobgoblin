@@ -34,6 +34,21 @@
     "moveUpLabel": "Move up: {{text}}",
     "moveDownLabel": "Move down: {{text}}"
   },
+  "resumeLayout": {
+    "title": "Layout",
+    "description": "How your resumes look on the page. Resumes you already have keep the layout they were made with.",
+    "legend": "Print resumes in",
+    "original": "Your own layout",
+    "originalHint": "The look of {{fileName}}: its font ({{font}}), sizes, colors and spacing.",
+    "standard": "Standard layout",
+    "standardHint": "Jobgoblin's clean one-column template.",
+    "noStyle": "Upload your resume as a PDF to print resumes in its layout.",
+    "upload": "Use the layout of a PDF",
+    "uploadAnother": "Use another PDF's layout",
+    "reading": "Reading the layout...",
+    "chooseFile": "Choose a PDF resume to copy its layout",
+    "uploadHint": "Only the look is read: font, sizes, colors and spacing. Your story doesn't change."
+  },
   "story": {
     "intro": "Everything here is something you said is true. Resumes and fit scores use only what you have confirmed.",
     "waiting_one": "1 item is waiting for you to confirm it.",

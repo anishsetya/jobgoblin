@@ -36,6 +36,7 @@ describe("the fake claude's failure modes", () => {
           editNote: null,
           answeredQuestions: [],
           plan: null,
+          boldPhrases: false,
         }),
       record_tailoring_plan: () => ok({ applicationId: "app-1", bestItemsRequired: [], keywordsToShow: 0, keywordsTotal: 0 }),
       submit_resume_draft: () =>

@@ -11,6 +11,7 @@ export const queryKeys = {
   profile: () => ["profile"] as const,
   story: () => ["story"] as const,
   masterResume: () => ["master-resume"] as const,
+  resumeLayout: () => ["resume-layout"] as const,
   storyInterviews: () => ["story-interviews"] as const,
   // A run's latest state, kept up to date by live updates (see runs.ts, useLiveRun). Never fetched.
   run: (runId: string) => ["run", runId] as const,

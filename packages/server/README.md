@@ -55,6 +55,7 @@ Everything under `/api` needs the session token. The dashboard's own files (`app
 | Ask about this application | `askRuns.ts`, `askReadModels.ts` | `POST .../ask`; `list_ready`, `get_pipeline`, `get_application` |
 | Profile (the person's view; the run's view) | `profile.ts`, `contactChecks.ts` (refusals and warnings on contact details); `profileForRuns.ts`, `missingValues.ts` | `/api/profile`; `get_profile`, `save_profile_section` |
 | Your story | `story.ts`; `storyProposals.ts` for a run | `/api/story`; `propose_story_items` |
+| The person's resume layout | `resumeLayout.ts` (+ `resumeVersions.ts` for the look a resume prints in) | `/api/resume-layout` |
 | Setup: import a resume, finish | `setup.ts` | `POST /api/import-resume`, `/api/setup/finish`; `import_resume` |
 | Settings and the person's folder | `settings.ts` | `/api/settings` |
 | Backups and restore | `backups.ts` | `/api/backups` |
