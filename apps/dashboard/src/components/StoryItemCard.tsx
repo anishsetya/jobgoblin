@@ -1,9 +1,10 @@
 // One item of Your story with what the person can do to it: Confirm (it may now appear in resumes and fit
-// scores), Edit (opens the form in place), or Drop (it is never used). Spec: PRD P2.
+// scores), Edit (opens the form in place), or Drop (it is never used). A run's note ("This describes the company,
+// not your work") shows under the line, and a suggested change shows the line it would replace (#54). Spec: PRD P2.
 import type { StoryItem } from "@jobgoblin/schemas";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useConfirmStoryItem, useRejectStoryItem } from "@/api/story";
+import { useConfirmStoryItem, useRejectStoryItem, useStory } from "@/api/story";
 import { formatStoryDateRange } from "@/lib/format";
 import { summaryOf } from "@/lib/storyGroups";
 import { ErrorNotice } from "./ErrorNotice";
@@ -23,6 +24,8 @@ export function StoryItemCard({ item }: { item: StoryItem }) {
   const [isEditing, setIsEditing] = useState(false);
   const confirmItem = useConfirmStoryItem();
   const rejectItem = useRejectStoryItem();
+  const story = useStory();
+  const original = item.editOf == null ? undefined : story.data?.find((candidate) => candidate.id === item.editOf);
 
   const name = summaryOf(item);
   const isPending = item.status === "pending";
@@ -40,9 +43,14 @@ export function StoryItemCard({ item }: { item: StoryItem }) {
           <div className="flex flex-wrap items-center gap-2">
             <Badge>{t(`common:story.kind.${item.kind}`)}</Badge>
             <Badge tone={isPending ? "amber" : "green"}>{t(`common:story.status.${item.status}`)}</Badge>
+            {item.editOf != null && <Badge>{t("common:story.suggestedChange")}</Badge>}
           </div>
+          {original !== undefined && (
+            <p className="text-xs text-muted">{t("common:story.replaces", { text: original.data.text })}</p>
+          )}
           <p className={hasHeading ? "text-sm font-semibold" : "text-sm"}>{hasHeading ? name : item.data.text}</p>
           {detail !== "" && <p className="text-sm text-muted">{detail}</p>}
+          {item.note != null && item.note !== "" && <p className="text-xs text-flag">{item.note}</p>}
           {item.data.tools.length > 0 && (
             <p className="text-xs text-muted">{t("common:story.tools", { tools: item.data.tools.join(", ") })}</p>
           )}

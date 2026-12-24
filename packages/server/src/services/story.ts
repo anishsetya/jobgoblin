@@ -4,6 +4,8 @@
 // Spec: ARCHITECTURE.md sections 5.2 and 11 (/api/story).
 import type { AddStoryItemRequest, EditStoryItemRequest, StoryItem, StoryItemKind } from "@jobgoblin/schemas";
 import {
+  deleteSuggestedEdit,
+  getSetting,
   getStoryItem,
   insertStoryItem,
   listStoryItems,
@@ -13,6 +15,7 @@ import {
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceProfileChange, saveChangesSoon } from "./changes";
+import { rebuildMasterResume } from "./masterResume";
 import { invalid, notFound } from "./serviceError";
 
 // Achievements hang under an experience or a project; every other kind stands alone.
@@ -65,11 +68,40 @@ export function rejectStoryItem(ctx: ServerContext, itemId: string): StoryItem {
   return decide(ctx, itemId, "rejected");
 }
 
+// "Confirm all": every listed item that is still waiting, in one transaction and with one rebuild of the master
+// resume, so confirming 20 items is one request instead of 20 (#4). Items already decided are left as they are.
+export function confirmStoryItems(ctx: ServerContext, itemIds: readonly string[]): StoryItem[] {
+  const items = itemIds.map((itemId) => loadItemOrFail(ctx, itemId));
+  const updatedAt = ctx.now().toISOString();
+  const confirmed = ctx.db.transaction(() =>
+    items.filter((item) => item.status === "pending").map((item) => confirmOne(ctx, item, updatedAt)),
+  );
+  finishStoryChange(ctx);
+  return confirmed;
+}
+
 function decide(ctx: ServerContext, itemId: string, status: "confirmed" | "rejected"): StoryItem {
-  loadItemOrFail(ctx, itemId);
-  const item = setStoryItemStatus(ctx.db, { id: itemId, status, updatedAt: ctx.now().toISOString() });
+  const existing = loadItemOrFail(ctx, itemId);
+  const updatedAt = ctx.now().toISOString();
+  const item = ctx.db.transaction(() =>
+    status === "confirmed" ? confirmOne(ctx, existing, updatedAt) : setStoryItemStatus(ctx.db, { id: itemId, status, updatedAt }),
+  );
   finishStoryChange(ctx);
   return item ?? loadItemOrFail(ctx, itemId);
+}
+
+// Confirming a suggested edit (a story run's better version of an existing line, #54) rewrites that line with the
+// suggestion's words and facts, keeps it confirmed under its own id, and removes the suggestion. The person
+// confirmed exactly this text, so it needs no second look. Returns the item that is now confirmed.
+function confirmOne(ctx: ServerContext, item: StoryItem, updatedAt: string): StoryItem {
+  const original = item.editOf == null ? null : getStoryItem(ctx.db, item.editOf);
+  if (original === null || original.status === "rejected") {
+    return setStoryItemStatus(ctx.db, { id: item.id, status: "confirmed", updatedAt }) ?? item;
+  }
+  updateStoryItem(ctx.db, { id: original.id, data: item.data, keywords: item.keywords, updatedAt });
+  const applied = setStoryItemStatus(ctx.db, { id: original.id, status: "confirmed", updatedAt }) ?? original;
+  deleteSuggestedEdit(ctx.db, item.id);
+  return applied;
 }
 
 function loadItemOrFail(ctx: ServerContext, itemId: string): StoryItem {
@@ -97,6 +129,14 @@ function refuseWrongParent(ctx: ServerContext, kind: StoryItemKind, parentId: st
 
 // Resumes and fits read Your story, so a change here also changes what Review can show.
 function finishStoryChange(ctx: ServerContext): void {
+  rebuildMasterAfterSetup(ctx);
   announceProfileChange(ctx);
   saveChangesSoon(ctx);
+}
+
+// The master resume is what tailoring starts from. Once setup is done it follows Your story, so an
+// achievement confirmed later in Profile reaches the next resume instead of waiting for a setup that is over.
+function rebuildMasterAfterSetup(ctx: ServerContext): void {
+  if (!getSetting(ctx.db, "setupComplete")) return; // during setup, finishSetup builds it
+  rebuildMasterResume(ctx);
 }

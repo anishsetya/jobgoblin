@@ -15,7 +15,7 @@ import {
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { loadApplicationOrFail } from "./loaders";
-import { buildResumeHeader } from "./resumeVersions";
+import { buildResumeHeader, lookOf } from "./resumeVersions";
 import { notFound } from "./serviceError";
 
 export type ResumeFile = { bytes: Uint8Array; fileName: string };
@@ -69,7 +69,15 @@ async function readOrRenderPreview(ctx: ServerContext, versionId: string): Promi
   const savedPath = previewPath(ctx, versionId);
   if (headerIsUnchanged && fs.existsSync(savedPath)) return fs.readFileSync(savedPath);
 
-  const bytes = await ctx.renderer.renderResumePdf({ header, body: version.body, storyItems: listStoryItems(ctx.db), versionId });
+  const look = lookOf(ctx.db, version);
+  const bytes = await ctx.renderer.renderResumePdf({
+    header,
+    body: version.body,
+    storyItems: listStoryItems(ctx.db),
+    versionId,
+    templateVersion: look.templateVersion,
+    style: look.style,
+  });
   if (headerIsUnchanged) savePreview(ctx, versionId, bytes);
   return bytes;
 }

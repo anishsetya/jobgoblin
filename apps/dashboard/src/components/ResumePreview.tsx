@@ -30,12 +30,15 @@ export function ResumePreview({ header, body, storyItems, diff }: ResumePreviewP
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted">
-        <span className="mr-1 rounded-sm border-l-2 border-accent bg-accent-soft px-1.5 text-text">
-          {t("common:resumePreview.legendSample")}
-        </span>
-        {t("common:resumePreview.legend")}
-      </p>
+      {/* The legend explains the highlight, so it shows only when a line is highlighted (#32). */}
+      {rewordedSources.size > 0 && (
+        <p className="text-xs text-muted">
+          <span className="mr-1 rounded-sm border-l-2 border-accent bg-accent-soft px-1.5 text-text">
+            {t("common:resumePreview.legendSample")}
+          </span>
+          {t("common:resumePreview.legend")}
+        </p>
+      )}
 
       <article aria-label={t("common:resumePreview.label")} className="rounded-lg border border-line bg-surface p-6 text-sm leading-relaxed">
         {header !== null && (
@@ -49,6 +52,15 @@ export function ResumePreview({ header, body, storyItems, diff }: ResumePreviewP
           <p className="mt-4">
             <ResumeText text={body.headline.text} isReworded={rewordedSources.has(body.headline.src)} />
           </p>
+        )}
+
+        {body.summary !== undefined && body.summary !== null && (
+          <>
+            <SectionTitle>{t("common:resumePreview.summary")}</SectionTitle>
+            <p>
+              <ResumeText text={body.summary.text} isReworded={rewordedSources.has(body.summary.src)} />
+            </p>
+          </>
         )}
 
         <SectionTitle>{t("common:resumePreview.experience")}</SectionTitle>

@@ -12,6 +12,7 @@ const BUILT_IN_TOOLS: Record<RunKind, string[]> = {
   tailor: [],
   answers: [],
   ask: [],
+  story: [],
 };
 
 function argsForKind(kind: RunKind, model = RUN_KIND_SETTINGS[kind].model): string[] {

@@ -6,7 +6,7 @@ import { extractResumeText, ResumeFileError } from "@jobgoblin/render";
 import { describeError } from "../http/errorHandler";
 import { getProfile } from "./profile";
 import { finishSetup, getUploadsForRun, importResume } from "./setup";
-import { addStoryItem, confirmStoryItem } from "./story";
+import { addStoryItem, confirmStoryItem, editStoryItem } from "./story";
 import { closeTestContexts, createTestContext, repoRoot } from "./testSupport";
 
 // Only the reading of a file is replaced for the "no readable text" test; everything else is the real package.
@@ -196,6 +196,22 @@ describe("finishSetup", () => {
     const master = getMasterResume(ctx.db)?.body;
     expect(master?.sections.experience.map((entry) => entry.src)).toEqual([job.id]);
     expect(master?.skills).toHaveLength(1);
+  });
+
+  it("refuses while an item in Your story is still waiting, so no achievement is left out of every resume", () => {
+    const ctx = createTestContext({ withAlexRivera: false });
+    const job = addStoryItem(ctx, { kind: "experience", parentId: null, data: { text: "Engineer at Acme", title: "Engineer", organization: "Acme", tools: [], numbers: [] }, keywords: [] });
+    const achievement = addStoryItem(ctx, { kind: "achievement", parentId: job.id, data: { text: "Cut costs 20%", tools: [], numbers: ["20%"] }, keywords: [] });
+    editStoryItem(ctx, achievement.id, { data: { text: "Cut costs 25%", tools: [], numbers: ["25%"] }, keywords: [] }); // back to waiting
+
+    expect(() => finishSetup(ctx)).toThrowError(expect.objectContaining({ code: "story-waiting" }));
+    expect(getSetting(ctx.db, "setupComplete")).toBe(false);
+  });
+
+  it("refuses when nothing in Your story is confirmed", () => {
+    const ctx = createTestContext({ withAlexRivera: false });
+
+    expect(() => finishSetup(ctx)).toThrowError(expect.objectContaining({ code: "story-empty" }));
   });
 
   it("needs the person's folder first", () => {

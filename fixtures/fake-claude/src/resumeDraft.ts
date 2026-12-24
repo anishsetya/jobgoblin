@@ -3,7 +3,7 @@
 // The one exception, addPartsThatCannotBeTraced, makes a resume that the truth trace must refuse,
 // so tests can watch the server say no and the run repair itself.
 // Spec: ARCHITECTURE.md sections 8.2 (truth trace) and 14 (tailor).
-import type { ResumeBody, ResumeEntry, SourcedText, ToolError } from "@jobgoblin/schemas";
+import type { ResumeBody, ResumeEntry, SourcedText, StoryItem, ToolError } from "@jobgoblin/schemas";
 import { mentionsTerm } from "./textMatching";
 
 // Bullets (and skills) that mention a must-have move to the front. Their order is otherwise unchanged,
@@ -89,8 +89,8 @@ export function addPartsThatCannotBeTraced(body: ResumeBody): ResumeBody {
 // Repair: drop the parts the server's errors point at
 // ---------------------------------------------------------------------------------------------
 
-// A part to remove: one element of an array (a bullet, a skill, an entry), or the headline.
-type Removal = { kind: "array-element"; array: unknown[]; element: unknown } | { kind: "headline" };
+// A part to remove: one element of an array (a bullet, a skill, an entry), the headline or the summary.
+type Removal = { kind: "array-element"; array: unknown[]; element: unknown } | { kind: "headline" } | { kind: "summary" };
 
 // Errors name a part by path, such as "sections.experience[0].bullets[2]". Each is dropped; the rest of
 // the draft is kept. `droppedCount` is 0 when no error pointed at a part that could be dropped (a
@@ -104,7 +104,7 @@ export function dropPartsNamedByErrors(
   // Find every part first: removing one bullet would shift the index in the path of the next error.
   const removals: Removal[] = [];
   for (const error of errors) {
-    const removal = error.path === undefined ? null : findPartToRemove(draft, error.path);
+    const removal = error.path === undefined ? null : findPartToRemove(draft, bodyPathOf(error.path));
     if (removal !== null) removals.push(removal);
   }
 
@@ -113,6 +113,13 @@ export function dropPartsNamedByErrors(
     if (remove(draft, removal)) droppedCount += 1;
   }
   return { body: draft, droppedCount };
+}
+
+// submit_resume_draft takes the draft flat (#27), so its errors name places that way: "experience[0].bullets[2]",
+// "skillIds[3]". The fake keeps its draft as a ResumeBody, so it reads them as "sections.experience[0].bullets[2]".
+function bodyPathOf(inputPath: string): string {
+  if (/^(experience|projects)\[/.test(inputPath)) return `sections.${inputPath}`;
+  return inputPath.replace(/^skillIds\[/, "skills[").replace(/^educationIds\[/, "education[");
 }
 
 // Walks the path. The last array element it passes through is the part to drop, so a path that points
@@ -131,6 +138,7 @@ function findPartToRemove(draft: ResumeBody, path: string): Removal | null {
 
     if (index === undefined) {
       if (cursor === draft && key === "headline") removal = { kind: "headline" };
+      if (cursor === draft && key === "summary") removal = { kind: "summary" };
       cursor = child;
       continue;
     }
@@ -150,6 +158,11 @@ function remove(draft: ResumeBody, removal: Removal): boolean {
     draft.headline = null;
     return hadHeadline;
   }
+  if (removal.kind === "summary") {
+    const hadSummary = draft.summary !== undefined && draft.summary !== null;
+    delete draft.summary;
+    return hadSummary;
+  }
 
   const position = removal.array.indexOf(removal.element);
   if (position === -1) return false; // two errors pointed at the same part
@@ -159,4 +172,59 @@ function remove(draft: ResumeBody, removal: Removal): boolean {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+// A page-short error names the strongest achievements the draft leaves out, as "id" ("text"). Real Claude
+// would choose among them for the job; the fake adds every one named, word for word, under its own entry
+// (adding the entry when the draft left it out). Returns how many it added.
+const NAMED_ITEM = /"([^"]+)" \("/g;
+
+export function addAchievementsNamedByPageShort(
+  draft: ResumeBody,
+  errors: readonly ToolError[],
+  storyItems: readonly StoryItem[],
+): { body: ResumeBody; addedCount: number } {
+  const body = structuredClone(draft);
+  const byId = new Map(storyItems.map((item) => [item.id, item]));
+  let addedCount = 0;
+  for (const error of errors) {
+    if (error.code !== "page-short") continue;
+    for (const match of error.message.matchAll(NAMED_ITEM)) {
+      const item = byId.get(match[1] ?? "");
+      if (item?.kind !== "achievement" || item.parentId === null) continue;
+      const parent = byId.get(item.parentId);
+      if (parent === undefined) continue;
+      const entries = parent.kind === "project" ? body.sections.projects : body.sections.experience;
+      let entry = entries.find((candidate) => candidate.src === parent.id);
+      if (entry === undefined) {
+        entry = { src: parent.id, bullets: [] };
+        entries.push(entry);
+      }
+      if (entry.bullets.some((bullet) => bullet.src === item.id)) continue;
+      entry.bullets.push({ src: item.id, text: item.data.text });
+      addedCount += 1;
+    }
+  }
+  return { body, addedCount };
+}
+
+// The draft as submit_resume_draft takes it: flat, with skills and schools as ids (#27).
+export function asDraftInput(applicationId: string, body: ResumeBody): {
+  applicationId: string;
+  headline: ResumeBody["headline"];
+  summary: SourcedText | null;
+  experience: ResumeEntry[];
+  projects: ResumeEntry[];
+  skillIds: string[];
+  educationIds: string[];
+} {
+  return {
+    applicationId,
+    headline: body.headline,
+    summary: body.summary ?? null,
+    experience: body.sections.experience,
+    projects: body.sections.projects,
+    skillIds: body.skills.map((skill) => skill.src),
+    educationIds: body.education.map((school) => school.src),
+  };
 }

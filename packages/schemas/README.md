@@ -8,7 +8,7 @@ This package has no logic. It holds shapes, a few constants (status lists, tool 
 
 1. `src/status.ts`: the 20 application statuses. Every other file refers to them.
 2. `src/resume.ts`: a resume is data, and every part of it names the Your story item it came from.
-3. `src/mcp/toolNames.ts`: the 21 tools a Claude Code run can call and which run kinds may call which. Then one area file, such as `src/mcp/jobs.ts`, to see what a tool takes and returns.
+3. `src/mcp/toolNames.ts`: the 24 tools a Claude Code run can call and which run kinds may call which. Then one area file, such as `src/mcp/jobs.ts`, to see what a tool takes and returns.
 
 ## File map
 
@@ -21,6 +21,7 @@ Each file starts with a comment saying what it covers. The numbers are sections 
 | `profile.ts` | `TODO`, the seven profile sections, `Profile`, `ProfileResponse` (with `homeRegion`, `yearsLimit` and `warnings`), `YearsLimit`, `PERSONAL_SECTIONS`, `MissingValue`, `ProfileWarning` | 5.3 |
 | `job.ts` | `Job`, `FeedPosting`, `Company`, `Region`, `JobSource`, `HttpUrl` | 5.4 |
 | `fit.ts` | `Band`, `FitInput`, `Fit` | 5.5 |
+| `resumeStyle.ts` | `ResumeStyle`, `StoredResumeStyle`, `ResumeLayout`, `ResumeLayoutResponse`: the person's own layout | 5.6, 8.1 |
 | `resume.ts` | `ResumeBody`, `ResumeHeader`, `ResumeCheckError`, `ResumeVersion`, `ApplicationResume`, `ResumeDiff`, hash and version id formats | 5.6 |
 | `application.ts` | `Application`, `SubmitMode` | 5.7 |
 | `dataSheet.ts` | `DataSheetKey`, `DataSheetField`, `DataSheet`, `Approval` | 5.7 |
@@ -62,7 +63,7 @@ Each file starts with a comment saying what it covers. The numbers are sections 
 
 ## Tests
 
-`src/schemas.test.ts`, run with `pnpm exec vitest run packages/schemas`. It checks the lists that must stay in step (20 statuses, 21 tools each with an input and an output schema, 24 data sheet keys, every status in a Pipeline column, no run kind with a tool that does not exist) and the rules that protect truthfulness and private data (a resume part must name its source, a run cannot write a personal profile section or the banned terms, only three run kinds may ask the person a question). Type checking is `pnpm --filter @jobgoblin/schemas typecheck`.
+`src/schemas.test.ts`, run with `pnpm exec vitest run packages/schemas`. It checks the lists that must stay in step (20 statuses, 24 tools each with an input and an output schema, 24 data sheet keys, every status in a Pipeline column, no run kind with a tool that does not exist) and the rules that protect truthfulness and private data (a resume part must name its source, a run cannot write a personal profile section or the banned terms, only three run kinds may ask the person a question). Type checking is `pnpm --filter @jobgoblin/schemas typecheck`.
 
 ## Decisions
 

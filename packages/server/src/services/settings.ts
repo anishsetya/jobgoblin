@@ -20,7 +20,7 @@ import type { ServerContext } from "../context";
 import { invalid } from "./serviceError";
 
 // The settings a PUT may change. The others have their own routes.
-const EDITABLE_KEYS = ["concurrency", "maxOpenPerCompany", "reapplyDays", "followUpDays", "usageNoticeSeen"] as const;
+const EDITABLE_KEYS = ["concurrency", "maxOpenPerCompany", "reapplyDays", "followUpDays", "usageNoticeSeen", "reviewDrafts"] as const;
 
 export function getSettingsResponse(ctx: ServerContext): SettingsResponse {
   return {

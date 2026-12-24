@@ -9,7 +9,15 @@ import { z } from "zod";
 import type { ServerContext } from "../context";
 import { createTestApp, closeTestContexts, type Caller } from "../http/testSupport";
 import { aRun } from "../runner/testSupport";
-import { alexMasterBody, anInsertedJob, aScoredApplication, readAlexRivera } from "../services/testSupport";
+import { draftInputFromResumeBody } from "../services/draftInput";
+import {
+  alexMasterBody,
+  anHonestPlan,
+  anInsertedJob,
+  aPlannedApplication,
+  aScoredApplication,
+  readAlexRivera,
+} from "../services/testSupport";
 
 afterEach(closeTestContexts);
 
@@ -131,7 +139,7 @@ describe("who may call /mcp", () => {
 describe("get_profile", () => {
   it("never returns contact details, pay or EEO answers", async () => {
     const { ctx, call } = createTestApp();
-    saveProfileSection(ctx.db, "compensation", { expectedBase: "$123,456" }, ctx.now().toISOString());
+    saveProfileSection(ctx.db, "compensation", { expectedBase: "$123,456", byRegion: {} }, ctx.now().toISOString());
     const run = aGoingRun(ctx, "hunt");
 
     const reply = await callTool(call, run.token, "get_profile");
@@ -185,13 +193,23 @@ describe("get_job", () => {
 });
 
 describe("submit_resume_draft", () => {
-  it("returns a draft that fails a check as ok:false errors a run can act on, and changes nothing", async () => {
+  it("refuses a draft until the run has recorded a tailoring plan", async () => {
     const { ctx, call } = createTestApp();
     const applicationId = aScoredApplication(ctx);
     const run = aGoingRun(ctx, "tailor", [applicationId]);
+
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, alexMasterBody()));
+
+    expect(reply).toMatchObject({ ok: false, errors: [{ code: "no-plan" }] });
+  });
+
+  it("returns a draft that fails a check as ok:false errors a run can act on, and changes nothing", async () => {
+    const { ctx, call } = createTestApp();
+    const applicationId = aPlannedApplication(ctx);
+    const run = aGoingRun(ctx, "tailor", [applicationId]);
     const untraced = { ...alexMasterBody(), headline: { src: "no-such-story-item", text: "Engineer" } };
 
-    const reply = await callTool(call, run.token, "submit_resume_draft", { applicationId, body: untraced });
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, untraced));
 
     expect(reply).toMatchObject({ ok: false, errors: [{ code: "untraced", path: "headline" }] });
     expect(reply.next).toContain("complete_task");
@@ -202,19 +220,49 @@ describe("submit_resume_draft", () => {
     const applicationId = aScoredApplication(ctx);
     const run = aGoingRun(ctx, "tailor", []);
 
-    const reply = await callTool(call, run.token, "submit_resume_draft", { applicationId, body: alexMasterBody() });
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, alexMasterBody()));
 
     expect(reply).toMatchObject({ ok: false, errors: [{ code: "not-in-this-run" }] });
   });
 
   it("saves a draft that passes and moves the application to Awaiting approval", async () => {
     const { ctx, call } = createTestApp();
+    const applicationId = aPlannedApplication(ctx);
+    const run = aGoingRun(ctx, "tailor", [applicationId]);
+
+    const reply = await callTool(call, run.token, "submit_resume_draft", draftInputFromResumeBody(applicationId, alexMasterBody()));
+
+    expect(reply).toMatchObject({ ok: true, data: { status: "Awaiting approval", coverage: { missing: [] } } });
+  });
+});
+
+describe("record_tailoring_plan", () => {
+  it("records an honest plan and says what every draft must show", async () => {
+    const { ctx, call } = createTestApp();
     const applicationId = aScoredApplication(ctx);
     const run = aGoingRun(ctx, "tailor", [applicationId]);
 
-    const reply = await callTool(call, run.token, "submit_resume_draft", { applicationId, body: alexMasterBody() });
+    const reply = await callTool(call, run.token, "record_tailoring_plan", { applicationId, ...anHonestPlan(ctx) });
 
-    expect(reply).toMatchObject({ ok: true, data: { status: "Awaiting approval" } });
+    expect(reply).toMatchObject({ ok: true, data: { applicationId, keywordsTotal: 2, keywordsToShow: 2 } });
+    expect(reply.next).toContain("submit_resume_draft");
+  });
+
+  it("refuses a plan that claims a keyword its items do not show", async () => {
+    const { ctx, call } = createTestApp();
+    const applicationId = aScoredApplication(ctx);
+    const run = aGoingRun(ctx, "tailor", [applicationId]);
+    const honest = anHonestPlan(ctx);
+    const firstItem = honest.covered[0]?.itemIds[0] ?? "";
+    const claimsRust = {
+      ...honest,
+      mustHaves: [...honest.mustHaves, "Rust"],
+      covered: [...honest.covered, { mustHave: "Rust", keyword: "Rust", itemIds: [firstItem] }],
+    };
+
+    const reply = await callTool(call, run.token, "record_tailoring_plan", { applicationId, ...claimsRust });
+
+    expect(reply).toMatchObject({ ok: false, errors: [{ code: "plan-keyword" }] });
   });
 });
 

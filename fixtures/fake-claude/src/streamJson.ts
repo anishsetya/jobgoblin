@@ -30,6 +30,9 @@ export type ResultInfo = {
 export type StreamPrinter = {
   printInit(info: InitInfo): void;
   printToolUse(toolName: string, input: unknown): void;
+  // A tool call Claude Code refused before running it, because the input could not be read as JSON (#27). It
+  // never reaches the server: only the stream shows it, as Claude Code's own tool_result error.
+  printUnreadableToolCall(toolName: string): void;
   printResult(info: ResultInfo): void;
 };
 
@@ -54,6 +57,23 @@ export function createStreamPrinter(identity: { sessionId: string; model: string
       });
     },
 
+    printUnreadableToolCall(toolName) {
+      toolUseCount += 1;
+      const toolUseId = `toolu_fake_${toolUseCount}`;
+      printLine({
+        type: "assistant",
+        message: { id: `msg_fake_${toolUseCount}`, type: "message", role: "assistant", model: identity.model, content: [{ type: "tool_use", id: toolUseId, name: toolName, input: {} }] },
+        session_id: identity.sessionId,
+      });
+      printLine({
+        type: "user",
+        message: {
+          role: "user",
+          content: [{ type: "tool_result", tool_use_id: toolUseId, is_error: true, content: `<tool_use_error>InputValidationError: ${toolName} was called with input that could not be parsed as JSON.</tool_use_error>` }],
+        },
+        session_id: identity.sessionId,
+      });
+    },
     printToolUse(toolName, input) {
       toolUseCount += 1;
       printLine({

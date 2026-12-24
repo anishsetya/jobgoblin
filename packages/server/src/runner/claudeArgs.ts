@@ -42,11 +42,14 @@ export function allowedToolsFor(kind: RunKind, settings: RunKindSettings): strin
 // A run is described by its kind and the model chosen when it was queued. The model is the kind's default
 // (RUN_KIND_SETTINGS) unless the queue overrode it, which is how a tailor retry runs on sonnet.
 export function buildClaudeArgs(run: Pick<Run, "kind" | "model">, settings: RunKindSettings): string[] {
+  // A kind with no effort leaves Claude Code's default, so its flags stay exactly as before.
+  const effortArgs = settings.effort === null ? [] : ["--effort", settings.effort];
   return [
     "-p", // print mode: one non-interactive run; the playbook arrives on stdin (decision D6)
     "--output-format", "stream-json", // one JSON object per line: init, tool calls, result
     "--verbose", // stream-json needs it
     "--model", run.model,
+    ...effortArgs,
     "--mcp-config", MCP_CONFIG_FILE_NAME, // relative: the run directory is the working directory
     "--strict-mcp-config", // use only this file; the person's own MCP servers are never loaded
     "--tools", settings.builtInTools.join(","), // "" means no built-in tools at all

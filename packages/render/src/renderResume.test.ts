@@ -31,6 +31,11 @@ function allBulletTexts(body: ResumeBody): string[] {
   return entries.flatMap((entry) => entry.bullets.map((bullet) => bullet.text));
 }
 
+function withLongDegree(): StoryItem[] {
+  const title = "Bachelor of Science in Computer Science with a minor in Artificial Intelligence and Machine Learning";
+  return alex.storyItems.map((item) => (item.kind === "education" ? { ...item, data: { ...item.data, title } } : item));
+}
+
 async function readKeywords(pdf: Uint8Array): Promise<string | undefined> {
   return withOpenPdf(pdf, async (document) => {
     const { info } = await document.getMetadata();
@@ -145,7 +150,103 @@ describe("renderResumePdf", () => {
   });
 });
 
+describe("template t2 layout (#56)", () => {
+  const LONG_DEGREE = "Bachelor of Science in Computer Science with a minor in Artificial Intelligence and Machine Learning";
+
+  function withEducationTitle(title: string): StoryItem[] {
+    return alex.storyItems.map((item) => (item.kind === "education" ? { ...item, data: { ...item.data, title } } : item));
+  }
+
+  function withSkillGroups(groupOf: (skill: string) => string | undefined): StoryItem[] {
+    return alex.storyItems.map((item) => (item.kind === "skill" ? { ...item, data: { ...item.data, category: groupOf(item.data.text) } } : item));
+  }
+
+  it("prints a long degree on a line of its own, never wrapped beside the date", async () => {
+    const pdf = await renderer.renderResumePdf(anAlexResume({ storyItems: withEducationTitle(LONG_DEGREE) }));
+
+    const { text } = await readPdf(pdf);
+
+    const degreeLine = text.split("\n").find((line) => line.includes("Bachelor of Science"));
+    expect(degreeLine?.trim()).toBe(LONG_DEGREE);
+  });
+
+  it("keeps a short degree beside its date, as before", async () => {
+    const pdf = await renderer.renderResumePdf(anAlexResume({ storyItems: withEducationTitle("B.S. Computer Science") }));
+
+    const { text } = await readPdf(pdf);
+
+    const degreeLine = text.split("\n").find((line) => line.includes("B.S. Computer Science"));
+    expect(degreeLine).toMatch(/20\d\d/);
+  });
+
+  it("prints one line per skill group when skills have groups", async () => {
+    const languages = new Set(["Python", "TypeScript", "Go"]);
+    const storyItems = withSkillGroups((skill) => (languages.has(skill) ? "Languages" : "Tools"));
+
+    const { text } = await readPdf(await renderer.renderResumePdf(anAlexResume({ storyItems })));
+
+    expect(text).toMatch(/Languages:\s*Python, TypeScript, Go/);
+    expect(text).toMatch(/Tools:/);
+  });
+
+  it("prints skills as one list when none has a group", async () => {
+    const { text } = await readPdf(await renderer.renderResumePdf(anAlexResume()));
+
+    expect(text).not.toContain("Other:");
+    expect(text).toMatch(/Python, /);
+  });
+});
+
+describe("measureResume", () => {
+  it("says how far down the page the demo resume reaches", () => {
+    const measure = renderer.measureResume(anAlexResume());
+
+    expect(measure.pages).toBe(1);
+    expect(measure.pageFill).toBeGreaterThan(0.3);
+    expect(measure.pageFill).toBeLessThan(0.9);
+  });
+
+  it("sees a resume that runs onto a second page", () => {
+    const body = buildFullBody(alex.storyItems);
+    const firstEntry = body.sections.experience[0];
+    const aBullet = firstEntry?.bullets[0];
+    if (firstEntry === undefined || aBullet === undefined) throw new Error("The demo resume needs an experience bullet.");
+    const oversized: ResumeBody = {
+      ...body,
+      sections: { ...body.sections, experience: [{ ...firstEntry, bullets: Array.from({ length: 45 }, () => aBullet) }] },
+    };
+
+    expect(renderer.measureResume(anAlexResume({ body: oversized })).pages).toBeGreaterThanOrEqual(2);
+  });
+
+  it("measures a fuller page as fuller", () => {
+    const body = buildFullBody(alex.storyItems);
+    const firstEntry = body.sections.experience[0];
+    const aBullet = firstEntry?.bullets[0];
+    if (firstEntry === undefined || aBullet === undefined) throw new Error("The demo resume needs an experience bullet.");
+    const longer: ResumeBody = {
+      ...body,
+      sections: { ...body.sections, experience: [{ ...firstEntry, bullets: [...firstEntry.bullets, aBullet, aBullet] }, ...body.sections.experience.slice(1)] },
+    };
+
+    expect(renderer.measureResume(anAlexResume({ body: longer })).pageFill).toBeGreaterThan(renderer.measureResume(anAlexResume()).pageFill);
+  });
+});
+
 describe("createResumeRenderer", () => {
+  it("renders a resume with the template version it was made with", async () => {
+    const pdf = await renderer.renderResumePdf({ ...anAlexResume({ storyItems: withLongDegree() }), templateVersion: "t1" });
+
+    const { text } = await readPdf(pdf);
+
+    // t1 put the degree beside its date, where a long one wrapped
+    expect(text.split("\n").some((line) => line.trim() === "Bachelor of Science in Computer Science with a minor in Artificial Intelligence and Machine Learning")).toBe(false);
+  });
+
+  it("refuses a template version that is not one", async () => {
+    await expect(renderer.renderResumePdf({ ...anAlexResume(), templateVersion: "../t1" })).rejects.toThrow(/not a resume template version/);
+  });
+
   it("fails at once when the templates folder has no template for the current version", () => {
     const createWithWrongFolder = () => createResumeRenderer({ templatesDir: "C:\\no\\such\\templates" });
 
@@ -153,6 +254,6 @@ describe("createResumeRenderer", () => {
   });
 
   it("uses the template version that goes into every resume version id", () => {
-    expect(TEMPLATE_VERSION).toBe("t1");
+    expect(TEMPLATE_VERSION).toBe("t2");
   });
 });

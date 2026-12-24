@@ -1,6 +1,6 @@
 // Your story: the experiences, projects, achievements and skills the person confirms, and the
 // resume upload that fills it in.
-// Routes: GET/POST /api/story, PUT /api/story/:id, POST /api/story/:id/confirm and /reject,
+// Routes: GET/POST /api/story, PUT /api/story/:id, POST /api/story/:id/confirm and /reject, POST /api/story/confirm,
 // POST /api/import-resume. Spec: ARCHITECTURE.md sections 5.2 and 11.
 import {
   type AddStoryItemRequest,
@@ -56,6 +56,16 @@ function useStoryItemDecision(decision: "confirm" | "reject") {
 // "Confirm": the item may now appear in resumes and fit scores.
 export function useConfirmStoryItem() {
   return useStoryItemDecision("confirm");
+}
+
+// "Confirm all": several waiting items in one request, so the screen reloads once instead of once per item.
+export function useConfirmStoryItems() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemIds: string[]) =>
+      apiFetch("/api/story/confirm", { method: "POST", json: { ids: itemIds }, schema: arrayOf(StoryItem) }),
+    onSuccess: () => invalidateProfileData(queryClient),
+  });
 }
 
 // "Drop": the item is never used.

@@ -7,7 +7,7 @@
 // Spec: ARCHITECTURE.md section 5.3 (MissingValue).
 import { TODO } from "@jobgoblin/schemas";
 import type { MissingValue, Profile, ProfileSectionName } from "@jobgoblin/schemas";
-import { homeRegionOf, regionName } from "@jobgoblin/core";
+import { expectedBaseFor, homeRegionOf, regionName } from "@jobgoblin/core";
 
 const CONTACT_LABELS = {
   fullName: "Full name",
@@ -77,12 +77,27 @@ function missingAuthorization(profile: Profile): MissingValue[] {
   return missing;
 }
 
+// The salary is asked once for each country asked about (in that country's currency), and once more for
+// "Somewhere else", or once in all when no country is asked about.
+function missingSalary(profile: Profile): MissingValue[] {
+  const countries = askedCountries(profile);
+  const missing: MissingValue[] = [];
+  for (const country of countries) {
+    if (expectedBaseFor(profile.compensation, country) === TODO) {
+      missing.push({ section: "compensation", key: `byRegion.${country}`, label: `${COMPENSATION_LABELS.expectedBase} (${regionName(country)})` });
+    }
+  }
+  const asksElsewhere = countries.length === 0 || profile.targets.regions.includes("OTHER");
+  if (asksElsewhere) missing.push(...missingFromSection("compensation", profile.compensation, COMPENSATION_LABELS));
+  return missing;
+}
+
 export function findMissingValues(profile: Profile): MissingValue[] {
   return [
     ...missingFromSection("contact", profile.contact, CONTACT_LABELS),
     ...missingPlaces(profile),
     ...missingAuthorization(profile),
     ...missingFromSection("employment", profile.employment, EMPLOYMENT_LABELS),
-    ...missingFromSection("compensation", profile.compensation, COMPENSATION_LABELS),
+    ...missingSalary(profile),
   ];
 }
