@@ -36,6 +36,10 @@ import { aRun } from "./testSupport";
 
 const FAKE_CLAUDE_PATH = path.join(repoRoot(), "fixtures", "fake-claude", "dist", "cli.mjs");
 const RUN_TIMEOUT_MS = 90_000; // these tests start real processes and render real PDFs
+// The fake sends a good draft after its unreadable ones, at once, where real Claude needs seconds to write it. With just
+// enough unreadable calls to be stopped, that draft sometimes got in before the stop, and then no retry was needed.
+// With more calls than a run has turns, it never sends a good one.
+const NEVER_A_READABLE_DRAFT = "1000";
 
 const servers: RunningServer[] = [];
 const tempDirectories: string[] = [];
@@ -262,7 +266,7 @@ describe("tool calls Claude Code could not read (#27)", () => {
   }, RUN_TIMEOUT_MS);
 
   it("stops a run that keeps sending them, and its application gets the retry on sonnet", async () => {
-    const server = await startedServer({ FAKE_CLAUDE_UNREADABLE_CALLS: "4" });
+    const server = await startedServer({ FAKE_CLAUDE_UNREADABLE_CALLS: NEVER_A_READABLE_DRAFT });
     const applicationId = aScoredApplication(server.ctx);
 
     const run = requestTailor(server.ctx, applicationId);

@@ -24,7 +24,7 @@ export type FakeSettings = {
   rewordOneBullet: boolean; // FAKE_CLAUDE_REWORD=1: reword one bullet without changing a single fact
   rewordStory: boolean; // FAKE_CLAUDE_REWORD_STORY=1: the setup run words one line of the resume more strongly (#86)
   noQuestions: boolean; // FAKE_CLAUDE_NO_QUESTIONS=1: a job with no screening questions gets no answers, as the playbook says
-  unreadableDraftCalls: number; // FAKE_CLAUDE_UNREADABLE_CALLS=<n>: n unreadable submit_resume_draft calls before the first real one (#27)
+  unreadableDraftCalls: number; // FAKE_CLAUDE_UNREADABLE_CALLS=<n>: n unreadable submit_resume_draft calls before the first real one (#27); more than the run has turns: never a real one
 };
 
 function isFakeClaudeMode(value: string): value is FakeClaudeMode {
