@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ProposedStoryItem, Run, StoryInterviewAnswers } from "@jobgoblin/schemas";
 import { getRun, getStoryItem, listRunsByStatus, listStoryItems } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
-import { confirmStoryItem } from "./story";
+import { confirmStoryItem, rejectStoryItems } from "./story";
 import { getStoryInterviewForRun, listInterviews, saveInterviewAnswers, startStoryRun } from "./storyInterview";
 import { EMPLOYER_LINE_NOTE, proposeStoryItems } from "./storyProposals";
 import { closeTestContexts, createTestContext } from "./testSupport";
@@ -89,6 +89,19 @@ describe("a story run's suggestions say only what the person said", () => {
     expect(outcome.ok).toBe(true);
     const added = listStoryItems(ctx.db).find((item) => item.data.text.startsWith("Wrote the carrier"));
     expect(added).toMatchObject({ status: "pending", parentId: NORTHWIND });
+  });
+
+  it("makes a suggested change a line of its own when the person left out the line it would replace", () => {
+    const ctx = createTestContext();
+    const run = aStoryRunForNorthwind(ctx, { built: "The Redis cache for the orders service" });
+    proposeAsStoryRun(ctx, run, [anAchievement({ text: "Cut p95 latency of the orders service 40% with a Redis cache", parentId: null, editOf: "ach-northwind-latency" })]);
+    const suggestion = listStoryItems(ctx.db).find((item) => item.editOf === "ach-northwind-latency");
+    rejectStoryItems(ctx, ["ach-northwind-latency"]);
+
+    const confirmed = confirmStoryItem(ctx, suggestion?.id ?? "");
+
+    expect(confirmed).toMatchObject({ status: "confirmed", parentId: NORTHWIND });
+    expect(confirmed.editOf ?? null).toBeNull(); // an ordinary line now, so every screen shows it
   });
 
   it("marks a line written from the person's answers, so the page can say where it came from", () => {

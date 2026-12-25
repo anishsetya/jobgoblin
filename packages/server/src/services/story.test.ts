@@ -4,7 +4,7 @@ import type { ServerContext } from "../context";
 import { getMasterResume, getStoryItem, listStoryItems } from "@jobgoblin/storage";
 import { addStoryItem, confirmStoryItem, editStoryItem, listStory, rejectStoryItem, rejectStoryItems, restoreStoryItems } from "./story";
 import { proposeStoryItems } from "./storyProposals";
-import { closeTestContexts, createTestContext } from "./testSupport";
+import { advanceTime, closeTestContexts, createTestContext } from "./testSupport";
 
 afterEach(closeTestContexts);
 
@@ -106,6 +106,26 @@ describe("Your story as the person edits it", () => {
     const back = restoreStoryItems(ctx, [{ id: "ach-northwind-latency", status: "pending" }]);
 
     expect(back.map((item) => [item.id, item.status])).toEqual([["exp-northwind", "pending"], ["ach-northwind-latency", "pending"]]);
+  });
+
+  it("brings that job back as waiting, because the person only vouched for the line", () => {
+    const ctx = createTestContext();
+    rejectStoryItems(ctx, ["exp-northwind"]);
+
+    const back = restoreStoryItems(ctx, [{ id: "ach-northwind-latency", status: "confirmed" }]);
+
+    expect(back.map((item) => [item.id, item.status])).toEqual([["exp-northwind", "pending"], ["ach-northwind-latency", "confirmed"]]);
+  });
+
+  it("does not count leaving out and bringing back as a change of its words", () => {
+    const ctx = createTestContext();
+    const before = getStoryItem(ctx.db, "ach-northwind-latency")?.updatedAt;
+    advanceTime(ctx, 60_000);
+
+    rejectStoryItems(ctx, ["ach-northwind-latency"]);
+    restoreStoryItems(ctx, [{ id: "ach-northwind-latency", status: "pending" }]);
+
+    expect(getStoryItem(ctx.db, "ach-northwind-latency")?.updatedAt).toBe(before);
   });
 
   it("leaves an item that was never left out as it is", () => {

@@ -52,6 +52,19 @@ describe("findKnownStoryItem", () => {
     expect(findKnownStoryItem(aJob("new", "Baker", "Pine Street Grocers", "2018"), [cashier, baker])).toBe(baker);
   });
 
+  it("knows a job again when one date has the month and the other only the year", () => {
+    const known = aJob("job-1", "Shift Supervisor", "Harborview", "2021");
+
+    expect(findKnownStoryItem(aJob("new", "Shift Supervisor", "Harborview", "2021-03"), [known])).toBe(known);
+    expect(findKnownStoryItem(aJob("new", "Shift Supervisor", "Harborview", "2022-03"), [known])).toBeNull();
+  });
+
+  it("never takes two items without a name for the same one", () => {
+    const unnamed = anItem("project-1", { kind: "project", data: { text: "A ledger library" } });
+
+    expect(findKnownStoryItem({ ...unnamed, data: { ...unnamed.data, text: "A shop scheduler" } }, [unnamed])).toBeNull();
+  });
+
   it("keeps the same line under two different jobs apart", () => {
     const line = anItem("line-1", { kind: "achievement", parentId: "job-1", data: { text: "Trained new starters." } });
 

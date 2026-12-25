@@ -1,0 +1,38 @@
+{
+  "title": "Does this look right?",
+  "description": "This came from your resume. Change anything that is off.",
+  "looksRight": "Looks right",
+  "looksRightContinue": "Looks right, continue",
+  "checks": {
+    "title_one": "1 line to check",
+    "title_other": "{{count}} lines to check",
+    "reworded": "This isn't quite what your resume says.",
+    "closest": "Your resume says: {{line}}",
+    "no-dates": "When was this?"
+  },
+  "editLabel": "Edit: {{name}}",
+  "leaveOut": "Leave out",
+  "leaveOutLabel": "Leave out: {{name}}",
+  "leftOutHere": "Left out:",
+  "undo": "Undo",
+  "undoLabel": "Undo: {{name}}",
+  "leftOut_one": "Left out (1)",
+  "leftOut_other": "Left out ({{count}})",
+  "bringBack": "Bring back",
+  "bringBackLabel": "Bring back: {{name}}",
+  "addMissing": "Add something missing",
+  "addJob": "Add a job",
+  "empty": {
+    "title": "Nothing here yet",
+    "description": "Add your first job, or go back and add a resume."
+  },
+  "hint": {
+    "empty": "Add at least one thing to continue.",
+    "writing": "Waiting for the lines you asked for.",
+    "editing": "Save or cancel your edit first."
+  },
+  "announce": {
+    "leftOut": "Left out: {{name}}",
+    "back": "Back on the page: {{name}}"
+  }
+}

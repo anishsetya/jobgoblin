@@ -23,7 +23,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 .vite/
-test-results/
+test-results*/
 playwright-report/
 *.db
 *.db-wal

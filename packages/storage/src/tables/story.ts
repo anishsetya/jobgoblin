@@ -84,6 +84,11 @@ export function setStoryItemStatus(db: Database, change: StoryItemStatusChange):
   return getStoryItem(db, change.id);
 }
 
+// A suggested edit whose original the person left out becomes an ordinary line, which every screen shows.
+export function makeSuggestedEditItsOwnLine(db: Database, id: string): void {
+  db.sqlite.prepare("UPDATE story_items SET edit_of = NULL WHERE id = ?").run(id);
+}
+
 // A suggested edit is removed once it has been applied to the item it improves (or that item is gone).
 // Only a pending suggestion with no achievements under it can be removed, so nothing a resume uses goes away.
 export function deleteSuggestedEdit(db: Database, id: string): void {

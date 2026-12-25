@@ -22,6 +22,7 @@ export type FakeSettings = {
   askFirst: boolean; // FAKE_CLAUDE_ASK_FIRST=1: ask the person about the first application
   inventBullet: boolean; // FAKE_CLAUDE_INVENT_BULLET=1: first submit a resume with made-up parts
   rewordOneBullet: boolean; // FAKE_CLAUDE_REWORD=1: reword one bullet without changing a single fact
+  rewordStory: boolean; // FAKE_CLAUDE_REWORD_STORY=1: the setup run words one line of the resume more strongly (#86)
   noQuestions: boolean; // FAKE_CLAUDE_NO_QUESTIONS=1: a job with no screening questions gets no answers, as the playbook says
   unreadableDraftCalls: number; // FAKE_CLAUDE_UNREADABLE_CALLS=<n>: n unreadable submit_resume_draft calls before the first real one (#27)
 };
@@ -42,6 +43,7 @@ export function readFakeSettings(env: NodeJS.ProcessEnv): FakeSettings {
     askFirst: env.FAKE_CLAUDE_ASK_FIRST === "1",
     inventBullet: env.FAKE_CLAUDE_INVENT_BULLET === "1",
     rewordOneBullet: env.FAKE_CLAUDE_REWORD === "1",
+    rewordStory: env.FAKE_CLAUDE_REWORD_STORY === "1",
     noQuestions: env.FAKE_CLAUDE_NO_QUESTIONS === "1",
     unreadableDraftCalls: Number.parseInt(env.FAKE_CLAUDE_UNREADABLE_CALLS ?? "0", 10) || 0,
   };

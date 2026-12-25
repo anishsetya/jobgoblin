@@ -23,6 +23,7 @@ export {
 export { getProfile, getProfileSection, saveProfileSection } from "./tables/profile";
 export {
   deleteSuggestedEdit,
+  makeSuggestedEditItsOwnLine,
   getStoryItem,
   insertStoryItem,
   listStoryItems,

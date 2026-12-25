@@ -1,32 +1,45 @@
-// "Add to your story": a skill, a headline, a summary, or an achievement under one of the person's jobs or projects.
-// Things the person adds themselves are theirs to vouch for; they still appear in the list to be edited or dropped.
+// "Add to your story": anything a resume can hold, from a whole job to one skill (#81, #86).
+// Things the person adds themselves are theirs to vouch for; they still appear in the list to be edited or left out.
 import type { StoryItem, StoryItemKind } from "@jobgoblin/schemas";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAddStoryItem } from "@/api/story";
-import { summaryOf } from "@/lib/storyGroups";
+import { nameWithOrganization } from "@/lib/storyGroups";
+import { emptyDraft, readDraft, type StoryItemDraft, type StoryItemDraftErrors } from "@/lib/storyItemDraft";
 import { ErrorNotice } from "./ErrorNotice";
+import { StoryItemFields } from "./StoryItemFields";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
 import { Field } from "./ui/Field";
 import { Select } from "./ui/Select";
-import { Textarea } from "./ui/Textarea";
 
-type AddableKind = Extract<StoryItemKind, "skill" | "headline" | "summary" | "achievement">;
-const ADDABLE_KINDS: readonly AddableKind[] = ["skill", "achievement", "headline", "summary"];
+const ADDABLE_KINDS: readonly StoryItemKind[] = ["experience", "achievement", "skill", "project", "education", "headline", "summary"];
 
-export function AddStoryItemDialog({ items }: { items: StoryItem[] }) {
+type AddStoryItemDialogProps = {
+  items: StoryItem[];
+  // The words on the button that opens the dialog, and the kind chosen when it opens.
+  openLabel?: string;
+  initialKind?: StoryItemKind;
+};
+
+export function AddStoryItemDialog({ items, openLabel, initialKind = "skill" }: AddStoryItemDialogProps) {
   const { t } = useTranslation();
   const addItem = useAddStoryItem();
   const [isOpen, setIsOpen] = useState(false);
-  const [kind, setKind] = useState<AddableKind>("skill");
-  const [text, setText] = useState("");
+  const [kind, setKind] = useState<StoryItemKind>(initialKind);
+  const [draft, setDraft] = useState<StoryItemDraft>(emptyDraft);
+  const [errors, setErrors] = useState<StoryItemDraftErrors>({});
   const [parentId, setParentId] = useState("");
 
-  // An achievement belongs under a job or project that has not been dropped.
+  // An achievement belongs under a job or project that has not been left out.
   const parents = items.filter((item) => (item.kind === "experience" || item.kind === "project") && item.status !== "rejected");
   const needsParent = kind === "achievement";
-  const canSave = text.trim() !== "" && (!needsParent || parentId !== "");
+
+  function open(): void {
+    setKind(initialKind);
+    setErrors({});
+    setIsOpen(true);
+  }
 
   function close(): void {
     setIsOpen(false);
@@ -35,17 +48,17 @@ export function AddStoryItemDialog({ items }: { items: StoryItem[] }) {
 
   function save(event: FormEvent): void {
     event.preventDefault();
-    if (!canSave) return;
+    const read = readDraft(draft, kind, t);
+    if ("errors" in read) {
+      setErrors(read.errors);
+      return;
+    }
+    setErrors({});
     addItem.mutate(
-      {
-        kind,
-        parentId: needsParent ? parentId : null,
-        data: { text: text.trim(), tools: [], numbers: [] },
-        keywords: [],
-      },
+      { kind, parentId: needsParent ? parentId : null, data: read.data, keywords: [] },
       {
         onSuccess: () => {
-          setText("");
+          setDraft(emptyDraft());
           close();
         },
       },
@@ -54,16 +67,16 @@ export function AddStoryItemDialog({ items }: { items: StoryItem[] }) {
 
   return (
     <>
-      <Button onClick={() => setIsOpen(true)}>{t("common:story.add.open")}</Button>
+      <Button onClick={open}>{openLabel ?? t("common:story.add.open")}</Button>
       <Dialog
         open={isOpen}
-        onOpenChange={(open) => (open ? setIsOpen(true) : close())}
+        onOpenChange={(next) => (next ? open() : close())}
         title={t("common:story.add.title")}
         description={t("common:story.add.description")}
         footer={
           <>
             <Button onClick={close}>{t("common:actions.cancel")}</Button>
-            <Button type="submit" form="add-story-item" variant="primary" disabled={!canSave || addItem.isPending}>
+            <Button type="submit" form="add-story-item" variant="primary" disabled={(needsParent && parentId === "") || addItem.isPending}>
               {t("common:story.add.save")}
             </Button>
           </>
@@ -72,7 +85,7 @@ export function AddStoryItemDialog({ items }: { items: StoryItem[] }) {
         <form id="add-story-item" onSubmit={save} className="space-y-4">
           <Field label={t("common:story.add.kind")}>
             {(control) => (
-              <Select {...control} value={kind} onChange={(event) => setKind(event.target.value as AddableKind)}>
+              <Select {...control} value={kind} onChange={(event) => setKind(event.target.value as StoryItemKind)}>
                 {ADDABLE_KINDS.map((option) => (
                   <option key={option} value={option}>
                     {t(`common:story.kind.${option}`)}
@@ -88,16 +101,14 @@ export function AddStoryItemDialog({ items }: { items: StoryItem[] }) {
                   <option value="">{t("common:story.add.chooseParent")}</option>
                   {parents.map((parent) => (
                     <option key={parent.id} value={parent.id}>
-                      {summaryOf(parent)}
+                      {nameWithOrganization(parent)}
                     </option>
                   ))}
                 </Select>
               )}
             </Field>
           )}
-          <Field label={t(`common:story.textLabel.${kind}`)}>
-            {(control) => <Textarea {...control} rows={3} value={text} onChange={(event) => setText(event.target.value)} />}
-          </Field>
+          <StoryItemFields kind={kind} draft={draft} errors={errors} onChange={(field, value) => setDraft((current) => ({ ...current, [field]: value }))} />
           <ErrorNotice error={addItem.error} />
         </form>
       </Dialog>

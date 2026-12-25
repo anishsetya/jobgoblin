@@ -18,25 +18,36 @@ export function findKnownStoryItem(proposed: NamedStoryItem, existing: readonly 
 // different, they are two stints at one company. When several match, the one with the same title is meant.
 function findKnownJob(proposed: NamedStoryItem, jobs: readonly StoryItem[]): StoryItem | null {
   const { title, startDate, organization } = proposed.data;
+  if (isBlank(title) && isBlank(organization)) return null;
   const atSamePlace = jobs.filter((job) => saysTheSame(job.data.organization, organization));
   const matches = atSamePlace.filter((job) => {
-    if (startDate !== undefined && job.data.startDate !== undefined) return job.data.startDate === startDate;
+    if (startDate !== undefined && job.data.startDate !== undefined) return isSameStart(job.data.startDate, startDate);
     return saysTheSame(job.data.title, title);
   });
   return matches.find((job) => saysTheSame(job.data.title, title)) ?? matches[0] ?? null;
 }
 
+// "2021" and "2021-03" are the same start, given once with its month.
+function isSameStart(left: string, right: string): boolean {
+  return left === right || left.startsWith(`${right}-`) || right.startsWith(`${left}-`);
+}
+
+// Without a title there is nothing to know a project or a degree by, so it always counts as new.
 function hasSameName(left: NamedStoryItem, right: NamedStoryItem): boolean {
   switch (left.kind) {
     case "project":
-      return saysTheSame(left.data.title, right.data.title);
+      return !isBlank(left.data.title) && saysTheSame(left.data.title, right.data.title);
     case "education":
-      return saysTheSame(left.data.title, right.data.title) && saysTheSame(left.data.organization, right.data.organization);
+      return !isBlank(left.data.title) && saysTheSame(left.data.title, right.data.title) && saysTheSame(left.data.organization, right.data.organization);
     case "achievement":
       return left.parentId === right.parentId && saysTheSame(left.data.text, right.data.text);
     default:
       return saysTheSame(left.data.text, right.data.text);
   }
+}
+
+function isBlank(text: string | undefined): boolean {
+  return (text ?? "").trim() === "";
 }
 
 function saysTheSame(left: string | undefined, right: string | undefined): boolean {

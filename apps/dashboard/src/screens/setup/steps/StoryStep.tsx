@@ -1,59 +1,39 @@
-// Step 5: Your story. Claude drafted experiences, projects, achievements and skills from the resume; each one
-// waits here for the person to keep it (Confirm), fix it (Edit) or remove it (Drop). Only confirmed items are
-// ever used in a resume or a fit score, so Continue waits until nothing is left waiting: a person who
-// confirmed each job but not the achievements under it used to get resumes with no bullets. Spec: PRD P2.
+// Step 5: Your story. What Claude found in the resume, on one page that reads like the resume. "Looks right, continue"
+// confirms exactly the items on the page and goes on; until then nothing is confirmed, because only what the person
+// said is right may be used in a resume or a fit score. Spec: PRD P2, and
+// docs/superpowers/specs/2026-12-24-one-page-story-check-design.md.
 import { useTranslation } from "react-i18next";
-import { useStory } from "@/api/story";
-import { ConfirmAllButton } from "@/components/ConfirmAllButton";
-import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { LoadingNote } from "@/components/LoadingNote";
-import { StoryList } from "@/components/StoryList";
+import { StoryPage } from "@/components/StoryPage";
+import { useStoryConfirmation } from "@/components/useStoryConfirmation";
 import { SetupFrame } from "../SetupFrame";
-import { SETUP_STEP } from "../setupSteps";
+import { SETUP_STEP, useSetupNavigation } from "../setupSteps";
 
 export function StoryStep() {
   const { t } = useTranslation();
-  const story = useStory();
-
-  const items = story.data ?? [];
-  const confirmedCount = items.filter((item) => item.status === "confirmed").length;
-  const waitingCount = items.filter((item) => item.status === "pending").length;
+  const { goNext } = useSetupNavigation(SETUP_STEP.story);
+  const { story, waitingCount, canConfirm, hint, confirm, isConfirming, error, setIsEditing } = useStoryConfirmation();
 
   function renderStory() {
     if (story.isPending) return <LoadingNote />;
     if (story.isError) return <ErrorNotice error={story.error} onRetry={() => void story.refetch()} />;
-    if (items.length === 0) {
-      return <EmptyState title={t("setup:story.empty.title")} description={t("setup:story.empty.description")} />;
-    }
-    return waitingCount === 0 ? (
-      <p role="status" className="text-sm text-success">
-        {t("setup:story.allDone", { count: confirmedCount })}
-      </p>
-    ) : (
-      <StoryList items={items} mode="pending" />
-    );
+    return <StoryPage items={story.data} onEditingChange={setIsEditing} />;
   }
 
   return (
     <SetupFrame
       step={SETUP_STEP.story}
-      title={t("setup:story.title")}
-      description={t("setup:story.description")}
-      canContinue={confirmedCount > 0 && waitingCount === 0}
+      title={t("story:title")}
+      description={t("story:description")}
+      canContinue={canConfirm}
+      continueHint={hint}
+      continueLabel={waitingCount > 0 ? t("story:looksRightContinue") : undefined}
+      onContinue={() => void confirm(goNext)}
+      isWorking={isConfirming}
     >
-      <div className="space-y-6">
-        <p role="status" className="text-sm text-muted">
-          {t("setup:story.counts", { confirmed: confirmedCount, waiting: waitingCount })}
-        </p>
-        {waitingCount > 0 && (
-          <div className="space-y-2">
-            <p className="text-sm">{t("setup:story.decideEachOne")}</p>
-            <ConfirmAllButton items={items} label={(count) => t("setup:story.confirmAllWaiting", { count })} />
-          </div>
-        )}
-        {renderStory()}
-      </div>
+      {renderStory()}
+      <ErrorNotice error={error} />
     </SetupFrame>
   );
 }

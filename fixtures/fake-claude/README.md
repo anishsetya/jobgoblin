@@ -88,6 +88,7 @@ Details worth knowing:
 | `FAKE_CLAUDE_MODE=outdated` | `--version` prints `2.0.0 (Claude Code)`, below the minimum, so the Connect screen offers Update |
 | `FAKE_CLAUDE_ASK_FIRST=1` | In a tailor or answers run, calls `ask_person` for the first application, completes it as `waiting`, and carries on with the rest. It does not ask again once the question has an answer, so the re-queued application is processed |
 | `FAKE_CLAUDE_REWORD=1` | In a tailor run, rewords one bullet with every fact kept (the first "... that ..." becomes "..., which ..."), so Review has a reworded line to highlight. The truth trace accepts it |
+| `FAKE_CLAUDE_REWORD_STORY=1` | In a setup run, one line says "Led the on-call rotation" where the resume says "Contributed to", so the Your story page has a line to check |
 | `FAKE_CLAUDE_INVENT_BULLET=1` | In a tailor run, the first draft has a bullet that cites a story item that does not exist and a "Led" in place of "Contributed to". The fake expects `ok: false`, drops those parts and submits again. If the server accepts the first draft, the run fails: the truth trace is broken |
 | `FAKE_CLAUDE_NO_QUESTIONS=1` | In an answers run, a job with no screening questions gets no `save_answers` call: the task is completed as `done` with the note "No screening questions", as `playbooks/answers.md` says. A job that has questions is answered as usual |
 

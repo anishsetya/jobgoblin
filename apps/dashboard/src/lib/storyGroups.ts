@@ -1,6 +1,6 @@
 // Arranges the flat list of Your story items the way a resume reads: each experience or project with
 // its achievements under it, then the loose items (headlines, summaries, skills, education).
-// Dropped (rejected) items are left out; the person has decided they are never used.
+// Left-out (rejected) items are not in it, except those the page keeps in place, so Undo is where the item was.
 import type { StoryItem } from "@jobgoblin/schemas";
 
 export type StoryGroup = {
@@ -19,8 +19,18 @@ export type GroupedStory = {
   orphans: StoryItem[];
 };
 
-export function groupStory(items: StoryItem[]): GroupedStory {
-  const keptItems = items.filter((item) => item.status !== "rejected");
+// The items that stand in their place on the page. A suggested change is shown with the lines to check, because next to
+// the line it would replace it looks like a copy. As soon as it is not shown there (the person edited it, or left it out
+// just now) it stands in its place, so nothing can be confirmed that is not on the page.
+export function itemsInPlace(items: readonly StoryItem[], toCheckIds: ReadonlySet<string>, leftOutHere: ReadonlySet<string>): StoryItem[] {
+  return items.filter((item) => {
+    const isShownAbove = item.editOf != null && item.status === "pending" && toCheckIds.has(item.id) && !leftOutHere.has(item.id);
+    return !isShownAbove;
+  });
+}
+
+export function groupStory(items: readonly StoryItem[], keptInPlace: ReadonlySet<string> = new Set()): GroupedStory {
+  const keptItems = items.filter((item) => item.status !== "rejected" || keptInPlace.has(item.id));
   const parentIds = new Set(keptItems.filter(isParentKind).map((item) => item.id));
 
   function groupsOfKind(kind: "experience" | "project"): StoryGroup[] {

@@ -486,7 +486,7 @@ The dashboard sends each of these decisions once per click: Approve, Skip, Reque
 | --- | --- | --- | --- |
 | `get_profile` | {} | `{ facts: { workAuthorization, employment }, missing: MissingValue[], targets, rules }` (never contact, compensation or EEO values) | all |
 | `save_profile_section` | `{ section, data }` (employment, workAuthorization or targets) | `{ section, filledKeys }`: fills only values that are still TODO or empty; never rules | setup |
-| `propose_story_items` | `{ items: ProposedStoryItem[] }` | `{ created: { tempId, id }[] }` (status pending). A line describing the employer gets a note. For a story run: achievements and skills only, parents among the run's `storyItemIds`, and every number, tool and fact traced to the person's answers, Your story or the resume, with strong verbs only from the answers (or, for an edit, the line itself) (`not-said`) | setup, story |
+| `propose_story_items` | `{ items: ProposedStoryItem[] }` | `{ created: { tempId, id }[] }` (status pending). A line describing the employer gets a note, and so does every line a story run writes. A setup run that reads a resume again adds only what Your story does not hold yet (`findKnownStoryItem`); an item it already has answers with its own id, and nothing is added under a job the person left out. For a story run: achievements and skills only, parents among the run's `storyItemIds`, and every number, tool and fact traced to the person's answers, Your story or the resume, with strong verbs only from the answers (or, for an edit, the line itself) (`not-said`) | setup, story |
 | `get_story_interview` | {} | `{ roles: { item, achievements, answers }[], skills: string[] }` for the run's `storyItemIds` | story |
 | `import_resume` | {} | `{ uploads: { kind, fileName, text }[] }` (redacted) | setup |
 | `search_jobs` | `{ limit? }` | `{ jobs: { jobId, company, title, location, region, snippet }[], remaining }`: unseen, unfiltered jobs; snippet is the first 2,000 characters, wrapped | hunt |
@@ -523,7 +523,7 @@ The dashboard sends each of these decisions once per click: Approve, Skip, Reque
 | tailor | after hunt or paste, Tailor, Request edit, Make it again | haiku at `--effort xhigh`; one retry on sonnet | none; `Agent` (the resume reviewer) when `input.reviewDrafts` | 120 | 30 min |
 | answers | Approve | sonnet | none | 30 | 10 min |
 | ask | Ask about this application | sonnet | none | 20 | 5 min |
-| story | Suggest lines from my answers (setup step 6, or Tell us more in Profile) | sonnet | none | 30 | 10 min |
+| story | Suggest lines from these answers (Tell us more, under a job or project in setup step 5 and in Profile) | sonnet | none | 30 | 10 min |
 
 Interfaces shared with the services:
 
@@ -591,6 +591,8 @@ Middleware: `hostCheck` (Host must be `127.0.0.1:<port>` or `localhost:<port>`) 
 | `POST /api/questions/:id/answer` | `{ answer }` → `Question` |
 | `GET /api/profile`; `PUT /api/profile/:section` | → `ProfileResponse` |
 | `GET /api/story`; `POST /api/story`; `PUT /api/story/:id`; `POST /api/story/:id/confirm`, `/reject` | → `StoryItem[]` / `StoryItem` |
+| `GET /api/story/checks` | → `StoryCheck[]`: the waiting items that need a look (`noted`, `no-dates`, `reworded` with the resume's closest line), worked out by core `storyCheck.ts` |
+| `POST /api/story/confirm`, `/reject` `{ ids }`; `POST /api/story/restore` `{ items: { id, status }[] }` | → the `StoryItem[]` that changed. Leaving out a job leaves out its lines; a line that comes back brings its job |
 | `POST /api/import-resume` | multipart `file` (≤ 10 MB, PDF or Word) and `kind` (resume or linkedin) → `{ runId }` (the setup run starts after the resume upload) |
 | `GET /api/resume-layout`; `PUT /api/resume-layout` | `{ layout }` → `ResumeLayoutResponse` (original needs a style; the master is refitted) |
 | `POST /api/resume-layout/upload` | multipart `file` (a PDF) → `ResumeLayoutResponse` (reads only its look; no text is imported and no run starts) |
@@ -610,7 +612,7 @@ React 19 + Vite + Tailwind 4 + TanStack Query + TanStack Router (code-based rout
 
 | Route | Screen |
 | --- | --- |
-| `/setup/:step` | 1 Welcome, 2 Connect Claude (status, Install, Sign in), 3 Your folder (offers Restore when backups are found), 4 Your resume (upload, optional LinkedIn PDF, then the setup run's progress), 5 Your story (confirm, edit, drop; Confirm all; Continue waits until nothing is waiting), 6 Tell us more (five optional questions per job and project, then Suggest lines; suggestions are confirmed here), 7 Form answers (missing values marked; values a run suggested are shown for the person to confirm), 8 Targets, then 9 Finish |
+| `/setup/:step` | 1 Welcome, 2 Connect Claude (status, Install, Sign in), 3 Your folder (offers Restore when backups are found), 4 Your resume (upload, optional LinkedIn PDF, then the setup run's progress), 5 Your story (one page that reads like the resume: lines to check first; edit, leave out with Undo, bring back, add; Tell us more under each job and project; "Looks right, continue" confirms the page), 6 Form answers (missing values marked; values a run suggested are shown for the person to confirm), 7 Targets, then 8 Finish |
 | `/today` | Find jobs, Add a job (link or text; asks for company, title and text when a link needs a login), usage notice before the first run, Needs you, Running (cards with step, progress while running, Cancel, Try again after a stop or a cancel), Done today |
 | `/review/:id` | Role, company, fit, band, reason, flags, gaps, matched items; changes vs master; HTML resume preview with reworded lines highlighted; data sheet; Approve (the only "go" button), Request edit (asks for a note), Skip; keys A, E, S, J, K |
 | `/apply/:id` | Posting link (opens in the browser), I submitted (proof type and proof) right under the introduction so it is in view on arrival, Open resume file, a copy button for every field of the **frozen** `approval.dataSheet` and every answer (or a sentence for `answersState` when there are none); "Your details changed since you approved. Review it again." when the approval is void |

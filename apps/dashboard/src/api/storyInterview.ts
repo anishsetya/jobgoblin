@@ -2,10 +2,12 @@
 // into suggestions. Routes: GET /api/story/interview, PUT /api/story/:id/interview, POST /api/story/interview/run.
 import { Run, StoryInterview, StoryInterviewsResponse, type StoryInterviewAnswers } from "@jobgoblin/schemas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { storyRunToShow } from "@/lib/storyButton";
 import { apiFetch } from "./client";
 import { invalidateProfileData } from "./invalidate";
 import { queryKeys } from "./keys";
 import { rememberRun } from "./runs";
+import { useToday } from "./today";
 
 export function useStoryInterviews() {
   return useQuery({
@@ -25,6 +27,12 @@ export function useSaveInterviewAnswers() {
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.storyInterviews() }),
   });
+}
+
+// The story run the page shows: the one writing lines right now, or the last one when it stopped early.
+export function useStoryRunToShow(): Run | null {
+  const today = useToday();
+  return storyRunToShow(today.data?.running ?? []);
 }
 
 // "Suggest lines from my answers": the run's suggestions arrive in Your story as pending items.
