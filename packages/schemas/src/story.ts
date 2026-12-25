@@ -58,6 +58,17 @@ export const StoryItem = z.object({
 });
 export type StoryItem = z.infer<typeof StoryItem>;
 
+// Why a waiting item needs a look before the person confirms the page (#86):
+//   noted     a run or the server left a note on it, such as "This describes the company, not your work"
+//   no-dates  a job with neither a start nor an end date
+//   reworded  not word for word what the resume says; `closestLine` is the resume's own line, when one is close
+export const StoryCheckReason = z.enum(["noted", "no-dates", "reworded"]);
+export type StoryCheckReason = z.infer<typeof StoryCheckReason>;
+
+// One line of GET /api/story/checks.
+export const StoryCheck = z.object({ itemId: z.string(), reason: StoryCheckReason, closestLine: z.string().nullable() });
+export type StoryCheck = z.infer<typeof StoryCheck>;
+
 // What a setup run sends to propose_story_items: a StoryItem without the fields the server assigns
 // (id, parentId, status, timestamps). The run cannot know ids yet, so it nests an achievement under its
 // experience with labels instead: give the experience a tempId and the achievement that same tempId as

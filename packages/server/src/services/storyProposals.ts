@@ -4,10 +4,11 @@
 // A story run (#54) adds to what exists: achievements under the jobs and projects it was started for (parentId),
 // better versions of their thin lines (editOf), and skills. Everything it proposes must trace to the person's
 // answers, Your story or the uploaded resume (core interviewTruth.ts).
+// A setup run that reads a resume again adds only what Your story does not hold yet (core knownStoryItem.ts).
 // A line that describes the employer instead of the person's work gets a note for the person (core storyStrength.ts).
 // Spec: ARCHITECTURE.md section 9 (propose_story_items).
 import type { ProposedStoryItem, ProposeStoryItemsOutput, StoryItem, StoryItemKind } from "@jobgoblin/schemas";
-import { describesEmployerNotWork, findUnsupportedInSuggestion, vocabularyFromStory } from "@jobgoblin/core";
+import { describesEmployerNotWork, findKnownStoryItem, findUnsupportedInSuggestion, vocabularyFromStory } from "@jobgoblin/core";
 import { getStoryItem, insertStoryItem, listLatestUploads, listStoryInterviews, listStoryItems, newId } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceProfileChange } from "./changes";
@@ -18,7 +19,10 @@ const PARENT_KINDS: readonly StoryItemKind[] = ["experience", "project"];
 const STORY_RUN_KINDS: readonly StoryItemKind[] = ["achievement", "skill"];
 
 export const EMPLOYER_LINE_NOTE =
-  "This describes your role, the company or a trait, not your work. Tell us what you did there (Tell us more), then edit or drop this line.";
+  "This describes your role, the company or a trait, not your work. Tell us what you did there (Tell us more), then edit this line or leave it out.";
+
+// On every line a story run writes, so the person sees where it came from before they confirm it (#86).
+export const FROM_ANSWERS_NOTE = "Claude wrote this from your answers.";
 
 // Who is proposing: the setup run reads the resume; a story run reads the interview for these jobs and projects.
 export type ProposalSource = { kind: "setup" } | { kind: "story"; roleIds: readonly string[] };
@@ -33,14 +37,17 @@ export function proposeStoryItems(
   const problems = [...findShapeProblems(ctx, items, source), ...(source.kind === "story" ? findUntracedSuggestions(ctx, items, source.roleIds) : [])];
   if (problems.length > 0) return failed(problems);
 
-  const idByTempId = new Map(items.map((item) => [item.tempId, newId()]));
+  const { idByTempId, isNew } = source.kind === "setup" ? matchWithYourStory(ctx, items) : allNew(items);
   const now = ctx.now().toISOString();
 
   const created = ctx.db.transaction(() => {
     const result: ProposeStoryItemsOutput["created"] = [];
     // Parents first, because parent_id is a foreign key.
     for (const item of parentsFirst(items)) {
-      const id = idByTempId.get(item.tempId) ?? newId();
+      const id = idByTempId.get(item.tempId);
+      if (id === undefined) continue; // a line of a job the person left out
+      result.push({ tempId: item.tempId, id });
+      if (!isNew.has(item.tempId)) continue;
       const storyItem: StoryItem = {
         id,
         kind: item.kind,
@@ -50,17 +57,43 @@ export function proposeStoryItems(
         keywords: item.keywords,
         createdAt: now,
         updatedAt: now,
-        note: item.note ?? noteFor(item),
+        note: item.note ?? noteFor(item, source),
         editOf: item.editOf,
       };
       insertStoryItem(ctx.db, storyItem);
-      result.push({ tempId: item.tempId, id });
     }
     return result;
   });
 
   announceProfileChange(ctx);
   return succeeded({ created });
+}
+
+// The id each proposed item has or gets in Your story, and which of them are new. An item without an id is not added.
+type MatchedProposals = { idByTempId: Map<string, string>; isNew: Set<string> };
+
+function allNew(items: readonly ProposedStoryItem[]): MatchedProposals {
+  return { idByTempId: new Map(items.map((item) => [item.tempId, newId()])), isNew: new Set(items.map((item) => item.tempId)) };
+}
+
+// Each item of Your story answers for one proposed item, so a resume that says something twice still does so once each.
+function matchWithYourStory(ctx: ServerContext, items: readonly ProposedStoryItem[]): MatchedProposals {
+  const unmatched = new Map(listStoryItems(ctx.db).map((item) => [item.id, item]));
+  const leftOutIds = new Set([...unmatched.values()].filter((item) => item.status === "rejected").map((item) => item.id));
+  const matched: MatchedProposals = { idByTempId: new Map(), isNew: new Set() };
+
+  for (const item of parentsFirst(items)) {
+    const parentId = item.parentTempId === null ? item.parentId : (matched.idByTempId.get(item.parentTempId) ?? null);
+    const known = item.editOf === null ? findKnownStoryItem({ kind: item.kind, data: item.data, parentId }, [...unmatched.values()]) : null;
+    if (known !== null) {
+      matched.idByTempId.set(item.tempId, known.id);
+      unmatched.delete(known.id);
+    } else if (parentId === null || !leftOutIds.has(parentId)) {
+      matched.idByTempId.set(item.tempId, newId());
+      matched.isNew.add(item.tempId);
+    }
+  }
+  return matched;
 }
 
 // An edit hangs where the item it improves hangs; a new achievement under its new or existing parent.
@@ -70,8 +103,9 @@ function resolveParentId(ctx: ServerContext, item: ProposedStoryItem, idByTempId
   return item.parentId;
 }
 
-function noteFor(item: ProposedStoryItem): string | null {
-  return item.kind === "achievement" && describesEmployerNotWork(item.data.text) ? EMPLOYER_LINE_NOTE : null;
+function noteFor(item: ProposedStoryItem, source: ProposalSource): string | null {
+  if (item.kind === "achievement" && describesEmployerNotWork(item.data.text)) return EMPLOYER_LINE_NOTE;
+  return source.kind === "story" ? FROM_ANSWERS_NOTE : null;
 }
 
 function parentsFirst(items: readonly ProposedStoryItem[]): ProposedStoryItem[] {

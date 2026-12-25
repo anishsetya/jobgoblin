@@ -65,11 +65,12 @@ export function listStoryItemsByIds(db: Database, ids: readonly string[]): Story
 export type StoryItemEdit = { id: string; data: StoryItemData; keywords: string[]; updatedAt: string };
 
 // The person edits the words of an item. Returns the updated item, or null when there is no such item.
+// A run's note was about the old words, so it goes.
 // Kind, parent and status do not change here: confirming or dropping goes through setStoryItemStatus.
 export function updateStoryItem(db: Database, edit: StoryItemEdit): StoryItem | null {
   const validData = StoryItemData.parse(edit.data);
   db.sqlite
-    .prepare("UPDATE story_items SET data = ?, keywords = ?, updated_at = ? WHERE id = ?")
+    .prepare("UPDATE story_items SET data = ?, keywords = ?, updated_at = ?, note = NULL WHERE id = ?")
     .run(toJson(validData), toJson(edit.keywords), edit.updatedAt, edit.id);
   return getStoryItem(db, edit.id);
 }

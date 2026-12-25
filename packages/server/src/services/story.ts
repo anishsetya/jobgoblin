@@ -2,7 +2,14 @@
 // person confirms it, and an edited item goes back to pending, because a changed fact must be confirmed again.
 // Truthfulness control: only the person can confirm an item; a run can only propose pending ones (storyProposals.ts).
 // Spec: ARCHITECTURE.md sections 5.2 and 11 (/api/story).
-import type { AddStoryItemRequest, EditStoryItemRequest, StoryItem, StoryItemKind } from "@jobgoblin/schemas";
+import type {
+  AddStoryItemRequest,
+  EditStoryItemRequest,
+  RestoreStoryItemsRequest,
+  StoryItem,
+  StoryItemKind,
+  StoryItemStatus,
+} from "@jobgoblin/schemas";
 import {
   deleteSuggestedEdit,
   getSetting,
@@ -61,11 +68,47 @@ export function editStoryItem(
 }
 
 export function confirmStoryItem(ctx: ServerContext, itemId: string): StoryItem {
-  return decide(ctx, itemId, "confirmed");
+  const existing = loadItemOrFail(ctx, itemId);
+  const confirmed = ctx.db.transaction(() => confirmOne(ctx, existing, ctx.now().toISOString()));
+  finishStoryChange(ctx);
+  return confirmed;
 }
 
 export function rejectStoryItem(ctx: ServerContext, itemId: string): StoryItem {
-  return decide(ctx, itemId, "rejected");
+  rejectStoryItems(ctx, [itemId]);
+  return loadItemOrFail(ctx, itemId);
+}
+
+// "Leave out": the items are never used. A job or project takes its lines with it, because a line belongs to one.
+// Returns only what this call changed, so Undo never brings back something the person left out earlier.
+export function rejectStoryItems(ctx: ServerContext, itemIds: readonly string[]): StoryItem[] {
+  const asked = new Set(itemIds.map((itemId) => loadItemOrFail(ctx, itemId).id));
+  const leaving = listStoryItems(ctx.db).filter(
+    (item) => item.status !== "rejected" && (asked.has(item.id) || (item.parentId !== null && asked.has(item.parentId))),
+  );
+  return changeStatuses(ctx, leaving.map((item) => ({ id: item.id, status: "rejected" })));
+}
+
+// "Undo" and "Bring back": each left-out item gets the status it is given. A line can't stand without its job, so a
+// job that was left out comes back with it. Items that were not left out stay as they are.
+export function restoreStoryItems(ctx: ServerContext, items: RestoreStoryItemsRequest["items"]): StoryItem[] {
+  const asked = new Set(items.map((item) => item.id));
+  const returning = new Map<string, StoryItemStatus>();
+  for (const { id, status } of items) {
+    const item = loadItemOrFail(ctx, id);
+    const parent = item.parentId === null ? null : getStoryItem(ctx.db, item.parentId);
+    if (parent?.status === "rejected" && !asked.has(parent.id)) returning.set(parent.id, returning.get(parent.id) ?? status);
+    if (item.status === "rejected") returning.set(id, status);
+  }
+  return changeStatuses(ctx, [...returning].map(([id, status]) => ({ id, status })));
+}
+
+function changeStatuses(ctx: ServerContext, changes: readonly { id: string; status: StoryItemStatus }[]): StoryItem[] {
+  if (changes.length === 0) return [];
+  const updatedAt = ctx.now().toISOString();
+  const changed = ctx.db.transaction(() => changes.map((change) => setStoryItemStatus(ctx.db, { ...change, updatedAt })));
+  finishStoryChange(ctx);
+  return changed.filter((item) => item !== null);
 }
 
 // "Confirm all": every listed item that is still waiting, in one transaction and with one rebuild of the master
@@ -78,16 +121,6 @@ export function confirmStoryItems(ctx: ServerContext, itemIds: readonly string[]
   );
   finishStoryChange(ctx);
   return confirmed;
-}
-
-function decide(ctx: ServerContext, itemId: string, status: "confirmed" | "rejected"): StoryItem {
-  const existing = loadItemOrFail(ctx, itemId);
-  const updatedAt = ctx.now().toISOString();
-  const item = ctx.db.transaction(() =>
-    status === "confirmed" ? confirmOne(ctx, existing, updatedAt) : setStoryItemStatus(ctx.db, { id: itemId, status, updatedAt }),
-  );
-  finishStoryChange(ctx);
-  return item ?? loadItemOrFail(ctx, itemId);
 }
 
 // Confirming a suggested edit (a story run's better version of an existing line, #54) rewrites that line with the

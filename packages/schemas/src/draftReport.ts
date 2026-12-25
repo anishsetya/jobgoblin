@@ -37,11 +37,17 @@ export const StorySummary = z.object({
 });
 export type StorySummary = z.infer<typeof StorySummary>;
 
-// POST /api/story/confirm: confirm several waiting items in one go ("Confirm all").
-export const ConfirmStoryItemsRequest = z.object({
+// POST /api/story/confirm and /api/story/reject: several items of Your story in one go.
+export const StoryItemIdsRequest = z.object({
   ids: z.array(z.string().min(1)).min(1).max(500),
 });
-export type ConfirmStoryItemsRequest = z.infer<typeof ConfirmStoryItemsRequest>;
+export type StoryItemIdsRequest = z.infer<typeof StoryItemIdsRequest>;
+
+// POST /api/story/restore: bring left-out items back, each with the status it had (Undo) or as waiting (Bring back).
+export const RestoreStoryItemsRequest = z.object({
+  items: z.array(z.object({ id: z.string().min(1), status: z.enum(["pending", "confirmed"]) })).min(1).max(500),
+});
+export type RestoreStoryItemsRequest = z.infer<typeof RestoreStoryItemsRequest>;
 
 // POST /api/resumes/remake: make resumes again from Your story as it is now. With no ids, every resume
 // awaiting approval that was made before the last change to Your story.

@@ -91,6 +91,15 @@ describe("a story run's suggestions say only what the person said", () => {
     expect(added).toMatchObject({ status: "pending", parentId: NORTHWIND });
   });
 
+  it("marks a line written from the person's answers, so the page can say where it came from", () => {
+    const ctx = createTestContext();
+    const run = aStoryRunForNorthwind(ctx, { built: "The carrier rate importer" });
+
+    proposeAsStoryRun(ctx, run, [anAchievement({ text: "Wrote the carrier rate importer" })]);
+
+    expect(listStoryItems(ctx.db).find((item) => item.data.text === "Wrote the carrier rate importer")?.note).toBe("Claude wrote this from your answers.");
+  });
+
   it("refuses a stronger verb than the person used for their part", () => {
     const ctx = createTestContext();
     const run = aStoryRunForNorthwind(ctx, { built: "The carrier rate importer", part: "I contributed to it with two others" });
