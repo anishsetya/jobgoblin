@@ -36,6 +36,16 @@ describe("story items", () => {
     db.close();
   });
 
+  it("clears a run's note when the person edits the item, because the words are theirs now", () => {
+    const db = openTestDatabase();
+    insertStoryItem(db, { ...aStoryItem({ id: "exp-1" }), note: "This describes the company, not your work." });
+
+    const edited = updateStoryItem(db, { id: "exp-1", data: { text: "Ran the late shift", tools: [], numbers: [] }, keywords: [], updatedAt: "2026-12-25T00:00:00.000Z" });
+
+    expect(edited?.note ?? null).toBeNull();
+    db.close();
+  });
+
   it("returns null for an item that does not exist", () => {
     const db = openTestDatabase();
 

@@ -18,7 +18,10 @@ const PARENT_KINDS: readonly StoryItemKind[] = ["experience", "project"];
 const STORY_RUN_KINDS: readonly StoryItemKind[] = ["achievement", "skill"];
 
 export const EMPLOYER_LINE_NOTE =
-  "This describes your role, the company or a trait, not your work. Tell us what you did there (Tell us more), then edit or drop this line.";
+  "This describes your role, the company or a trait, not your work. Tell us what you did there (Tell us more), then edit this line or leave it out.";
+
+// On every line a story run writes, so the person sees where it came from before they confirm it (#86).
+export const FROM_ANSWERS_NOTE = "Claude wrote this from your answers.";
 
 // Who is proposing: the setup run reads the resume; a story run reads the interview for these jobs and projects.
 export type ProposalSource = { kind: "setup" } | { kind: "story"; roleIds: readonly string[] };
@@ -50,7 +53,7 @@ export function proposeStoryItems(
         keywords: item.keywords,
         createdAt: now,
         updatedAt: now,
-        note: item.note ?? noteFor(item),
+        note: item.note ?? noteFor(item, source),
         editOf: item.editOf,
       };
       insertStoryItem(ctx.db, storyItem);
@@ -70,8 +73,9 @@ function resolveParentId(ctx: ServerContext, item: ProposedStoryItem, idByTempId
   return item.parentId;
 }
 
-function noteFor(item: ProposedStoryItem): string | null {
-  return item.kind === "achievement" && describesEmployerNotWork(item.data.text) ? EMPLOYER_LINE_NOTE : null;
+function noteFor(item: ProposedStoryItem, source: ProposalSource): string | null {
+  if (item.kind === "achievement" && describesEmployerNotWork(item.data.text)) return EMPLOYER_LINE_NOTE;
+  return source.kind === "story" ? FROM_ANSWERS_NOTE : null;
 }
 
 function parentsFirst(items: readonly ProposedStoryItem[]): ProposedStoryItem[] {
