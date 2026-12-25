@@ -17,6 +17,7 @@ export * from "./salary";
 export * from "./softwareWork";
 export * from "./stateMachine";
 export * from "./stepText";
+export * from "./storyCheck";
 export * from "./storyStrength";
 export * from "./storyVersion";
 export * from "./strongVerbs";
