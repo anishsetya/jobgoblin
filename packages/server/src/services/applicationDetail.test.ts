@@ -59,6 +59,15 @@ describe("getApplicationDetail", () => {
         text: "Built a shipment-tracking API in Python and PostgreSQL that serves 2M requests a day",
       },
       { path: "sections.experience[1]", text: "Software Engineering Intern, Contoso Health" },
+      // Leaving out a job leaves out its lines too.
+      {
+        path: "sections.experience[1].bullets[0]",
+        text: "Designed a TypeScript service that syncs patient appointment data between two systems",
+      },
+      {
+        path: "sections.experience[1].bullets[1]",
+        text: "Wrote integration tests that raised coverage of the scheduling module from 55% to 85%",
+      },
     ]);
     expect(detail.actions).toMatchObject({ canApprove: false, canRequestEdit: true, canSkip: true });
   });
