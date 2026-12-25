@@ -1,4 +1,4 @@
-// Step 8: Finish. A short summary of what is ready, then one button. Finishing builds the person's main resume
+// Step 9: Finish. A short summary of what is ready, then one button. Finishing builds the person's main resume
 // from the confirmed items and marks setup complete; the next stop is Today. Spec: ARCHITECTURE.md D7.
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import { useFinishSetup } from "@/api/settings";
 import { useStory } from "@/api/story";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { SetupFrame } from "../SetupFrame";
+import { SETUP_STEP } from "../setupSteps";
 
 export function FinishStep() {
   const { t } = useTranslation();
@@ -20,7 +21,7 @@ export function FinishStep() {
 
   return (
     <SetupFrame
-      step={8}
+      step={SETUP_STEP.finish}
       title={t("setup:finish.title")}
       description={t("setup:finish.description")}
       continueLabel={t("setup:finish.action")}

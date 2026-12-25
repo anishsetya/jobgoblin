@@ -12,6 +12,38 @@
   "shortcuts": "Keys: A approve, E request an edit, S skip, J next, K previous.",
   "missingValues": "Add these before you approve: {{labels}}.",
   "addMissing": "Open Form answers",
+  "tailorNote": {
+    "title": "What the tailoring did",
+    "youAsked": "You asked:",
+    "remade": "Made again from Your story as it is now.",
+    "itSaid": "Claude's note:",
+    "missing": "Something it could not add because Your story does not have it?",
+    "addToStory": "Add it to Your story"
+  },
+  "notes": {
+    "title": "About this page",
+    "fill": "The resume fills {{percent}}% of the page.",
+    "kind": {
+      "short-page": "Short page.",
+      "lost-detail": "A detail was dropped.",
+      "review": "Reviewer's note."
+    },
+    "headerGaps": "The top of your resume has no {{parts}}.",
+    "gap": {
+      "location": "location",
+      "linkedin": "LinkedIn link",
+      "github": "GitHub link"
+    },
+    "openAnswers_one": "Add it in Form answers",
+    "openAnswers_other": "Add them in Form answers",
+    "noHeadline": "There is no headline under your name. A one-line summary helps a reader see your angle at once.",
+    "openStory": "Add a headline in Your story"
+  },
+  "outOfDate": {
+    "title": "This resume was made before your last change to Your story",
+    "body": "It may leave out an achievement you confirmed since, or use one you changed. Make it again to use Your story as it is now.",
+    "action": "Make it again"
+  },
   "untraced": {
     "title": "This resume uses something that is no longer in Your story",
     "description": "You dropped or changed these lines after the resume was made, so it can't be approved:",

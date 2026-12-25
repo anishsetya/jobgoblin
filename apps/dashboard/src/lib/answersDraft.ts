@@ -23,7 +23,8 @@ export type PlacesDraft = {
 export type AnswersDraft = {
   contact: { fullName: string; email: string; phone: string; location: string; linkedin: string; github: string; portfolio: string };
   employment: { currentEmployer: string; currentTitle: string; noticePeriod: string; earliestStartDate: string; yearsExperience: string };
-  compensation: { expectedBase: string };
+  // expectedBase is the answer for anywhere else; byRegion holds one per country, by country code.
+  compensation: { expectedBase: string; byRegion: Record<string, string> };
   eeo: { gender: string; raceEthnicity: string; veteranStatus: string; disability: string };
   places: PlacesDraft;
   regions: Record<string, RegionDraft>; // work authorization answers, by country code
@@ -69,6 +70,15 @@ function toTodo(text: string): string {
 function toOptional(text: string): string | undefined {
   const trimmed = text.trim();
   return trimmed === "" ? undefined : trimmed;
+}
+
+// An emptied country box is not saved, so that country reads the general answer again.
+function filledOnly(byRegion: Record<string, string>): Record<string, string> {
+  const filled: Record<string, string> = {};
+  for (const [code, text] of Object.entries(byRegion)) {
+    if (text.trim() !== "") filled[code] = text.trim();
+  }
+  return filled;
 }
 
 function fromYesNo(value: YesNoOrTodo): YesNoDraft {
@@ -121,7 +131,7 @@ export function draftFromProfile(response: Pick<ProfileResponse, "profile" | "ho
       earliestStartDate: fromTodo(employment.earliestStartDate),
       yearsExperience: fromTodo(employment.yearsExperience),
     },
-    compensation: { expectedBase: fromTodo(compensation.expectedBase) },
+    compensation: { expectedBase: fromTodo(compensation.expectedBase), byRegion: { ...compensation.byRegion } },
     eeo: { ...eeo },
     places,
     regions,
@@ -180,7 +190,7 @@ export function sectionsFromDraft(draft: AnswersDraft, savedProfile: Profile): D
       earliestStartDate: toTodo(draft.employment.earliestStartDate),
       yearsExperience: toTodo(draft.employment.yearsExperience),
     },
-    compensation: { expectedBase: toTodo(draft.compensation.expectedBase) },
+    compensation: { expectedBase: toTodo(draft.compensation.expectedBase), byRegion: filledOnly(draft.compensation.byRegion) },
     eeo: { ...draft.eeo },
     targets: { ...savedProfile.targets, regions: [...draft.places.regions], cities: [...draft.places.cities] },
   };

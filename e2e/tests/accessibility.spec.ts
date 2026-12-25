@@ -61,6 +61,7 @@ for (const colorScheme of SCHEMES) {
           ready: () => expect(page.getByRole("button", { name: "Tailor a resume" })).toBeVisible(),
         },
         { name: "Profile: Your story", path: "/profile/story", ready: () => expect(page.getByRole("tab", { name: "Your story", selected: true })).toBeVisible() },
+        { name: "Profile: Main resume", path: "/profile/resume", ready: () => expect(page.getByRole("heading", { name: "Experience" })).toBeVisible() },
         { name: "Profile: Form answers", path: "/profile/answers", ready: () => expect(page.getByLabel("Full name")).toBeVisible() },
         { name: "Profile: Targets", path: "/profile/targets", ready: () => expect(page.getByLabel("Job titles you want")).toBeVisible() },
         { name: "Profile: Banned words", path: "/profile/banned", ready: () => expect(page.getByRole("textbox", { name: "Banned words" })).toBeVisible() },
@@ -138,9 +139,10 @@ for (const colorScheme of SCHEMES) {
         { number: 3, title: "Choose your folder" },
         { number: 4, title: "Add your resume" },
         { number: 5, title: "Your story" },
-        { number: 6, title: "Form answers" },
-        { number: 7, title: "Your targets" },
-        { number: 8, title: "You are ready" },
+        { number: 6, title: "Tell us more" },
+        { number: 7, title: "Form answers" },
+        { number: 8, title: "Your targets" },
+        { number: 9, title: "You are ready" },
       ];
 
       await page.goto(server.url);

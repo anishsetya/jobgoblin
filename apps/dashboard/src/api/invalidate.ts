@@ -25,6 +25,7 @@ export function invalidateProfileData(queryClient: QueryClient): Promise<void> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.profile() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.story() }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.masterResume() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.application() }),
     queryClient.invalidateQueries({ queryKey: queryKeys.today() }),
   ]).then(() => undefined);

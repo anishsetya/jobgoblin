@@ -130,6 +130,35 @@ describe("parseStreamLine", () => {
   });
 });
 
+describe("tool results (#27)", () => {
+  function userLine(content: unknown): string {
+    return JSON.stringify({ type: "user", message: { role: "user", content } });
+  }
+
+  it("sees a call Claude Code refused because its input could not be read", () => {
+    const line = userLine([
+      {
+        type: "tool_result",
+        tool_use_id: "toolu_1",
+        is_error: true,
+        content: "<tool_use_error>InputValidationError: mcp__jobgoblin__submit_resume_draft was called with input that could not be parsed as JSON.</tool_use_error>",
+      },
+    ]);
+
+    expect(parseStreamLine(line)).toEqual({ kind: "tool-results", results: [{ isError: true, isUnreadableInput: true }] });
+  });
+
+  it("tells a server's own refusal apart from an unreadable call", () => {
+    const line = userLine([{ type: "tool_result", tool_use_id: "toolu_2", is_error: true, content: [{ type: "text", text: "pages: too long" }] }]);
+
+    expect(parseStreamLine(line)).toEqual({ kind: "tool-results", results: [{ isError: true, isUnreadableInput: false }] });
+  });
+
+  it("reads a user line with plain text as nothing in particular", () => {
+    expect(parseStreamLine(userLine("hello"))).toEqual({ kind: "other" });
+  });
+});
+
 describe("checkInitEvent", () => {
   const ALLOWED = ["mcp__jobgoblin__next_task", "mcp__jobgoblin__complete_task"];
 

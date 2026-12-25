@@ -8,7 +8,7 @@
 // Spec: ARCHITECTURE.md section 8.5.
 import type { Application, Approval, ApproveRequest, Job, ResumeShortId, ResumeVersion } from "@jobgoblin/schemas";
 import { findBannedTerms, headerHash, requiredMissing, sha256Hex } from "@jobgoblin/core";
-import { readPdf, TEMPLATE_VERSION } from "@jobgoblin/render";
+import { readPdf } from "@jobgoblin/render";
 import {
   findApprovedPdfForVersion,
   getLiveApproval,
@@ -152,6 +152,8 @@ async function freezeFinalPdf(ctx: ServerContext, resume: CurrentResume): Promis
     body: resume.stored.body,
     storyItems: listStoryItems(ctx.db),
     versionId: resume.versionId,
+    templateVersion: resume.look.templateVersion,
+    style: resume.look.style,
   });
   const { pages, text } = await readPdf(bytes);
   if (pages !== 1) {
@@ -255,7 +257,8 @@ function switchToCurrentResumeVersion(ctx: ServerContext, application: Applicati
     shortId,
     body: resume.stored.body,
     headerHash: headerHash(resume.header),
-    templateVersion: TEMPLATE_VERSION,
+    templateVersion: resume.look.templateVersion,
+    styleId: resume.look.styleId,
     createdAt: ctx.now().toISOString(),
   };
   insertResumeVersionIfNew(ctx.db, version);

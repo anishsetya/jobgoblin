@@ -7,7 +7,7 @@
 // until the box is changed, and a warning about a saved value (an email address with no "@") while the box
 // still holds it.
 // Spec: PRD P3 and P4.
-import type { ProfileResponse, ProfileWarning } from "@jobgoblin/schemas";
+import { EEO_CHOICES, type ProfileResponse, type ProfileWarning } from "@jobgoblin/schemas";
 import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiProblem } from "@/api/client";
@@ -25,6 +25,7 @@ import {
   type YesNoDraft,
 } from "@/lib/answersDraft";
 import { AnswerTextField } from "./AnswerTextField";
+import { EeoChoiceField } from "./EeoChoiceField";
 import { ErrorNotice } from "./ErrorNotice";
 import { LineListField } from "./LineListField";
 import { Button } from "./ui/Button";
@@ -51,13 +52,8 @@ const EMPLOYMENT_FIELDS: TextFieldSpec[] = [
   { group: "employment", field: "earliestStartDate", isRequired: true },
   { group: "employment", field: "yearsExperience", isRequired: true },
 ];
-const PAY_FIELDS: TextFieldSpec[] = [{ group: "compensation", field: "expectedBase", isRequired: true }];
-const EEO_FIELDS: TextFieldSpec[] = [
-  { group: "eeo", field: "gender", isRequired: true },
-  { group: "eeo", field: "raceEthnicity", isRequired: true },
-  { group: "eeo", field: "veteranStatus", isRequired: true },
-  { group: "eeo", field: "disability", isRequired: true },
-];
+const GENERAL_PAY_FIELD: TextFieldSpec = { group: "compensation", field: "expectedBase", isRequired: true };
+const EEO_QUESTIONS = ["gender", "raceEthnicity", "veteranStatus", "disability"] as const;
 
 // "contact.email": how the server names a box (ApiError.field, ProfileWarning).
 function fieldKey(spec: TextFieldSpec): string {
@@ -128,6 +124,14 @@ export function FormAnswersEditor({ profileResponse, saveLabel, onSaved }: FormA
   function setCities(cities: string[]): void {
     edited();
     setDraft((current) => withCities(current, cities, homeRegion));
+  }
+
+  function setCountrySalary(code: string, value: string): void {
+    edited();
+    setDraft((current) => ({
+      ...current,
+      compensation: { ...current.compensation, byRegion: { ...current.compensation.byRegion, [code]: value } },
+    }));
   }
 
   function setRegionAnswer(code: string, question: keyof RegionDraft, value: YesNoDraft): void {
@@ -226,6 +230,50 @@ export function FormAnswersEditor({ profileResponse, saveLabel, onSaved }: FormA
     );
   }
 
+  // One salary box for each country asked about, since a form wants the amount in its own currency, and one
+  // for anywhere else when "Somewhere else" is chosen or no country is.
+  function renderPay() {
+    const asksElsewhere = shownCountries.length === 0 || draft.places.regions.includes("OTHER");
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {shownCountries.map((code) => (
+          <AnswerTextField
+            key={code}
+            label={t("profile:answers.pay.inCountry", { country: countryName(code) })}
+            hint={t(`profile:answers.pay.hint.${code}`, { defaultValue: t("profile:answers.pay.hint.other") })}
+            value={draft.compensation.byRegion[code] ?? ""}
+            onChange={(next) => setCountrySalary(code, next)}
+          />
+        ))}
+        {asksElsewhere && (
+          <AnswerTextField
+            label={shownCountries.length === 0 ? t("profile:answers.fields.compensation.expectedBase") : t("profile:answers.pay.elsewhere")}
+            hint={t("profile:answers.pay.hint.other")}
+            value={textOf(draft, GENERAL_PAY_FIELD)}
+            error={refusalFor(GENERAL_PAY_FIELD)}
+            onChange={(next) => setText("compensation", "expectedBase", next)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  function renderEeo() {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {EEO_QUESTIONS.map((question) => (
+          <EeoChoiceField
+            key={question}
+            label={t(`profile:answers.fields.eeo.${question}`)}
+            choices={EEO_CHOICES[question]}
+            value={draft.eeo[question]}
+            onChange={(next) => setText("eeo", question, next)}
+          />
+        ))}
+      </div>
+    );
+  }
+
   function renderCountryQuestions(code: string) {
     const region = draft.regions[code];
     if (region === undefined) return null;
@@ -303,9 +351,11 @@ export function FormAnswersEditor({ profileResponse, saveLabel, onSaved }: FormA
       </Card>
 
       <Card title={t("profile:answers.sections.employment")}>{renderTextFields(EMPLOYMENT_FIELDS)}</Card>
-      <Card title={t("profile:answers.sections.pay")}>{renderTextFields(PAY_FIELDS)}</Card>
+      <Card title={t("profile:answers.sections.pay")} description={t("profile:answers.pay.description")}>
+        {renderPay()}
+      </Card>
       <Card title={t("profile:answers.sections.eeo")} description={t("profile:answers.eeoHint")}>
-        {renderTextFields(EEO_FIELDS)}
+        {renderEeo()}
       </Card>
 
       <div className="flex flex-wrap items-center gap-3">

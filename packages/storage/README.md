@@ -20,9 +20,10 @@ Each file in `src/tables/` is plain exported functions that take `db` first and 
 | File | Tables | What it holds |
 | --- | --- | --- |
 | `profile.ts` | `profile` | The seven profile sections, with schema defaults for sections never saved |
-| `story.ts` | `story_items` | Your story: experiences, projects, achievements, skills, headlines |
+| `story.ts` | `story_items` | Your story: experiences, projects, achievements, skills, headlines, summaries |
 | `masterResume.ts` | `master_resume` | The default one-page resume built when setup finishes (one row) |
 | `uploads.ts` | `uploads` | The redacted text of the uploaded resume and LinkedIn PDF |
+| `resumeStyles.ts` | `resume_styles`, `resume_layout` | The look read from each uploaded PDF resume (no text), and which layout new resumes use |
 | `companies.ts` | `companies` | Watched companies and their status |
 | `jobs.ts` | `jobs` | Every job seen; unseen and unfiltered jobs for a hunt; mark seen; same role by dedupe key; every job not shown yet, and its filter reason, so a change of targets can check them again |
 | `feedCache.ts` | `feed_cache` | The last response of each feed URL (ETag, Last-Modified) |

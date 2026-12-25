@@ -1,6 +1,8 @@
 // Setup: importing the person's resume (and an optional LinkedIn PDF), and finishing the wizard.
 // The contact details are taken out of the resume text by code before any run sees it (decision D10): what
 // was found fills the empty contact fields, and the run reads the text with {placeholders} in their place.
+// The look of an uploaded PDF resume (font, sizes, colors, spacing; never its text) is read too, so resumes can be
+// laid out the way the person's is (ARCHITECTURE.md section 8.1).
 // Spec: ARCHITECTURE.md decisions D7 and D10, and section 11 (POST /api/import-resume, POST /api/setup/finish).
 import path from "node:path";
 import {
@@ -11,7 +13,7 @@ import {
   type UploadKind,
   TODO,
 } from "@jobgoblin/schemas";
-import { buildMasterResume, redactContactDetails } from "@jobgoblin/core";
+import { redactContactDetails } from "@jobgoblin/core";
 import { extractResumeText, ResumeFileError } from "@jobgoblin/render";
 import {
   getProfileSection,
@@ -20,13 +22,15 @@ import {
   listRunsByStatus,
   listStoryItemsByStatus,
   newId,
-  saveMasterResume,
+  saveUploadedLook,
   saveProfileSection,
   setSetting,
   type Upload,
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceProfileChange, saveChangesSoon } from "./changes";
+import { rebuildMasterResume } from "./masterResume";
+import { readLook } from "./resumeLayout";
 import { voidChangedApprovals } from "./approvalVoiding";
 import { queueRun } from "./runs";
 import { getSettingsResponse } from "./settings";
@@ -54,6 +58,7 @@ export async function importResume(ctx: ServerContext, upload: ResumeUpload): Pr
     uploadedAt: ctx.now().toISOString(),
   });
   fillEmptyContactFields(ctx, found);
+  if (upload.kind === "resume") saveUploadedLook(ctx.db, await readLook(ctx, upload.bytes, fileName), ctx.now().toISOString());
 
   // The LinkedIn file only adds to what the resume says, so the run waits for the resume.
   if (upload.kind === "linkedin") return { runId: null };
@@ -132,15 +137,28 @@ function neutralFileName(upload: Upload): string {
 }
 
 // The last step of the wizard: the master resume is built from the confirmed items, and setup is done.
+// Setup can't finish while Your story has items waiting: an achievement left pending never reaches a
+// resume, and a person who finished with every achievement pending got resumes with no bullets at all.
 export function finishSetup(ctx: ServerContext): SettingsResponse {
   if (ctx.folder === null) {
     throw unavailable("no-person-folder", "Choose where Jobgoblin keeps your files first.", "Go back to the folder step.");
   }
-  const confirmed = listStoryItemsByStatus(ctx.db, "confirmed");
-  saveMasterResume(ctx.db, buildMasterResume(confirmed), ctx.now().toISOString());
+  refuseWhileStoryIsWaiting(ctx);
+  rebuildMasterResume(ctx);
   setSetting(ctx.db, "setupComplete", true);
 
   ctx.bus.emit({ type: "needs-you.changed" });
   saveChangesSoon(ctx); // the first backup and tracker file of a finished setup
   return getSettingsResponse(ctx);
+}
+
+function refuseWhileStoryIsWaiting(ctx: ServerContext): void {
+  const waiting = listStoryItemsByStatus(ctx.db, "pending").length;
+  if (waiting > 0) {
+    const items = waiting === 1 ? "1 item in Your story is" : `${waiting} items in Your story are`;
+    throw invalid("story-waiting", `${items} still waiting. Only confirmed items are used in a resume.`, "Go back to Your story and confirm or drop each one.");
+  }
+  if (listStoryItemsByStatus(ctx.db, "confirmed").length === 0) {
+    throw invalid("story-empty", "Nothing in Your story is confirmed, so a resume would be empty.", "Go back to Your story and confirm what is true.");
+  }
 }

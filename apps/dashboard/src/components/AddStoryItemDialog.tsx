@@ -1,4 +1,4 @@
-// "Add to your story": a skill, a headline, or an achievement under one of the person's jobs or projects.
+// "Add to your story": a skill, a headline, a summary, or an achievement under one of the person's jobs or projects.
 // Things the person adds themselves are theirs to vouch for; they still appear in the list to be edited or dropped.
 import type { StoryItem, StoryItemKind } from "@jobgoblin/schemas";
 import { useState, type FormEvent } from "react";
@@ -12,8 +12,8 @@ import { Field } from "./ui/Field";
 import { Select } from "./ui/Select";
 import { Textarea } from "./ui/Textarea";
 
-type AddableKind = Extract<StoryItemKind, "skill" | "headline" | "achievement">;
-const ADDABLE_KINDS: readonly AddableKind[] = ["skill", "achievement", "headline"];
+type AddableKind = Extract<StoryItemKind, "skill" | "headline" | "summary" | "achievement">;
+const ADDABLE_KINDS: readonly AddableKind[] = ["skill", "achievement", "headline", "summary"];
 
 export function AddStoryItemDialog({ items }: { items: StoryItem[] }) {
   const { t } = useTranslation();

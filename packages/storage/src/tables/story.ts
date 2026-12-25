@@ -15,6 +15,9 @@ function toStoryItem(row: Row): StoryItem {
     keywords: jsonColumn(row, "keywords"),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    // Set only when there is one, so an ordinary item reads back exactly as it was saved.
+    ...(row.note === null || row.note === undefined ? {} : { note: row.note }),
+    ...(row.edit_of === null || row.edit_of === undefined ? {} : { editOf: row.edit_of }),
   });
 }
 
@@ -23,10 +26,13 @@ export function insertStoryItem(db: Database, item: StoryItem): void {
   const valid = StoryItem.parse(item);
   db.sqlite
     .prepare(
-      `INSERT INTO story_items (id, kind, parent_id, status, data, keywords, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO story_items (id, kind, parent_id, status, data, keywords, created_at, updated_at, note, edit_of)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(valid.id, valid.kind, valid.parentId, valid.status, toJson(valid.data), toJson(valid.keywords), valid.createdAt, valid.updatedAt);
+    .run(
+      valid.id, valid.kind, valid.parentId, valid.status, toJson(valid.data), toJson(valid.keywords),
+      valid.createdAt, valid.updatedAt, valid.note ?? null, valid.editOf ?? null,
+    );
 }
 
 export function getStoryItem(db: Database, id: string): StoryItem | null {
@@ -75,4 +81,10 @@ export function setStoryItemStatus(db: Database, change: StoryItemStatusChange):
     .prepare("UPDATE story_items SET status = ?, updated_at = ? WHERE id = ?")
     .run(change.status, change.updatedAt, change.id);
   return getStoryItem(db, change.id);
+}
+
+// A suggested edit is removed once it has been applied to the item it improves (or that item is gone).
+// Only a pending suggestion with no achievements under it can be removed, so nothing a resume uses goes away.
+export function deleteSuggestedEdit(db: Database, id: string): void {
+  db.sqlite.prepare("DELETE FROM story_items WHERE id = ? AND edit_of IS NOT NULL AND status = 'pending'").run(id);
 }

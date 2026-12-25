@@ -12,7 +12,7 @@ export type Band = z.infer<typeof Band>;
 export const FitInput = z.object({
   jobId: z.string(),
   score: z.number().int().min(0).max(100),
-  track: z.string().describe("The track this job belongs to, such as backend, ai, platform or fde."),
+  track: z.string().describe("The track this job belongs to, one of the person's tracks or a short label such as backend, nursing or sales."),
   mustHaves: z.array(z.string()).default([]).describe("The posting's must-have skills and keywords."),
   gaps: z.array(z.string()).default([]).describe("Must-haves that Your story does not show."),
   flags: z.array(z.string()).default([]).describe("Risks worth the person's attention, in plain words."),
@@ -27,7 +27,7 @@ export const FitInput = z.object({
     .default(null)
     .describe(
       "Plain-words reason if the job must be skipped whatever its score " +
-        "(not a software role, posting closed, ...), else null.",
+        "(a role the person avoids, posting closed, ...), else null.",
     ),
 });
 export type FitInput = z.infer<typeof FitInput>;

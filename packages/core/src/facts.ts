@@ -71,6 +71,14 @@ function compileTerms(kind: "tool" | "name", terms: readonly string[]): TermMatc
   return matchers;
 }
 
+// Whether the text names the term as a whole word or phrase, with the same rules the truth trace uses.
+// The tailoring plan checks use it, so "covered" and "on the resume" mean the same thing as a fact does.
+export function mentionsTerm(text: string, term: string): boolean {
+  const normalized = normalizeSpaces(term);
+  if (normalized === "") return false;
+  return wholeTermPattern(normalized).test(text);
+}
+
 // "Go" and "REST" are everyday words, and one or two letters match too much, so those must be written
 // exactly as listed. Other terms ignore case. A term is a whole word: "Java" does not match "JavaScript".
 // "&" stops "R" matching in "R&D"; "+" and "#" stop "C" matching in "C++" and "C#".

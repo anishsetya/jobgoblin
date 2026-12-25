@@ -16,6 +16,7 @@ GlobalWorkerOptions.workerSrc = import.meta.resolve("pdfjs-dist/legacy/build/pdf
 export async function withOpenPdf<T>(
   bytes: Uint8Array,
   useDocument: (document: PDFDocumentProxy) => Promise<T>,
+  options: { fontNames?: boolean } = {},
 ): Promise<T> {
   const loadingTask = getDocument({
     // pdf.js takes ownership of the array it is given, so hand it a copy and keep the caller's bytes intact.
@@ -24,6 +25,8 @@ export async function withOpenPdf<T>(
     // (Older pdf.js versions had an `isEvalSupported` switch to stop crafted fonts from running generated
     // code. Version 6 no longer generates code at all, so a crafted upload has nothing to trigger.)
     verbosity: 0,
+    // Keeps each font's real name ("AAAAAA+Calibri-Bold"), which reading a resume's style needs.
+    fontExtraProperties: options.fontNames === true,
   });
 
   try {

@@ -30,12 +30,15 @@ export function ResumePreview({ header, body, storyItems, diff }: ResumePreviewP
 
   return (
     <div className="space-y-2">
-      <p className="text-sm text-muted">
-        <span className="mr-1 border-l-2 border-accent bg-band-great px-1.5 text-band-great-text">
-          {t("common:resumePreview.legendSample")}
-        </span>
-        {t("common:resumePreview.legend")}
-      </p>
+      {/* The legend explains the highlight, so it shows only when a line is highlighted (#32). */}
+      {rewordedSources.size > 0 && (
+        <p className="text-sm text-muted">
+          <span className="mr-1 border-l-2 border-accent bg-band-great px-1.5 text-band-great-text">
+            {t("common:resumePreview.legendSample")}
+          </span>
+          {t("common:resumePreview.legend")}
+        </p>
+      )}
 
       {/* "paper" keeps the sheet white in dark mode too: it stands for a printed page. */}
       <article
@@ -53,6 +56,15 @@ export function ResumePreview({ header, body, storyItems, diff }: ResumePreviewP
           <p className="mt-4">
             <ResumeText text={body.headline.text} isReworded={rewordedSources.has(body.headline.src)} />
           </p>
+        )}
+
+        {body.summary !== undefined && body.summary !== null && (
+          <>
+            <SectionTitle>{t("common:resumePreview.summary")}</SectionTitle>
+            <p>
+              <ResumeText text={body.summary.text} isReworded={rewordedSources.has(body.summary.src)} />
+            </p>
+          </>
         )}
 
         <SectionTitle>{t("common:resumePreview.experience")}</SectionTitle>

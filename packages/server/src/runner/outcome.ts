@@ -13,6 +13,7 @@ export const OUTCOME_MESSAGES = {
   cancelled: "This run was cancelled",
   stopped: "This run stopped before finishing",
   stoppedForSafety: "This run was stopped for safety",
+  stoppedForUnreadableCalls: "This run was stopped because Claude kept sending requests that could not be read",
   usageLimit: "Your Claude plan limit is reached",
   signedOut: "Sign in with Claude again",
   notInstalled: "Claude Code is not installed",

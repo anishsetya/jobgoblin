@@ -31,6 +31,7 @@ const EXTRA_FIELDS: Record<StoryItemKind, readonly DraftField[]> = {
   achievement: ["tools", "numbers"],
   skill: [],
   headline: [],
+  summary: [],
 };
 
 function draftFrom(item: StoryItem): Draft {

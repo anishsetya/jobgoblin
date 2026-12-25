@@ -21,6 +21,8 @@ export type ScriptSession = {
   // Calls a tool that must succeed and returns its data. A refusal ends the run with an error.
   callForData<Name extends ToolName>(tool: Name, input: ToolInput<Name>): Promise<ToolOutput<Name>>;
   toolCallCount(): number;
+  // Plays a call Claude Code refuses as unreadable (#27): a turn is used, the server hears nothing.
+  sendUnreadableCall(tool: ToolName): void;
 };
 
 // Slow mode gives a cancel test time to press Cancel while the run is still going.
@@ -83,6 +85,11 @@ export function createScriptSession(parts: SessionParts): ScriptSession {
     call,
     callForData,
     toolCallCount: () => toolCalls,
+    sendUnreadableCall(tool) {
+      if (parts.maxTurns !== null && toolCalls >= parts.maxTurns) throw new MaxTurnsReached(parts.maxTurns);
+      toolCalls += 1;
+      parts.printer.printUnreadableToolCall(mcpToolName(tool));
+    },
   };
 }
 

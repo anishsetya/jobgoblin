@@ -1,7 +1,8 @@
 // One application: its detail, its resume PDF, and every decision the person can make about it.
 // GET /api/apps/:id, GET /api/apps/:id/resume.pdf?version=, and POST approve, skip, undo-skip, withdraw,
-// request-edit, tailor, ask, status, submitted.
-import { ApproveRequest, StatusChangeRequest, SubmittedRequest } from "@jobgoblin/schemas";
+// request-edit, tailor, ask, status, submitted; and POST /api/resumes/remake, to make resumes again after a change
+// to Your story.
+import { ApproveRequest, RemakeResumesRequest, StatusChangeRequest, SubmittedRequest } from "@jobgoblin/schemas";
 import { Hono } from "hono";
 import type { ServerContext } from "../../context";
 import { startAsk } from "../../services/askRuns";
@@ -10,7 +11,7 @@ import { getApplicationDetail } from "../../services/applicationDetail";
 import { changeStatus, skipApplication, undoSkip, withdrawApplication } from "../../services/decisions";
 import { getResumePdf } from "../../services/resumePdf";
 import { markSubmitted } from "../../services/submissions";
-import { requestEdit, requestTailor } from "../../services/tailoring";
+import { remakeResumes, requestEdit, requestTailor } from "../../services/tailoring";
 import { NoteBody, OptionalNoteBody, QuestionBody } from "../requestBodies";
 import { parseJsonBody } from "../validation";
 
@@ -49,6 +50,11 @@ export function applicationRoutes(ctx: ServerContext): Hono {
   });
 
   routes.post("/apps/:id/tailor", (c) => c.json(requestTailor(ctx, c.req.param("id"))));
+
+  routes.post("/resumes/remake", async (c) => {
+    const request = await parseJsonBody(c, RemakeResumesRequest);
+    return c.json(remakeResumes(ctx, request.applicationIds));
+  });
 
   routes.post("/apps/:id/ask", async (c) => {
     const { question } = await parseJsonBody(c, QuestionBody);
