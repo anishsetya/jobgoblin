@@ -19,8 +19,8 @@ export function AnswersList({ answers, state }: { answers: Answer[]; state: Answ
     <ul className="space-y-5">
       {answers.map((answer) => (
         <li key={answer.question} className="space-y-1">
-          <h3 className="text-sm font-medium">{answer.question}</h3>
-          <p className="text-sm whitespace-pre-wrap">{answer.answer}</p>
+          <h3 className="text-sm font-bold">{answer.question}</h3>
+          <p className="whitespace-pre-wrap">{answer.answer}</p>
           <CopyButton text={answer.answer} label={answer.question} />
         </li>
       ))}

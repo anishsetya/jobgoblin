@@ -17,8 +17,8 @@ export function StoryWaitingNotice() {
   const hasConfirmedAchievement = items.some((item) => item.kind === "achievement" && item.status === "confirmed");
 
   return (
-    <div role="status" className="space-y-2 rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
-      <p className="font-medium">{t("common:storyWaiting.title", { count: waitingCount })}</p>
+    <div role="status" className="space-y-2 rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
+      <p className="font-bold">{t("common:storyWaiting.title", { count: waitingCount })}</p>
       <p>
         {hasConfirmedAchievement ? t("common:storyWaiting.someConfirmed") : t("common:storyWaiting.noAchievements")}
       </p>

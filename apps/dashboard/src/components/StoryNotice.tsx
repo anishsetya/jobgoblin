@@ -8,7 +8,7 @@ import { useRemakeResumes } from "@/api/applications";
 import { ErrorNotice } from "./ErrorNotice";
 import { Button } from "./ui/Button";
 
-const NOTICE_CLASSES = "space-y-2 rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag";
+const NOTICE_CLASSES = "space-y-2 rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag";
 
 function OpenStoryLink() {
   const { t } = useTranslation();
@@ -33,7 +33,7 @@ export function StoryNotice({ summary }: { summary: StorySummary }) {
     <>
       {(hasNoAchievements || hasWaiting) && (
         <div role="status" className={NOTICE_CLASSES}>
-          <p className="font-medium">
+          <p className="font-bold">
             {hasNoAchievements ? t("common:storyNotice.onHoldTitle") : t("common:storyWaiting.title", { count: summary.waiting })}
           </p>
           <p>{hasNoAchievements ? t("common:storyNotice.onHold") : t("common:storyWaiting.someConfirmed")}</p>
@@ -42,7 +42,7 @@ export function StoryNotice({ summary }: { summary: StorySummary }) {
       )}
       {hasOutOfDate && (
         <div role="status" className={NOTICE_CLASSES}>
-          <p className="font-medium">{t("common:storyNotice.outOfDateTitle", { count: summary.outOfDateResumes })}</p>
+          <p className="font-bold">{t("common:storyNotice.outOfDateTitle", { count: summary.outOfDateResumes })}</p>
           <p>{t("common:storyNotice.outOfDate")}</p>
           <Button size="small" disabled={remake.isPending} onClick={() => remake.mutate(undefined)}>
             {t("common:storyNotice.remakeAll", { count: summary.outOfDateResumes })}

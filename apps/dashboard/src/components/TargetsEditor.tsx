@@ -89,7 +89,7 @@ export function TargetsEditor({ profileResponse, saveLabel, onSaved }: TargetsEd
       </Card>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="accent" disabled={saveSection.isPending}>
+        <Button type="submit" variant="primary" disabled={saveSection.isPending}>
           {saveSection.isPending ? t("common:actions.saving") : saveLabel}
         </Button>
         {hasSaved && (
@@ -113,22 +113,22 @@ function FromFormAnswers({ profileResponse }: { profileResponse: ProfileResponse
   return (
     <div className="space-y-2">
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="font-medium">{t("profile:targets.where")}</dt>
+        <dt className="font-bold">{t("profile:targets.where")}</dt>
         <dd>{places.length > 0 ? places.join(", ") : t("profile:targets.whereAnywhere")}</dd>
         {cities.length > 0 && (
           <>
-            <dt className="font-medium">{t("profile:targets.cities")}</dt>
+            <dt className="font-bold">{t("profile:targets.cities")}</dt>
             <dd>{cities.join(", ")}</dd>
           </>
         )}
-        <dt className="font-medium">{t("profile:targets.years")}</dt>
+        <dt className="font-bold">{t("profile:targets.years")}</dt>
         <dd>
           {experience === null
             ? t("profile:targets.yearsDefault", { limit })
             : t("profile:targets.yearsFromExperience", { limit, experience })}
         </dd>
       </dl>
-      <p className="text-xs text-muted">{t("profile:targets.fromAnswers")}</p>
+      <p className="text-sm text-muted">{t("profile:targets.fromAnswers")}</p>
     </div>
   );
 }

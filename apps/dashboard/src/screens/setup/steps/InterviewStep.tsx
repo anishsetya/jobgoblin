@@ -39,7 +39,7 @@ export function InterviewStep() {
         {roles.map((role) => {
           const interview: StoryInterview = interviewById.get(role.id) ?? { itemId: role.id, answers: { built: "", tools: "", scale: "", part: "", outcome: "" }, updatedAt: null };
           return (
-            <div key={role.id} className="rounded-lg border border-line bg-surface p-4">
+            <div key={role.id} className="rounded-card bg-surface p-6 shadow-card">
               <StoryInterviewForm item={role} interview={interview} />
             </div>
           );
@@ -55,7 +55,7 @@ export function InterviewStep() {
         <StorySuggestionsButton itemIds={answeredIds} label={t("setup:interview.suggest")} />
         {waitingCount > 0 && (
           <section className="space-y-3" aria-labelledby="interview-suggestions-heading">
-            <h2 id="interview-suggestions-heading" className="text-base font-semibold">
+            <h2 id="interview-suggestions-heading" className="heading-section">
               {t("setup:interview.suggestions", { count: waitingCount })}
             </h2>
             <p className="text-sm">{t("setup:interview.decide")}</p>

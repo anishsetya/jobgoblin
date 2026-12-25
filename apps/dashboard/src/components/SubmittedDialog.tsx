@@ -72,7 +72,7 @@ export function SubmittedDialog({ open, onOpenChange, approval, onSubmitted }: S
       footer={
         <>
           <Button onClick={() => onOpenChange(false)}>{t("common:actions.cancel")}</Button>
-          <Button type="submit" form="submitted" variant="accent" disabled={!canSend || markSubmitted.isPending}>
+          <Button type="submit" form="submitted" variant="primary" disabled={!canSend || markSubmitted.isPending}>
             {markSubmitted.isPending ? t("apply:submitted.saving") : t("apply:submitted.save")}
           </Button>
         </>
@@ -97,7 +97,7 @@ export function SubmittedDialog({ open, onOpenChange, approval, onSubmitted }: S
         </Field>
 
         {isDifferentFile && (
-          <div className="space-y-2 rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
+          <div className="space-y-2 rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
             <p>{t("apply:submitted.differentFile")}</p>
             <Checkbox
               label={t("apply:submitted.recordAnyway")}

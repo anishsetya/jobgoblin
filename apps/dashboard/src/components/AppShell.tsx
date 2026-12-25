@@ -10,11 +10,12 @@ import { useTranslation } from "react-i18next";
 import { useFocusOnNavigation } from "@/lib/focusOnNavigation";
 import { ConnectionBanner } from "./ConnectionBanner";
 import { LoadingNote } from "./LoadingNote";
+import { Wordmark } from "./Wordmark";
 
 // Applied to every sidebar link; TanStack Router marks the link of the current screen with data-status="active".
 const NAV_LINK_CLASSES =
-  "flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted hover:bg-surface-muted hover:text-text " +
-  "data-[status=active]:bg-surface-muted data-[status=active]:font-medium data-[status=active]:text-text";
+  "flex min-h-11 items-center gap-2.5 rounded-full px-4 text-sm font-semibold text-soft hover:bg-surface-muted " +
+  "data-[status=active]:bg-ink data-[status=active]:font-bold data-[status=active]:text-page";
 
 export function AppShell() {
   const { t } = useTranslation();
@@ -31,14 +32,14 @@ export function AppShell() {
       <a
         href="#main"
         onClick={skipToMain}
-        className="sr-only z-50 rounded-md bg-surface p-3 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-full bg-ink px-5 py-3 text-sm font-bold text-page focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         {t("common:skipToContent")}
       </a>
 
-      <div className="border-b border-line bg-surface md:border-r md:border-b-0">
+      <div>
         <div className="px-4 py-4 md:sticky md:top-0 md:py-6">
-          <p className="mb-3 px-3 text-base font-semibold">{t("common:appName")}</p>
+          <Wordmark className="mb-4 px-4" />
           <nav aria-label={t("common:nav.label")}>
             <ul className="flex gap-1 overflow-x-auto md:flex-col">
               <li>

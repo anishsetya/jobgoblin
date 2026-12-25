@@ -30,13 +30,13 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-overlay" />
         <RadixDialog.Content
           {...withoutDescription}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-line bg-surface p-6"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-panel bg-surface p-7 shadow-dialog"
         >
           <div className="mb-4 flex items-start justify-between gap-4">
-            <RadixDialog.Title className="text-lg font-semibold">{title}</RadixDialog.Title>
+            <RadixDialog.Title className="heading-section">{title}</RadixDialog.Title>
             <RadixDialog.Close asChild>
-              <Button variant="ghost" size="small" aria-label={t("common:actions.close")}>
-                <X aria-hidden="true" className="size-4" />
+              <Button variant="quiet" size="small" className="-mt-2 -mr-2 w-11 px-0" aria-label={t("common:actions.close")}>
+                <X aria-hidden="true" className="size-5" />
               </Button>
             </RadixDialog.Close>
           </div>

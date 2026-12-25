@@ -44,13 +44,13 @@ export function Field({ label, hint, error, warning, badge, className, children 
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={id} className="text-sm font-medium">
+        <label htmlFor={id} className="text-sm font-bold">
           {label}
         </label>
         {badge}
       </div>
       {hint !== undefined && (
-        <p id={hintId} className="text-xs text-muted">
+        <p id={hintId} className="max-w-reading text-sm text-muted">
           {hint}
         </p>
       )}

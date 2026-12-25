@@ -23,12 +23,12 @@ export function StoryTab() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">{t("profile:story.intro")}</p>
+        <p className="max-w-reading text-muted">{t("profile:story.intro")}</p>
         <AddStoryItemDialog items={items} />
       </div>
 
       {waitingCount > 0 && (
-        <div className="space-y-3 rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
+        <div className="space-y-3 rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
           <p role="status">{t("profile:story.waiting", { count: waitingCount })}</p>
           <ConfirmAllButton items={items} label={(count) => t("setup:story.confirmAllWaiting", { count })} />
         </div>

@@ -35,12 +35,12 @@ export function FolderSection({ settings }: { settings: SettingsResponse }) {
 
         {backupsFound.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-sm font-medium">{t("settings:folder.backupsFound")}</h3>
+            <h3 className="text-sm font-bold">{t("settings:folder.backupsFound")}</h3>
             <BackupList backups={backupsFound} />
           </div>
         )}
 
-        <p className="text-xs text-muted">{t("settings:folder.dataFolder", { path: settings.dataFolder })}</p>
+        <p className="text-sm text-muted">{t("settings:folder.dataFolder", { path: settings.dataFolder })}</p>
       </div>
     </Card>
   );

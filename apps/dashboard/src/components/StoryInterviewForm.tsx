@@ -36,7 +36,7 @@ export function StoryInterviewForm({ item, interview, headingLevel = 3 }: StoryI
 
   return (
     <section className="space-y-3" aria-label={t("common:interview.formLabel", { name })}>
-      <Heading className="text-sm font-semibold wrap-anywhere">{name}</Heading>
+      <Heading className="heading-card wrap-anywhere">{name}</Heading>
       <div className="grid gap-3">
         {STORY_INTERVIEW_QUESTIONS.map((question) => (
           <Field key={question} label={t(`common:interview.questions.${question}.label`)} hint={t(`common:interview.questions.${question}.hint`)}>

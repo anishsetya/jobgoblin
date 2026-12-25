@@ -56,10 +56,10 @@ export function FileDropZone({ file, onFileChange, accept, disabled = false, ...
       onDrop={handleDrop}
       className={cn(
         // The hidden input is the one that gets the keyboard focus, so the focus ring is drawn round the whole box.
-        "rounded-lg border bg-surface transition-colors has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:[outline:2px_solid_var(--focus)]",
+        "rounded-card border-2 bg-surface transition-colors has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:[outline:2px_solid_var(--focus)]",
         // A dashed, slightly stronger edge says "drop here"; a chosen file is a plain card.
-        file === null ? "border-dashed border-muted/50" : "border-solid",
-        isDraggingOver && "border-accent bg-accent-soft",
+        file === null ? "border-dashed border-control" : "border-solid border-transparent shadow-card",
+        isDraggingOver && "border-accent bg-band-great",
       )}
     >
       <input
@@ -89,9 +89,9 @@ function EmptyZone({ isDisabled, onClick }: { isDisabled: boolean; onClick: () =
       className={cn("flex flex-col items-center gap-1 px-4 py-8 text-center", !isDisabled && "cursor-pointer")}
     >
       <Upload aria-hidden="true" className="size-5 text-muted" />
-      <p className="text-sm">
+      <p>
         {t("common:fileDrop.prompt")}{" "}
-        <span className="font-medium text-accent-text underline underline-offset-2">{t("common:fileDrop.choose")}</span>
+        <span className="font-bold text-accent-text underline underline-offset-2">{t("common:fileDrop.choose")}</span>
       </p>
     </div>
   );
@@ -105,8 +105,8 @@ function ChosenFile({ file, isDisabled, onChange, onRemove }: ChosenFileProps) {
     <div className="flex flex-wrap items-center gap-3 px-4 py-3">
       <FileText aria-hidden="true" className="size-5 shrink-0 text-muted" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{file.name}</p>
-        <p className="text-xs text-muted">{formatFileSize(file.size)}</p>
+        <p className="truncate font-bold">{file.name}</p>
+        <p className="text-sm text-muted">{formatFileSize(file.size)}</p>
       </div>
       {/* While the file is being read the card is just a record of what was chosen: nothing to change. */}
       {!isDisabled && (
@@ -114,7 +114,7 @@ function ChosenFile({ file, isDisabled, onChange, onRemove }: ChosenFileProps) {
           <Button size="small" aria-label={t("common:fileDrop.changeLabel", { name: file.name })} onClick={onChange}>
             {t("common:fileDrop.change")}
           </Button>
-          <Button size="small" variant="ghost" aria-label={t("common:fileDrop.removeLabel", { name: file.name })} onClick={onRemove}>
+          <Button size="small" variant="tertiary" aria-label={t("common:fileDrop.removeLabel", { name: file.name })} onClick={onRemove}>
             {t("common:fileDrop.remove")}
           </Button>
         </div>

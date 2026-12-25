@@ -74,7 +74,6 @@ export function PipelineFilters({ search, onSearchChange }: PipelineFiltersProps
         label={t("pipeline:filters.overdueOnly")}
         checked={search.overdue === true}
         onChange={(event) => onSearchChange({ ...search, overdue: event.target.checked ? true : undefined })}
-        className="pb-2"
       />
     </div>
   );

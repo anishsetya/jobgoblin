@@ -34,7 +34,7 @@ export function BackupsSection({ settings }: { settings: SettingsResponse }) {
       }
     >
       <div className="space-y-4">
-        <p className="text-sm">
+        <p>
           {settings.lastBackupAt === null
             ? t("settings:backups.never")
             : t("settings:backups.last", { when: formatMoment(settings.lastBackupAt) })}

@@ -37,14 +37,14 @@ export function ApplicationActionBar({ detail }: { detail: ApplicationDetail }) 
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {hasDecisionOnReview && (
-          <Button asChild variant="accent">
+          <Button asChild variant="go">
             <Link to="/review/$id" params={{ id: application.id }}>
               {t("application:actions.review")}
             </Link>
           </Button>
         )}
         {hasLiveApproval && (
-          <Button asChild variant={hasDecisionOnReview ? "secondary" : "accent"}>
+          <Button asChild variant={hasDecisionOnReview ? "secondary" : "go"}>
             <Link to="/apply/$id" params={{ id: application.id }}>
               {t("application:actions.openApplication")}
             </Link>

@@ -15,13 +15,13 @@ export function TailorNoteCard({ note }: { note: TailorRunNote | null }) {
       <div className="space-y-2 text-sm">
         {note.request === "edit" && note.editNote !== null && (
           <p className="wrap-anywhere">
-            <span className="font-medium">{t("review:tailorNote.youAsked")}</span> “{note.editNote}”
+            <span className="font-bold">{t("review:tailorNote.youAsked")}</span> “{note.editNote}”
           </p>
         )}
         {note.request === "remake" && <p>{t("review:tailorNote.remade")}</p>}
         {note.note !== null && (
           <p className="wrap-anywhere">
-            <span className="font-medium">{t("review:tailorNote.itSaid")}</span> {note.note}
+            <span className="font-bold">{t("review:tailorNote.itSaid")}</span> {note.note}
           </p>
         )}
         {note.request === "edit" && (

@@ -30,14 +30,14 @@ export function ResumeVersionsCard({ detail }: { detail: ApplicationDetail }) {
             return (
               <li key={version.versionId} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="space-y-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
                     {version.shortId}
                     <Badge tone={version.state === "approved" ? "green" : "neutral"}>
                       {t(`application:versions.state.${version.state}`)}
                     </Badge>
                     {isCurrent && <Badge>{t("application:versions.current")}</Badge>}
                   </p>
-                  <p className="text-xs text-muted">{formatMoment(version.createdAt)}</p>
+                  <p className="text-sm text-muted">{formatMoment(version.createdAt)}</p>
                 </div>
                 <Button
                   size="small"

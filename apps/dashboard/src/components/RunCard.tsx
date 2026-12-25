@@ -36,10 +36,10 @@ export function RunCard({ run, headingLevel = 3, onRetried }: RunCardProps) {
   }
 
   return (
-    <article data-testid="run-card" aria-label={title} className="rounded-lg border border-line bg-surface p-4">
+    <article data-testid="run-card" aria-label={title} className="rounded-card bg-surface shadow-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <Heading className="text-sm font-semibold">{title}</Heading>
+          <Heading className="heading-card">{title}</Heading>
           {/* A polite live region: a screen reader reads each new step when it has finished its sentence. */}
           <p role="status" className="mt-1 text-sm text-muted">
             {isActive ? describeActiveStep() : (run.outcomeMessage ?? t(`common:run.status.${run.status}`))}
@@ -69,7 +69,7 @@ export function RunCard({ run, headingLevel = 3, onRetried }: RunCardProps) {
           )}
           {!isActive && (
             <Button
-              variant="ghost"
+              variant="tertiary"
               size="small"
               aria-label={t("common:run.dismissLabel", { title })}
               disabled={dismissRun.isPending}
@@ -85,7 +85,7 @@ export function RunCard({ run, headingLevel = 3, onRetried }: RunCardProps) {
         <div className="mt-3 space-y-1">
           <ProgressBar value={run.progressDone} max={run.progressTotal} label={title} />
           {run.progressTotal !== null && (
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               {t("common:run.progress", { done: run.progressDone, total: run.progressTotal })}
             </p>
           )}

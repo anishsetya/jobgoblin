@@ -13,7 +13,7 @@ export function JobText({ text }: { text: string }) {
       role="region"
       aria-label={t("common:jobText.label")}
       tabIndex={0}
-      className="max-h-96 overflow-y-auto rounded-md border border-line bg-page p-4 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere"
+      className="max-h-96 overflow-y-auto rounded-notice bg-surface-muted p-5 whitespace-pre-wrap wrap-anywhere"
     >
       {text}
     </div>

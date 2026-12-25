@@ -30,7 +30,7 @@ export function PipelineScreen({ search, onSearchChange }: PipelineScreenProps) 
     return (
       <Button
         size="small"
-        variant={isSelected ? "secondary" : "ghost"}
+        variant={isSelected ? "primary" : "quiet"}
         aria-pressed={isSelected}
         onClick={() => onSearchChange({ ...search, view: view === "board" ? undefined : view })}
       >
@@ -66,7 +66,7 @@ export function PipelineScreen({ search, onSearchChange }: PipelineScreenProps) 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t("pipeline:title")}</h1>
+        <h1 className="heading-page">{t("pipeline:title")}</h1>
         <div role="group" aria-label={t("pipeline:view.label")} className="flex gap-1">
           {renderViewButton("board", t("pipeline:view.board"))}
           {renderViewButton("list", t("pipeline:view.list"))}

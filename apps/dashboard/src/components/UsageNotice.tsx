@@ -22,13 +22,13 @@ export function UsageNotice({ open, onOpenChange, onContinue, isWorking }: Usage
       footer={
         <>
           <Button onClick={() => onOpenChange(false)}>{t("common:actions.notNow")}</Button>
-          <Button variant="accent" disabled={isWorking} onClick={onContinue}>
+          <Button variant="primary" disabled={isWorking} onClick={onContinue}>
             {t("common:usageNotice.continue")}
           </Button>
         </>
       }
     >
-      <div className="space-y-3 text-sm">
+      <div className="space-y-3">
         <p>{t("common:usageNotice.plan")}</p>
         <p>{t("common:usageNotice.limits")}</p>
         <p className="text-muted">{t("common:usageNotice.tip")}</p>

@@ -62,9 +62,9 @@ export function AskCard({ applicationId, canAsk, results }: AskCardProps) {
           <ul className="space-y-4">
             {newestFirst.map((result) => (
               <li key={`${result.at}-${result.question}`} className="space-y-1">
-                <h3 className="text-sm font-medium">{result.question}</h3>
-                <p className="text-sm whitespace-pre-wrap">{result.answer}</p>
-                <p className="text-xs text-muted">{formatMoment(result.at)}</p>
+                <h3 className="text-sm font-bold">{result.question}</h3>
+                <p className="whitespace-pre-wrap">{result.answer}</p>
+                <p className="text-sm text-muted">{formatMoment(result.at)}</p>
               </li>
             ))}
           </ul>

@@ -45,7 +45,7 @@ export function MainResumeTab() {
     const leftOff = notShownUnder(entry.src);
     return (
       <div key={entry.src} className="space-y-1">
-        <h4 className="text-sm font-semibold">{entryTitle(itemsById.get(entry.src))}</h4>
+        <h4 className="heading-card">{entryTitle(itemsById.get(entry.src))}</h4>
         <ul className="divide-y divide-line">
           {entry.bullets.map((bullet, index) => (
             <MasterLine
@@ -140,7 +140,7 @@ export function MainResumeTab() {
             {hiddenItems.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <p className="min-w-0 flex-1 text-sm text-muted">{item.data.text}</p>
-                <Button size="small" variant="ghost" disabled={busy} onClick={() => save(show(preferences, item.id))} aria-label={t("profile:mainResume.showLabel", { text: item.data.text })}>
+                <Button size="small" variant="tertiary" disabled={busy} onClick={() => save(show(preferences, item.id))} aria-label={t("profile:mainResume.showLabel", { text: item.data.text })}>
                   {t("profile:mainResume.show")}
                 </Button>
               </li>

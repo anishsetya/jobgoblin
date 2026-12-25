@@ -35,15 +35,15 @@ export function ResumeFileCard({ applicationId, applicationFolder, fileName, ver
   return (
     <Card title={t("apply:resume.title")} description={shortId === null ? undefined : t("apply:resume.version", { version: shortId })}>
       <div className="space-y-3">
-        <p className="text-sm">
-          {t("apply:resume.fileName")} <span className="font-medium">{fileName}</span>
+        <p>
+          {t("apply:resume.fileName")} <span className="font-bold">{fileName}</span>
         </p>
         <div className="flex flex-wrap gap-2">
           <Button disabled={!canOpenFile || openPath.isPending} onClick={openResumeFile}>
             {t("apply:resume.open")}
           </Button>
           <Button
-            variant="ghost"
+            variant="tertiary"
             disabled={downloadPdf.isPending}
             onClick={() => downloadPdf.mutate({ versionId, fileName })}
           >
@@ -53,7 +53,7 @@ export function ResumeFileCard({ applicationId, applicationFolder, fileName, ver
 
         {openPath.data?.opened === false && (
           <p role="status" className="text-sm text-muted">
-            {t("apply:resume.notOpened")} <span className="font-medium break-all">{openPath.data.path}</span>
+            {t("apply:resume.notOpened")} <span className="font-bold break-all">{openPath.data.path}</span>
           </p>
         )}
         <ErrorNotice error={openPath.error ?? downloadPdf.error} />

@@ -43,7 +43,7 @@ function ChangeGroup({ ids, itemsById, kind }: { ids: string[]; itemsById: Map<s
     <div className="space-y-2">
       {lines.length > 0 && (
         <div>
-          <h3 className="mb-1 text-sm font-medium">{t(`common:diff.${kind}`)}</h3>
+          <h3 className="mb-1 text-sm font-bold">{t(`common:diff.${kind}`)}</h3>
           <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted">
             {lines.map((item) => (
               <li key={item.id} className="wrap-anywhere">
@@ -55,7 +55,7 @@ function ChangeGroup({ ids, itemsById, kind }: { ids: string[]; itemsById: Map<s
       )}
       {skills.length > 0 && (
         <p className="text-sm">
-          <span className="font-medium">{t(`common:diff.skills.${kind}`)}</span>{" "}
+          <span className="font-bold">{t(`common:diff.skills.${kind}`)}</span>{" "}
           <span className="text-muted">{skills.map((item) => item.data.text).join(", ")}</span>
         </p>
       )}
@@ -88,15 +88,15 @@ export function ResumeDiffSummary({ diff, storyItems }: ResumeDiffSummaryProps) 
         {diff.reordered && <p className="text-sm text-muted">{t("common:diff.reordered")}</p>}
         {diff.reworded.length > 0 && (
           <div>
-            <h3 className="mb-1 text-sm font-medium">{t("common:diff.reworded")}</h3>
+            <h3 className="mb-1 text-sm font-bold">{t("common:diff.reworded")}</h3>
             <ul className="space-y-3">
               {diff.reworded.map((line) => (
-                <li key={line.src} className="text-sm">
+                <li key={line.src}>
                   <p className="text-muted">
-                    <span className="font-medium">{t("common:diff.before")}</span> {line.from}
+                    <span className="font-bold">{t("common:diff.before")}</span> {line.from}
                   </p>
                   <p>
-                    <span className="font-medium">{t("common:diff.after")}</span> {line.to}
+                    <span className="font-bold">{t("common:diff.after")}</span> {line.to}
                   </p>
                 </li>
               ))}

@@ -1,108 +1,277 @@
 /*
-  The look of the dashboard: neutral grays, ONE accent (a calm teal-blue), amber only for flags and
-  risks, green only for success, hairline borders, no shadows. Dark mode follows the system.
-  Spec: PRD "Visual style". Every text/background pair below is at least 4.5:1 (WCAG 2.1 AA), checked
-  for both themes; the notes show the pairs that matter most.
+  The look of the dashboard: warm, rounded and plain, like a friendly coach (issue #61). This file is the one
+  place that defines colors, type, radii and shadows; screens only use the names it gives them.
+  The README section "The look" lists those names and when to use each. Dark mode follows the system.
+  Every text and background pair is at least 4.5:1 (WCAG 2.1 AA) in both themes; styles.test.ts checks them.
 */
 @import "tailwindcss";
 
-/* Colors are plain CSS variables that change with the system theme. Tailwind's classes
-   (bg-surface, text-muted, border-line, ...) read them through the @theme block further down. */
+/* The three typefaces, bundled with the app so it looks right offline (SIL Open Font License, public/licenses). */
+@import "@fontsource-variable/nunito-sans/opsz.css";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/source-serif-4/wght.css";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";
+
+/* The light theme. Anything with the class "paper" keeps it in dark mode too: the resume is always a white sheet. */
+:root,
+.paper {
+  --ground: #fff7ec; /* the page: warm cream */
+  --surface: #ffffff; /* cards */
+  --surface-muted: #f8efe2; /* hover, and quiet boxes inside a card */
+  --surface-edge: #f0e2cc; /* the edge under a card, in place of a border */
+  --line: #e9dcc8; /* rules between rows */
+  --control-edge: #978674; /* the outline of a text box: 3:1 on --surface */
+
+  --ink: #2a2320; /* text, main buttons, the current place in the navigation */
+  --ink-muted: #5e534c; /* secondary text */
+  --ink-soft: #4a403a; /* text on a tinted panel, places in the navigation */
+
+  --accent: #2e7d4f; /* "go" on a job */
+  --accent-hover: #256842;
+  --accent-contrast: #ffffff;
+  --accent-text: #1e5b3a; /* links */
+  --accent-on-dark: #7fd69b; /* the go button on an --ink bar */
+  --accent-on-dark-text: #123d26;
+
+  --highlight: #ffe3b8; /* greeting, summary and empty-state panels */
+
+  --needs-input-bg: #fff1da; /* something waits for the person's answer, or is a risk worth knowing */
+  --needs-input-fg: #5c3800;
+  --needs-input-edge: #e5c48f;
+
+  --success-bg: #ddf2e2;
+  --success-fg: #1e5b3a;
+  --danger-bg: #f6e1dc;
+  --danger-fg: #8a3324;
+
+  /* Fit bands: one tint and one text color each, for the score tile and the label. */
+  --band-great-bg: #ddf2e2; /* 75 and up */
+  --band-great-fg: #1e5b3a;
+  --band-stretch-bg: #ffebc7; /* 60 to 74 */
+  --band-stretch-fg: #7a4b00;
+  --band-long-shot-bg: #efe9e4; /* 50 to 59 */
+  --band-long-shot-fg: #4a403a;
+  --band-low-bg: #f6e1dc; /* under 50 */
+  --band-low-fg: #8a3324;
+
+  /* Status families: where an application stands. */
+  --status-todo-bg: #efe9e4;
+  --status-todo-fg: #4a403a;
+  --status-waiting-bg: #fff1da;
+  --status-waiting-fg: #5c3800;
+  --status-sent-bg: #e3eefb;
+  --status-sent-fg: #1f4e8c;
+  --status-interviewing-bg: #ddf2e2;
+  --status-interviewing-fg: #1e5b3a;
+  --status-closed-bg: #f2eeea;
+  --status-closed-fg: #6b625b;
+
+  --focus: #2e7d4f;
+  --overlay: rgb(42 35 32 / 0.5);
+}
+
 :root {
   color-scheme: light dark;
+}
 
-  --page: #f6f7f8;
-  --surface: #ffffff;
-  --surface-muted: #eff1f3;
-  --line: #d5d9de; /* hairline borders */
-  --text: #1b1e23; /* on --surface 16.7:1 */
-  --text-muted: #525a66; /* on --surface 7:1, on --page 6.5:1 */
-
-  --accent: #1b6a87; /* white on it 6:1 */
-  --accent-hover: #155670;
-  --accent-contrast: #ffffff;
-  --accent-text: #1b6a87; /* links and small accent text on --surface 6:1 */
-  --accent-soft: #e2f0f5; /* highlight behind reworded resume lines; --text on it 14:1 */
-
-  --flag-text: #85500a; /* amber, only for flags and risks; on --flag-soft 5.9:1 */
-  --flag-soft: #fcf0d4;
-  --flag-line: #e3c680;
-
-  --success-text: #1d6a39; /* green, only for success; on --success-soft 5.7:1 */
-  --success-soft: #e0f2e6;
-
-  --danger-text: #a02828; /* on --surface 7:1 */
-  --danger-soft: #fbe9e9;
-
-  --focus: #1b6a87;
-  --overlay: rgb(15 17 20 / 0.45);
+.paper {
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0f1114;
-    --surface: #171a1f;
-    --surface-muted: #1f232a;
-    --line: #2d333c;
-    --text: #eceef1; /* on --surface 15:1 */
-    --text-muted: #a4abb6; /* on --surface 7.5:1 */
+    --ground: #1b1613;
+    --surface: #28211d;
+    --surface-muted: #332b26;
+    --surface-edge: #3b322c;
+    --line: #443a33;
+    --control-edge: #8f8073;
 
-    --accent: #1f6f8b; /* white on it 5.7:1; never used as text on dark, see --accent-text */
-    --accent-hover: #195d75;
+    --ink: #f7eee4;
+    --ink-muted: #c6b9ad;
+    --ink-soft: #dccfc2;
+
+    --accent: #2e7d4f;
+    --accent-hover: #37905c;
     --accent-contrast: #ffffff;
-    --accent-text: #7cc3de; /* on --surface 8.9:1 */
-    --accent-soft: #18323d; /* --text on it 11.5:1 */
+    --accent-text: #7fd69b;
+    --accent-on-dark: #1e5b3a; /* the --ink bar is light in dark mode, so the go button on it is dark */
+    --accent-on-dark-text: #ffffff;
 
-    --flag-text: #f1c673; /* on --flag-soft 9.5:1 */
-    --flag-soft: #2d2410;
-    --flag-line: #5c4a1f;
+    --highlight: #46351a;
 
-    --success-text: #7fd89c; /* on --success-soft 9:1 */
-    --success-soft: #12291b;
+    --needs-input-bg: #3d2d12;
+    --needs-input-fg: #ffd998;
+    --needs-input-edge: #7a5c26;
 
-    --danger-text: #f19b9b; /* on --surface 8:1 */
-    --danger-soft: #2e1717;
+    --success-bg: #1f3b2b;
+    --success-fg: #a3e4b8;
+    --danger-bg: #472720;
+    --danger-fg: #f7b9aa;
 
-    --focus: #7cc3de;
-    --overlay: rgb(0 0 0 / 0.6);
+    --band-great-bg: #1f3b2b;
+    --band-great-fg: #a3e4b8;
+    --band-stretch-bg: #4a350f;
+    --band-stretch-fg: #ffd488;
+    --band-long-shot-bg: #3d352f;
+    --band-long-shot-fg: #ddd0c4;
+    --band-low-bg: #472720;
+    --band-low-fg: #f7b9aa;
+
+    --status-todo-bg: #3d352f;
+    --status-todo-fg: #ddd0c4;
+    --status-waiting-bg: #3d2d12;
+    --status-waiting-fg: #ffd998;
+    --status-sent-bg: #1f3450;
+    --status-sent-fg: #aacff9;
+    --status-interviewing-bg: #1f3b2b;
+    --status-interviewing-fg: #a3e4b8;
+    --status-closed-bg: #322a25;
+    --status-closed-fg: #b8aba0;
+
+    --focus: #7fd69b;
+    --overlay: rgb(0 0 0 / 0.65);
   }
 }
 
+/* The names Tailwind's classes use: bg-page, text-muted, rounded-card, shadow-card, font-display, ... */
 @theme inline {
-  --color-page: var(--page);
+  --color-page: var(--ground);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
   --color-line: var(--line);
-  --color-text: var(--text);
-  --color-muted: var(--text-muted);
+  --color-control: var(--control-edge);
+  --color-text: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-soft: var(--ink-soft);
+  --color-ink: var(--ink);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-contrast: var(--accent-contrast);
   --color-accent-text: var(--accent-text);
-  --color-accent-soft: var(--accent-soft);
-  --color-flag: var(--flag-text);
-  --color-flag-soft: var(--flag-soft);
-  --color-flag-line: var(--flag-line);
-  --color-success: var(--success-text);
-  --color-success-soft: var(--success-soft);
-  --color-danger: var(--danger-text);
-  --color-danger-soft: var(--danger-soft);
+  --color-accent-on-dark: var(--accent-on-dark);
+  --color-accent-on-dark-text: var(--accent-on-dark-text);
+  --color-highlight: var(--highlight);
+  --color-flag: var(--needs-input-fg);
+  --color-flag-soft: var(--needs-input-bg);
+  --color-flag-line: var(--needs-input-edge);
+  --color-success: var(--success-fg);
+  --color-success-soft: var(--success-bg);
+  --color-danger: var(--danger-fg);
+  --color-danger-soft: var(--danger-bg);
   --color-overlay: var(--overlay);
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  --color-band-great: var(--band-great-bg);
+  --color-band-great-text: var(--band-great-fg);
+  --color-band-stretch: var(--band-stretch-bg);
+  --color-band-stretch-text: var(--band-stretch-fg);
+  --color-band-long-shot: var(--band-long-shot-bg);
+  --color-band-long-shot-text: var(--band-long-shot-fg);
+  --color-band-low: var(--band-low-bg);
+  --color-band-low-text: var(--band-low-fg);
+
+  --color-status-todo: var(--status-todo-bg);
+  --color-status-todo-text: var(--status-todo-fg);
+  --color-status-waiting: var(--status-waiting-bg);
+  --color-status-waiting-text: var(--status-waiting-fg);
+  --color-status-sent: var(--status-sent-bg);
+  --color-status-sent-text: var(--status-sent-fg);
+  --color-status-interviewing: var(--status-interviewing-bg);
+  --color-status-interviewing-text: var(--status-interviewing-fg);
+  --color-status-closed: var(--status-closed-bg);
+  --color-status-closed-text: var(--status-closed-fg);
+
+  --font-sans: "Nunito Sans Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", var(--font-sans);
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+
+  /* Text sizes. Headings have their own classes below (heading-page, heading-section, ...). */
+  --text-xs: 0.8125rem; /* 13px: labels and pills */
+  --text-sm: 0.9375rem; /* 15px: secondary text, buttons */
+  --text-base: 1rem; /* 16px: body */
+  --text-lg: 1.125rem; /* 18px: card titles */
+  --text-sheet: 0.84375rem; /* 13.5px: the resume preview only */
+  --text-sheet-name: 1.625rem; /* 26px: the name at the top of the resume preview */
+  --text-sheet-label: 0.6875rem; /* 11px: section names in the resume preview */
+
+  --container-reading: 75ch; /* the longest line of reading text */
+
+  --radius-sheet: 8px; /* the resume preview */
+  --radius-control: 12px; /* text boxes */
+  --radius-notice: 16px; /* a message, or a quiet box inside a card */
+  --radius-tile: 18px; /* the fit score */
+  --radius-card: 22px;
+  --radius-panel: 28px; /* dialogs and large panels */
+
+  --shadow-card: 0 2px 0 var(--surface-edge);
+  --shadow-sheet: 0 2px 0 var(--surface-edge), 0 20px 40px -28px rgb(60 40 10 / 0.35);
+  --shadow-dialog: 0 24px 60px -20px rgb(0 0 0 / 0.45);
+}
+
+/* The headings. One class sets the typeface, size, weight and spacing together. */
+@utility heading-page {
+  font-family: var(--font-display);
+  font-size: 2.375rem; /* 38px */
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+@utility heading-section {
+  font-family: var(--font-display);
+  font-size: 1.5rem; /* 24px: a section of the page, or a dialog */
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@utility heading-panel {
+  font-family: var(--font-display);
+  font-size: 1.25rem; /* 20px: the title of a card that is a section of its own */
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+@utility heading-card {
+  font-size: 1.125rem; /* 18px: one item in a list of cards */
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+@utility score {
+  font-family: var(--font-display);
+  font-size: 1.375rem; /* 22px */
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility wordmark {
+  font-family: var(--font-display);
+  font-size: 1.5rem; /* 24px */
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 @layer base {
   html {
-    background: var(--page);
-    color: var(--text);
+    background: var(--ground);
+    color: var(--ink);
     font-family: var(--font-sans);
+    /* Every digit is the same width, so scores, counts and dates line up. */
+    font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
     min-height: 100vh;
     line-height: 1.5;
+  }
+
+  .paper {
+    color: var(--ink);
+    font-variant-numeric: normal;
   }
 
   /* One clear focus ring for everything the keyboard can reach. */
@@ -116,7 +285,7 @@
     outline: none;
   }
 
-  /* Tailwind resets borders to currentColor; hairlines use the line color unless a class says otherwise. */
+  /* Tailwind resets borders to currentColor; rules use the line color unless a class says otherwise. */
   *,
   ::before,
   ::after {
@@ -124,8 +293,8 @@
   }
 
   ::selection {
-    background: var(--accent-soft);
-    color: var(--text);
+    background: var(--band-great-bg);
+    color: var(--ink);
   }
 }
 

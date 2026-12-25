@@ -19,7 +19,7 @@ type StoryListProps = {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <h3 className="heading-panel">{title}</h3>
       {children}
     </section>
   );
@@ -30,9 +30,9 @@ function LooseItems({ items }: { items: StoryItem[] }) {
   return (
     <div className="space-y-2">
       {waitingCount > 1 && <ConfirmAllButton items={items} />}
-      <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+      <ul className="divide-y divide-line rounded-card bg-surface shadow-card">
         {items.map((item) => (
-          <li key={item.id} className="p-4">
+          <li key={item.id} className="p-5">
             <StoryItemCard item={item} />
           </li>
         ))}

@@ -18,15 +18,15 @@ export function HistoryList({ events }: { events: HistoryEvent[] }) {
   return (
     <ol className="space-y-3">
       {newestFirst.map((event) => (
-        <li key={event.id} className="text-sm">
+        <li key={event.id} >
           <p>
-            <span className="font-medium">{t(`common:actor.${event.actor}`)}</span>{" "}
+            <span className="font-bold">{t(`common:actor.${event.actor}`)}</span>{" "}
             {t(`application:history.${event.type}`, { from: statusLabel(event.from), to: statusLabel(event.to) })}
           </p>
           {event.detail !== null && EVENTS_WITH_SHOWN_DETAIL.includes(event.type) && (
             <p className="text-muted">{event.detail}</p>
           )}
-          <p className="text-xs text-muted">{formatMoment(event.ts)}</p>
+          <p className="text-sm text-muted">{formatMoment(event.ts)}</p>
         </li>
       ))}
     </ol>

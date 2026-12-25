@@ -63,10 +63,10 @@ export function ApplyContent({ detail }: { detail: ApplicationDetail }) {
     return (
       <div className="space-y-6">
         {header}
-        <div role="alert" className="space-y-3 rounded-lg border border-flag-line bg-flag-soft p-5 text-flag">
-          <h2 className="text-base font-semibold">{t("apply:voided.title")}</h2>
-          <p className="text-sm">{t("apply:voided.description")}</p>
-          <Button asChild variant="accent">
+        <div role="alert" className="space-y-3 rounded-card bg-flag-soft p-6 text-flag">
+          <h2 className="heading-panel">{t("apply:voided.title")}</h2>
+          <p>{t("apply:voided.description")}</p>
+          <Button asChild variant="primary">
             <Link to="/review/$id" params={{ id: application.id }}>
               {t("apply:voided.action")}
             </Link>
@@ -85,7 +85,7 @@ export function ApplyContent({ detail }: { detail: ApplicationDetail }) {
       {header}
 
       {isAlreadySubmitted && (
-        <p className="rounded-md border border-line bg-surface p-3 text-sm">
+        <p className="rounded-notice bg-surface px-4 py-3 text-sm shadow-card">
           {t("apply:alreadySubmitted")}{" "}
           <Link to="/apps/$id" params={{ id: application.id }} className="text-accent-text underline">
             {t("apply:seeApplication")}
@@ -93,11 +93,11 @@ export function ApplyContent({ detail }: { detail: ApplicationDetail }) {
         </p>
       )}
 
-      <p className="text-sm text-muted">{t("apply:intro")}</p>
+      <p className="max-w-reading text-muted">{t("apply:intro")}</p>
 
       {!isAlreadySubmitted && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="accent" disabled={!actions.canMarkSubmitted} onClick={() => setIsSubmittedOpen(true)}>
+          <Button variant="go" disabled={!actions.canMarkSubmitted} onClick={() => setIsSubmittedOpen(true)}>
             {t("apply:submitted.open")}
           </Button>
           <p className="text-sm text-muted">{t("apply:submitted.openHint")}</p>
@@ -119,8 +119,8 @@ export function ApplyContent({ detail }: { detail: ApplicationDetail }) {
       <Card title={t("apply:answers.title")} description={answers.length > 0 ? t("apply:answers.description") : undefined}>
         <AnswersList answers={answers} state={answersState} />
         {openQuestions.length > 0 && (
-          <div className="mt-6 space-y-2 border-t border-line pt-4">
-            <h3 className="text-sm font-medium">{t("apply:answers.questionsTitle")}</h3>
+          <div className="mt-6 space-y-2 border-t border-line pt-5">
+            <h3 className="text-sm font-bold">{t("apply:answers.questionsTitle")}</h3>
             {openQuestions.map((question) => (
               <QuestionAnswerForm key={question.id} questionId={question.id} questionText={question.text} />
             ))}

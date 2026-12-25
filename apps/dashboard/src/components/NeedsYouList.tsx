@@ -7,8 +7,10 @@ import type { NeedsYouItem } from "@jobgoblin/schemas";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useRetryRun } from "@/api/runs";
+import { BandBadge } from "./BandBadge";
 import { ErrorNotice } from "./ErrorNotice";
 import { QuestionAnswerForm } from "./QuestionAnswerForm";
+import { ScoreTile } from "./ScoreTile";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
 
@@ -42,7 +44,7 @@ function ItemAction({ item, onTryAgain, isTryingAgain }: ItemActionProps) {
   if (applicationId === null) return null; // every other kind is about one application
   if (item.kind === "review") {
     return (
-      <Button asChild size="small">
+      <Button asChild size="small" variant="go">
         <Link to="/review/$id" params={{ id: applicationId }}>
           {label}
         </Link>
@@ -51,7 +53,7 @@ function ItemAction({ item, onTryAgain, isTryingAgain }: ItemActionProps) {
   }
   if (item.kind === "ready-to-submit") {
     return (
-      <Button asChild size="small">
+      <Button asChild size="small" variant="go">
         <Link to="/apply/$id" params={{ id: applicationId }}>
           {label}
         </Link>
@@ -68,16 +70,31 @@ function ItemAction({ item, onTryAgain, isTryingAgain }: ItemActionProps) {
   );
 }
 
+// The labels above an item's title: what kind of item it is, and the fit band of the job it is about. For a long
+// shot the two would say the same, so only the band shows.
+function ItemBadges({ item }: { item: NeedsYouItem }) {
+  const { t } = useTranslation();
+  const isBandEnough = item.kind === "long-shot" && item.band === "long-shot";
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {!isBandEnough && <Badge tone={item.kind === "long-shot" ? "neutral" : "status-waiting"}>{t(`today:needsYou.kind.${item.kind}`)}</Badge>}
+      {item.band !== null && <BandBadge band={item.band} />}
+    </div>
+  );
+}
+
 function NeedsYouEntry({ item }: { item: NeedsYouItem }) {
   const { t } = useTranslation();
   const retryRun = useRetryRun(); // only a "run-attention" item uses it
 
   return (
-    <li data-testid="needs-you-item" className="rounded-lg border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <Badge>{t(`today:needsYou.kind.${item.kind}`)}</Badge>
-          <h3 className="text-sm font-semibold wrap-anywhere">{item.title}</h3>
+    <li data-testid="needs-you-item" className="rounded-card bg-surface shadow-card p-5">
+      <div className="flex flex-wrap items-center gap-4">
+        {item.fitScore !== null && item.band !== null && <ScoreTile score={item.fitScore} band={item.band} />}
+        <div className="min-w-0 flex-1 basis-60 space-y-1">
+          <ItemBadges item={item} />
+          <h3 className="heading-card wrap-anywhere">{item.title}</h3>
           {item.kind !== "question" && <p className="text-sm text-muted wrap-anywhere">{item.detail}</p>}
         </div>
         <ItemAction
@@ -98,7 +115,7 @@ function NeedsYouEntry({ item }: { item: NeedsYouItem }) {
 
 export function NeedsYouList({ items }: { items: NeedsYouItem[] }) {
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-3.5">
       {items.map((item) => (
         <NeedsYouEntry key={`${item.kind}-${item.id}`} item={item} />
       ))}

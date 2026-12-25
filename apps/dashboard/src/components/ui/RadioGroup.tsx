@@ -19,12 +19,12 @@ export function RadioGroup({ legend, options, value, onChange }: RadioGroupProps
   const groupName = useId();
 
   return (
-    <fieldset className="space-y-2">
-      <legend className="mb-1 text-sm font-medium">{legend}</legend>
+    <fieldset>
+      <legend className="mb-1 text-sm font-bold">{legend}</legend>
       {options.map((option) => {
         const optionId = `${groupName}-${option.value}`;
         return (
-          <div key={option.value} className="flex items-start gap-2">
+          <div key={option.value} className="flex items-start gap-3">
             <input
               id={optionId}
               type="radio"
@@ -32,11 +32,11 @@ export function RadioGroup({ legend, options, value, onChange }: RadioGroupProps
               value={option.value}
               checked={value === option.value}
               onChange={() => onChange(option.value)}
-              className="mt-1 size-4 shrink-0 accent-accent"
+              className="mt-3 size-5 shrink-0 accent-accent"
             />
-            <label htmlFor={optionId} className="text-sm">
+            <label htmlFor={optionId} className="block py-2.5">
               {option.label}
-              {option.hint !== undefined && <span className="block text-xs text-muted">{option.hint}</span>}
+              {option.hint !== undefined && <span className="block text-sm text-muted">{option.hint}</span>}
             </label>
           </div>
         );

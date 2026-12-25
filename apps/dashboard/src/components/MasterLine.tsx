@@ -22,22 +22,22 @@ export function MasterLine(props: MasterLineProps) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-2 py-2">
       <p className={isOnPage ? "min-w-0 flex-1 text-sm" : "min-w-0 flex-1 text-sm text-muted"}>
-        {isPinned && <span className="mr-2 text-xs font-medium text-accent">{t("profile:mainResume.pinnedBadge")}</span>}
-        {!isOnPage && <span className="mr-2 text-xs font-medium">{t("profile:mainResume.notOnPageBadge")}</span>}
+        {isPinned && <span className="mr-2 text-xs font-bold text-accent-text">{t("profile:mainResume.pinnedBadge")}</span>}
+        {!isOnPage && <span className="mr-2 text-xs font-bold">{t("profile:mainResume.notOnPageBadge")}</span>}
         {text}
       </p>
       <div className="flex shrink-0 flex-wrap gap-1">
         {onMove !== undefined && (
           <>
-            <Button size="small" variant="ghost" disabled={disabled || props.canMoveUp !== true} onClick={() => onMove("up")} aria-label={t("profile:mainResume.moveUpLabel", { text })}>
+            <Button size="small" variant="tertiary" disabled={disabled || props.canMoveUp !== true} onClick={() => onMove("up")} aria-label={t("profile:mainResume.moveUpLabel", { text })}>
               {t("profile:mainResume.moveUp")}
             </Button>
-            <Button size="small" variant="ghost" disabled={disabled || props.canMoveDown !== true} onClick={() => onMove("down")} aria-label={t("profile:mainResume.moveDownLabel", { text })}>
+            <Button size="small" variant="tertiary" disabled={disabled || props.canMoveDown !== true} onClick={() => onMove("down")} aria-label={t("profile:mainResume.moveDownLabel", { text })}>
               {t("profile:mainResume.moveDown")}
             </Button>
           </>
         )}
-        <Button size="small" variant="ghost" disabled={disabled} onClick={onTogglePin} aria-label={t(isPinned ? "profile:mainResume.unpinLabel" : isOnPage ? "profile:mainResume.pinLabel" : "profile:mainResume.bringBackLabel", { text })}>
+        <Button size="small" variant="tertiary" disabled={disabled} onClick={onTogglePin} aria-label={t(isPinned ? "profile:mainResume.unpinLabel" : isOnPage ? "profile:mainResume.pinLabel" : "profile:mainResume.bringBackLabel", { text })}>
           {t(isPinned ? "profile:mainResume.unpin" : isOnPage ? "profile:mainResume.pin" : "profile:mainResume.bringBack")}
         </Button>
         <Button size="small" variant="danger-quiet" disabled={disabled} onClick={onHide} aria-label={t("profile:mainResume.hideLabel", { text })}>

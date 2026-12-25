@@ -17,15 +17,15 @@ export function StoryGroupCard({ group, visibleChildren, footer }: StoryGroupCar
   const waitingItems = [group.parent, ...group.children].filter((item) => item.status === "pending");
 
   return (
-    <li className="rounded-lg border border-line bg-surface">
-      <div className="p-4">
+    <li className="rounded-card bg-surface shadow-card">
+      <div className="p-5">
         <StoryItemCard item={group.parent} />
       </div>
 
       {visibleChildren.length > 0 && (
         <ul className="divide-y divide-line border-t border-line">
           {visibleChildren.map((child) => (
-            <li key={child.id} className="py-3 pr-4 pl-8">
+            <li key={child.id} className="py-4 pr-5 pl-9">
               <StoryItemCard item={child} />
             </li>
           ))}
@@ -33,7 +33,7 @@ export function StoryGroupCard({ group, visibleChildren, footer }: StoryGroupCar
       )}
 
       {(waitingItems.length > 1 || (footer !== undefined && footer !== null)) && (
-        <div className="flex flex-wrap items-start gap-3 border-t border-line p-3">
+        <div className="flex flex-wrap items-start gap-3 border-t border-line px-5 py-4">
           {waitingItems.length > 1 && <ConfirmAllButton items={waitingItems} />}
           {footer}
         </div>

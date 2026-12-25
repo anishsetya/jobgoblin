@@ -28,7 +28,7 @@ export function DraftNotesCard({ report, headerGaps }: DraftNotesCardProps) {
           <ul className="list-disc space-y-1 pl-5">
             {notes.map((note, index) => (
               <li key={`${note.code}-${index}`} className="wrap-anywhere">
-                <span className="font-medium">{t(`review:notes.kind.${note.code}`)}</span> {note.message}
+                <span className="font-bold">{t(`review:notes.kind.${note.code}`)}</span> {note.message}
               </li>
             ))}
           </ul>

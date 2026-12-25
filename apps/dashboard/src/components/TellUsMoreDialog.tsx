@@ -38,7 +38,7 @@ export function TellUsMoreDialog({ item }: { item: StoryItem }) {
 
   return (
     <>
-      <Button size="small" variant="ghost" onClick={() => setOpen(true)} aria-label={t("common:interview.tellUsMoreLabel", { name })}>
+      <Button size="small" variant="tertiary" onClick={() => setOpen(true)} aria-label={t("common:interview.tellUsMoreLabel", { name })}>
         {t("common:interview.tellUsMore")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title={t("common:interview.dialogTitle", { name })} description={t("common:interview.dialogDescription")}>

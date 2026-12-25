@@ -10,8 +10,8 @@ export function ResumeOutOfDateNotice({ applicationId }: { applicationId: string
   const remake = useRemakeResumes();
 
   return (
-    <div role="status" className="space-y-2 rounded-md border border-flag-line bg-flag-soft p-3 text-sm text-flag">
-      <p className="font-medium">{t("review:outOfDate.title")}</p>
+    <div role="status" className="space-y-2 rounded-notice border border-flag-line bg-flag-soft px-4 py-3 text-sm text-flag">
+      <p className="font-bold">{t("review:outOfDate.title")}</p>
       <p>{t("review:outOfDate.body")}</p>
       <Button size="small" disabled={remake.isPending} onClick={() => remake.mutate([applicationId])}>
         {t("review:outOfDate.action")}

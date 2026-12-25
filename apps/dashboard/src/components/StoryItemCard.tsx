@@ -46,13 +46,13 @@ export function StoryItemCard({ item }: { item: StoryItem }) {
             {item.editOf != null && <Badge>{t("common:story.suggestedChange")}</Badge>}
           </div>
           {original !== undefined && (
-            <p className="text-xs text-muted">{t("common:story.replaces", { text: original.data.text })}</p>
+            <p className="text-sm text-muted">{t("common:story.replaces", { text: original.data.text })}</p>
           )}
-          <p className={hasHeading ? "text-sm font-semibold" : "text-sm"}>{hasHeading ? name : item.data.text}</p>
+          <p className={hasHeading ? "heading-card" : undefined}>{hasHeading ? name : item.data.text}</p>
           {detail !== "" && <p className="text-sm text-muted">{detail}</p>}
           {item.note != null && item.note !== "" && <p className="text-xs text-flag">{item.note}</p>}
           {item.data.tools.length > 0 && (
-            <p className="text-xs text-muted">{t("common:story.tools", { tools: item.data.tools.join(", ") })}</p>
+            <p className="text-sm text-muted">{t("common:story.tools", { tools: item.data.tools.join(", ") })}</p>
           )}
         </div>
 
@@ -67,7 +67,7 @@ export function StoryItemCard({ item }: { item: StoryItem }) {
               {t("common:actions.confirm")}
             </Button>
           )}
-          <Button size="small" variant="ghost" aria-label={t("common:story.editLabel", { name })} onClick={() => setIsEditing(true)}>
+          <Button size="small" variant="tertiary" aria-label={t("common:story.editLabel", { name })} onClick={() => setIsEditing(true)}>
             {t("common:actions.edit")}
           </Button>
           <Button

@@ -21,7 +21,7 @@ export function RouteErrorScreen({ error, onRetry, inFrame }: RouteErrorScreenPr
 
   const content = (
     <>
-      <h1 className="text-2xl font-semibold">{t("common:routeError.title")}</h1>
+      <h1 className="heading-page">{t("common:routeError.title")}</h1>
       <ErrorNotice error={error} onRetry={onRetry} />
     </>
   );
