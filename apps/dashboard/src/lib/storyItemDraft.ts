@@ -47,7 +47,8 @@ export function draftFrom(item: StoryItem): StoryItemDraft {
 }
 
 // The data to save, or what to say under each box that needs another look.
-export function readDraft(draft: StoryItemDraft, kind: StoryItemKind, t: TFunction): { data: StoryItemData } | { errors: StoryItemDraftErrors } {
+export function readDraft(typed: StoryItemDraft, kind: StoryItemKind, t: TFunction): { data: StoryItemData } | { errors: StoryItemDraftErrors } {
+  const draft = onlyShownBoxes(typed, kind);
   const title = draft.title.trim();
   if (hasTitle(kind) && title === "") return { errors: { title: t("common:story.form.titleMissing") } };
 
@@ -66,6 +67,14 @@ export function readDraft(draft: StoryItemDraft, kind: StoryItemKind, t: TFuncti
   const errors: StoryItemDraftErrors = {};
   for (const issue of parsed.error.issues) errors[issue.path[0] as StoryItemDraftField] ??= issue.message;
   return { errors };
+}
+
+// In the dialog the kind can change after something was typed. A box that is not shown can't be put right, so it must
+// neither be saved nor stop the save.
+function onlyShownBoxes(typed: StoryItemDraft, kind: StoryItemKind): StoryItemDraft {
+  const draft = emptyDraft();
+  for (const field of FIELDS_OF_KIND[kind]) draft[field] = typed[field];
+  return draft;
 }
 
 function hasTitle(kind: StoryItemKind): boolean {

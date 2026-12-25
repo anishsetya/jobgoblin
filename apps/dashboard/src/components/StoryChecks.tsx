@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { nameWithOrganization } from "@/lib/storyGroups";
 import { StoryItemForm } from "./StoryItemForm";
 import { Button } from "./ui/Button";
-import type { StoryPageControls } from "./useStoryPage";
+import { checkFormKey, type StoryPageControls } from "./useStoryPage";
 
 type StoryChecksProps = { checks: StoryCheck[]; items: StoryItem[]; page: StoryPageControls };
 
@@ -30,7 +30,7 @@ export function StoryChecks({ checks, items, page }: StoryChecksProps) {
       <ul className="divide-y divide-flag-line">
         {shown.map(({ check, item }) => (
           <li key={item.id} className="space-y-1 py-3 last:pb-0">
-            <StoryCheckLine check={check} item={item} original={item.editOf == null ? undefined : itemsById.get(item.editOf)} page={page} />
+            <StoryCheckLine check={check} item={item} page={page} />
           </li>
         ))}
       </ul>
@@ -38,23 +38,26 @@ export function StoryChecks({ checks, items, page }: StoryChecksProps) {
   );
 }
 
-type StoryCheckLineProps = { check: StoryCheck; item: StoryItem; original: StoryItem | undefined; page: StoryPageControls };
+type StoryCheckLineProps = { check: StoryCheck; item: StoryItem; page: StoryPageControls };
 
-function StoryCheckLine({ check, item, original, page }: StoryCheckLineProps) {
+function StoryCheckLine({ check, item, page }: StoryCheckLineProps) {
   const { t } = useTranslation();
   const name = nameWithOrganization(item);
   // The same item can also be open in its place further down, so the form here has a key of its own.
-  const formKey = `check:${item.id}`;
+  const formKey = checkFormKey(item.id);
+  const replaced = page.replacedWords(item);
 
   if (page.isFormOpen(formKey)) {
-    return <StoryItemForm item={item} onDone={() => page.closeForm(formKey)} onLeaveOut={() => page.leaveOut(item)} />;
+    return (
+      <StoryItemForm item={item} onSaved={() => page.finishForms(item)} onCancel={() => page.cancelForm(formKey)} onLeaveOut={() => page.leaveOut(item)} />
+    );
   }
   return (
     <>
       <p className="font-bold wrap-anywhere">{name}</p>
       <p className="text-sm">{check.reason === "noted" ? item.note : t(`story:checks.${check.reason}`)}</p>
       {check.closestLine !== null && <p className="text-sm wrap-anywhere">{t("story:checks.closest", { line: check.closestLine })}</p>}
-      {original !== undefined && <p className="text-sm wrap-anywhere">{t("common:story.replaces", { text: original.data.text })}</p>}
+      {replaced !== null && <p className="text-sm wrap-anywhere">{t("common:story.replaces", { text: replaced })}</p>}
       <div className="flex flex-wrap gap-2">
         <Button size="small" variant="tertiary" aria-label={t("story:editLabel", { name })} autoFocus={page.focusKey === formKey} onClick={() => page.openForm(formKey)}>
           {t("common:actions.edit")}

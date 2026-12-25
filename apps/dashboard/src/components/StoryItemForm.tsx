@@ -12,11 +12,12 @@ import { Button } from "./ui/Button";
 
 type StoryItemFormProps = {
   item: StoryItem;
-  onDone: () => void;
+  onSaved: () => void;
+  onCancel: () => void;
   onLeaveOut: () => void;
 };
 
-export function StoryItemForm({ item, onDone, onLeaveOut }: StoryItemFormProps) {
+export function StoryItemForm({ item, onSaved, onCancel, onLeaveOut }: StoryItemFormProps) {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
   const updateItem = useUpdateStoryItem();
@@ -43,7 +44,7 @@ export function StoryItemForm({ item, onDone, onLeaveOut }: StoryItemFormProps) 
     }
     // Not an onSuccess of mutate: a line put right leaves "to check" as it is saved, this form goes with it, and the
     // callback of a form that is gone is never called. The page would wait for an open form that isn't there.
-    onDone();
+    onSaved();
   }
 
   return (
@@ -53,7 +54,7 @@ export function StoryItemForm({ item, onDone, onLeaveOut }: StoryItemFormProps) 
         <Button type="submit" size="small" disabled={updateItem.isPending}>
           {t("common:actions.save")}
         </Button>
-        <Button size="small" variant="tertiary" onClick={onDone}>
+        <Button size="small" variant="tertiary" onClick={onCancel}>
           {t("common:actions.cancel")}
         </Button>
         <Button size="small" variant="danger-quiet" aria-label={t("story:leaveOutLabel", { name: nameWithOrganization(item) })} onClick={onLeaveOut}>

@@ -38,6 +38,12 @@ describe("readDraft", () => {
     });
   });
 
+  it("ignores what was typed in the boxes of another kind", () => {
+    const typedAsAJobFirst = aDraft({ title: "Cashier", startDate: "June 2024", text: "Trained new starters" });
+
+    expect(readDraft(typedAsAJobFirst, "achievement", i18n.t)).toEqual({ data: { text: "Trained new starters", tools: [], numbers: [] } });
+  });
+
   it("needs words for a line or a skill", () => {
     expect(readDraft(emptyDraft(), "skill", i18n.t)).toMatchObject({ errors: { text: expect.any(String) } });
   });

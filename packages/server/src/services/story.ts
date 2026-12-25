@@ -16,6 +16,7 @@ import {
   getStoryItem,
   insertStoryItem,
   listStoryItems,
+  makeSuggestedEditItsOwnLine,
   newId,
   setStoryItemStatus,
   updateStoryItem,
@@ -86,27 +87,31 @@ export function rejectStoryItems(ctx: ServerContext, itemIds: readonly string[])
   const leaving = listStoryItems(ctx.db).filter(
     (item) => item.status !== "rejected" && (asked.has(item.id) || (item.parentId !== null && asked.has(item.parentId))),
   );
-  return changeStatuses(ctx, leaving.map((item) => ({ id: item.id, status: "rejected" })));
+  return changeStatuses(ctx, leaving.map((item) => ({ item, status: "rejected" })));
 }
 
 // "Undo" and "Bring back": each left-out item gets the status it is given. A line can't stand without its job, so a
-// job that was left out comes back with it. Items that were not left out stay as they are.
+// job that was left out comes back with it, waiting: the person vouched for the line, not for the job.
+// Items that were not left out stay as they are.
 export function restoreStoryItems(ctx: ServerContext, items: RestoreStoryItemsRequest["items"]): StoryItem[] {
   const asked = new Set(items.map((item) => item.id));
-  const returning = new Map<string, StoryItemStatus>();
+  const returning = new Map<string, { item: StoryItem; status: StoryItemStatus }>();
   for (const { id, status } of items) {
     const item = loadItemOrFail(ctx, id);
     const parent = item.parentId === null ? null : getStoryItem(ctx.db, item.parentId);
-    if (parent?.status === "rejected" && !asked.has(parent.id)) returning.set(parent.id, returning.get(parent.id) ?? status);
-    if (item.status === "rejected") returning.set(id, status);
+    if (parent?.status === "rejected" && !asked.has(parent.id)) returning.set(parent.id, { item: parent, status: "pending" });
+    if (item.status === "rejected") returning.set(id, { item, status });
   }
-  return changeStatuses(ctx, [...returning].map(([id, status]) => ({ id, status })));
+  return changeStatuses(ctx, [...returning.values()]);
 }
 
-function changeStatuses(ctx: ServerContext, changes: readonly { id: string; status: StoryItemStatus }[]): StoryItem[] {
+// The items keep their updatedAt, because their words did not change: core's storyCheck.ts reads a newer one as "the
+// person edited this", and a line Claude reworded has to stay pointed out after Leave out and Undo.
+function changeStatuses(ctx: ServerContext, changes: readonly { item: StoryItem; status: StoryItemStatus }[]): StoryItem[] {
   if (changes.length === 0) return [];
-  const updatedAt = ctx.now().toISOString();
-  const changed = ctx.db.transaction(() => changes.map((change) => setStoryItemStatus(ctx.db, { ...change, updatedAt })));
+  const changed = ctx.db.transaction(() =>
+    changes.map(({ item, status }) => setStoryItemStatus(ctx.db, { id: item.id, status, updatedAt: item.updatedAt })),
+  );
   finishStoryChange(ctx);
   return changed.filter((item) => item !== null);
 }
@@ -129,6 +134,7 @@ export function confirmStoryItems(ctx: ServerContext, itemIds: readonly string[]
 function confirmOne(ctx: ServerContext, item: StoryItem, updatedAt: string): StoryItem {
   const original = item.editOf == null ? null : getStoryItem(ctx.db, item.editOf);
   if (original === null || original.status === "rejected") {
+    if (item.editOf != null) makeSuggestedEditItsOwnLine(ctx.db, item.id);
     return setStoryItemStatus(ctx.db, { id: item.id, status: "confirmed", updatedAt }) ?? item;
   }
   updateStoryItem(ctx.db, { id: original.id, data: item.data, keywords: item.keywords, updatedAt });

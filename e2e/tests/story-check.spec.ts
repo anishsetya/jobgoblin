@@ -69,6 +69,35 @@ test.describe("As a new user, I check my story on one page", () => {
     });
   });
 
+  test("a form open twice for one line does not hold the button after saving", async ({ page, startServer }) => {
+    const server = await startServer({ seed: "none", fakeClaudeEnv: { FAKE_CLAUDE_REWORD_STORY: "1" } });
+    await openStoryStep(page, server);
+    const edit = page.getByRole("button", { name: `Edit: ${ON_CALL_REWORDED}` });
+
+    await edit.first().click(); // in the lines to check
+    await edit.click(); // the same line, in its job
+    await page.getByLabel("What you did").last().fill(ON_CALL);
+    await page.getByRole("button", { name: "Save", exact: true }).last().click();
+
+    await expect(page.getByText(ON_CALL)).toBeVisible();
+    await expect(looksRight(page)).toBeEnabled();
+  });
+
+  test("two quick Undo presses bring both skills back", async ({ page, startServer }) => {
+    const server = await startServer({ seed: "none" });
+    await openStoryStep(page, server);
+    await page.getByRole("button", { name: "Leave out: React" }).click();
+    await page.getByRole("button", { name: "Leave out: Docker" }).click();
+    await expect.poll(() => countByStatus(server, "rejected")).toBe(2);
+
+    await page.evaluate(() => {
+      for (const name of ["Undo: React", "Undo: Docker"]) document.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)?.click();
+    });
+
+    await expect(page.getByRole("button", { name: "Leave out: React" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Leave out: Docker" })).toBeVisible();
+  });
+
   test("I leave out a skill, a line and a job, and bring each one back", async ({ page, startServer }) => {
     const server = await startServer({ seed: "none" });
     await openStoryStep(page, server);

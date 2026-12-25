@@ -6,18 +6,20 @@
 import type { StoryCheck, StoryItem } from "@jobgoblin/schemas";
 import { escapeRegExp } from "./textHelpers";
 
-// Shorter text could match by chance once the spaces are gone ("go" in "category").
-const FEWEST_CHARACTERS_WITHOUT_SPACES = 20;
-
 const LEADING_BULLET = /^\s*[•·▪*\-\u2010-\u2015]\s+/;
 
 // Removes only differences a reader would not call a change: capitals, spaces and line breaks, kinds of dash and
-// quote, bullets, and a mark at the very end.
+// quote, bullets, marks nobody sees, and a mark at the very end. A hyphen between letters goes too, because a PDF
+// breaks words with one ("ship-" / "ment") and can't tell it from a real one ("read-" / "through").
 export function flattenForComparison(text: string): string {
   return text
     .normalize("NFKC")
+    .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, "")
     .toLowerCase()
-    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/[\u2010\u2011]/g, "-")
+    .replace(/(?<=\d)\s*[-\u2012-\u2015\u2212]\s*(?=\d)/g, "-") // a range: "2018 \u2013 2021"
+    .replace(/[\u2012-\u2015\u2212]/g, " - ")
+    .replace(/(?<=\p{L})-(?:[ \t]*\r?\n\s*)?(?=\p{L})/gu, "")
     .replace(/[“”„«»]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/[•·▪]/g, " ")
@@ -26,20 +28,16 @@ export function flattenForComparison(text: string): string {
     .replace(/[.;,]+$/, "");
 }
 
-// A PDF breaks words across lines ("ship-" / "ment"). A hyphen between digits stays: "3-4" is not "34".
-function withoutSpacesAndHyphens(text: string): string {
-  return flattenForComparison(text).replace(/(?<!\d)-|-(?!\d)|\s/g, "");
-}
+// What may not touch a match, because the source then says something else: "Go" in "Google", "C" in "C++",
+// "Led" in "Co-led", "5" in "15" or "1.5", "40" in "40%" or "$40".
+const NOT_BEFORE = String.raw`(?<![\p{L}\p{N}$€£₹])(?<!\d[.,])`;
+const NOT_AFTER = String.raw`(?![\p{L}\p{N}+#%])(?![.,]\d)`;
 
-// Whether the source says this, as whole words: "Go" is not in "Google", and "C" is not in "C++".
+// Whether the source says exactly this, as whole words and whole numbers.
 export function isInSource(text: string, source: string): boolean {
   const wanted = flattenForComparison(text);
   if (wanted === "") return true;
-  const asWholeWords = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(wanted)}(?![\\p{L}\\p{N}+#])`, "u");
-  if (asWholeWords.test(flattenForComparison(source))) return true;
-
-  const joined = withoutSpacesAndHyphens(text);
-  return joined.length >= FEWEST_CHARACTERS_WITHOUT_SPACES && withoutSpacesAndHyphens(source).includes(joined);
+  return new RegExp(NOT_BEFORE + escapeRegExp(wanted) + NOT_AFTER, "u").test(flattenForComparison(source));
 }
 
 // At most one check per item, in the order of the items. `sources` are the texts a setup run read.
@@ -70,7 +68,8 @@ function checkItem(item: StoryItem, sources: readonly string[]): StoryCheck | nu
 function partsFromTheResume(item: StoryItem): string[] {
   const { text, title, organization, location } = item.data;
   const hasHeading = item.kind === "experience" || item.kind === "project" || item.kind === "education";
-  const parts = hasHeading ? [title, organization, location] : [text];
+  // "Tacoma, WA" and "Tacoma WA" are one place, so its parts are looked for one by one.
+  const parts = hasHeading ? [title, organization, ...(location?.split(",") ?? [])] : [text];
   return parts.filter((part) => part !== undefined);
 }
 

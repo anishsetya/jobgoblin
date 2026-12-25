@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ProposedStoryItem, UploadKind } from "@jobgoblin/schemas";
 import { insertUpload, listStoryItems } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
-import { confirmStoryItems } from "./story";
+import { confirmStoryItems, rejectStoryItems, restoreStoryItems } from "./story";
 import { listStoryChecks } from "./storyChecks";
 import { proposeStoryItems } from "./storyProposals";
-import { closeTestContexts, createTestContext } from "./testSupport";
+import { advanceTime, closeTestContexts, createTestContext } from "./testSupport";
 
 afterEach(closeTestContexts);
 
@@ -28,6 +28,19 @@ describe("the lines that need a look", () => {
     const fax = listStoryItems(ctx.db).find((item) => item.data.text === "Fax machines");
 
     expect(listStoryChecks(ctx)).toEqual([{ itemId: fax?.id, reason: "reworded", closestLine: null }]);
+  });
+
+  it("still points out a reworded line after Leave out and Undo", () => {
+    const ctx = createTestContext({ withAlexRivera: false });
+    aReadDocument(ctx, "resume", "Skills: Cash handling", "2026-12-02T00:00:00.000Z");
+    proposeStoryItems(ctx, [aProposedSkill("Something else")]);
+    const [item] = listStoryItems(ctx.db);
+    advanceTime(ctx, 60_000);
+
+    rejectStoryItems(ctx, [item?.id ?? ""]);
+    restoreStoryItems(ctx, [{ id: item?.id ?? "", status: "pending" }]);
+
+    expect(listStoryChecks(ctx)).toEqual([{ itemId: item?.id, reason: "reworded", closestLine: null }]);
   });
 
   it("has nothing to say once everything is confirmed", () => {

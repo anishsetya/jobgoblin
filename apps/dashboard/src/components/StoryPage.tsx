@@ -7,8 +7,8 @@ import type { StoryItem } from "@jobgoblin/schemas";
 import { useEffect, useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useStoryChecks } from "@/api/story";
-import { useActiveStoryRun } from "@/api/storyInterview";
-import { groupStory, type StoryGroup } from "@/lib/storyGroups";
+import { useStoryRunToShow } from "@/api/storyInterview";
+import { groupStory, itemsInPlace, type StoryGroup } from "@/lib/storyGroups";
 import { AddStoryItemDialog } from "./AddStoryItemDialog";
 import { EmptyState } from "./EmptyState";
 import { ErrorNotice } from "./ErrorNotice";
@@ -31,15 +31,15 @@ type StoryPageProps = {
 export function StoryPage({ items, onEditingChange }: StoryPageProps) {
   const { t } = useTranslation();
   const checks = useStoryChecks();
-  const activeRun = useActiveStoryRun();
+  const run = useStoryRunToShow();
   const { controls, keptInPlace, hasOpenForm, announcement, error } = useStoryPage(items);
 
   useEffect(() => onEditingChange?.(hasOpenForm), [hasOpenForm, onEditingChange]);
 
   if (checks.isPending) return <LoadingNote />;
 
-  // A suggested better version of a line is shown under "to check" only: on the page it would look like a copy.
-  const story = groupStory(items.filter((item) => item.editOf == null), keptInPlace);
+  const toCheckIds = new Set((checks.data ?? []).map((check) => check.itemId));
+  const story = groupStory(itemsInPlace(items, toCheckIds, keptInPlace), keptInPlace);
   const isEmpty = items.every((item) => item.status === "rejected" && !keptInPlace.has(item.id));
 
   return (
@@ -49,7 +49,7 @@ export function StoryPage({ items, onEditingChange }: StoryPageProps) {
       </p>
       <ErrorNotice error={checks.error} onRetry={() => void checks.refetch()} />
       <ErrorNotice error={error} />
-      {activeRun !== null && <RunCard run={activeRun} headingLevel={2} />}
+      {run !== null && <RunCard run={run} headingLevel={2} />}
       <StoryChecks checks={checks.data ?? []} items={items} page={controls} />
 
       {isEmpty ? (

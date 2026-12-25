@@ -19,6 +19,16 @@ export type GroupedStory = {
   orphans: StoryItem[];
 };
 
+// The items that stand in their place on the page. A suggested change is shown with the lines to check, because next to
+// the line it would replace it looks like a copy. As soon as it is not shown there (the person edited it, or left it out
+// just now) it stands in its place, so nothing can be confirmed that is not on the page.
+export function itemsInPlace(items: readonly StoryItem[], toCheckIds: ReadonlySet<string>, leftOutHere: ReadonlySet<string>): StoryItem[] {
+  return items.filter((item) => {
+    const isShownAbove = item.editOf != null && item.status === "pending" && toCheckIds.has(item.id) && !leftOutHere.has(item.id);
+    return !isShownAbove;
+  });
+}
+
 export function groupStory(items: readonly StoryItem[], keptInPlace: ReadonlySet<string> = new Set()): GroupedStory {
   const keptItems = items.filter((item) => item.status !== "rejected" || keptInPlace.has(item.id));
   const parentIds = new Set(keptItems.filter(isParentKind).map((item) => item.id));

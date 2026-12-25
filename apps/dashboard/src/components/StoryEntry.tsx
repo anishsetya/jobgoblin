@@ -29,7 +29,12 @@ export function StoryEntry({ group, page, footer }: StoryEntryProps) {
   return (
     <div className="space-y-1">
       {page.isFormOpen(parent.id) ? (
-        <StoryItemForm item={parent} onDone={() => page.closeForm(parent.id)} onLeaveOut={() => page.leaveOut(parent)} />
+        <StoryItemForm
+          item={parent}
+          onSaved={() => page.finishForms(parent)}
+          onCancel={() => page.cancelForm(parent.id)}
+          onLeaveOut={() => page.leaveOut(parent)}
+        />
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

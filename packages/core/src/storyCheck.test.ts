@@ -43,6 +43,19 @@ describe("isInSource", () => {
     ["Led the move to Kubernetes", "Contributed to the move to Kubernetes", false],
     ["trained “20+” starters", '• Trained "20+"  starters.', true],
     ["", "Anything", true],
+    // A part of a word or number says something else.
+    ["Led a team of nine people in the shop", "Co-led a team of nine people in the shop", false],
+    ["Founded a student robotics club", "Co-founded a student robotics club", false],
+    ["5 years of experience in retail stores", "15 years of experience in retail stores", false],
+    ["5 years of experience in retail stores", "1.5 years of experience in retail stores", false],
+    ["Raised weekly sales in the store by 40", "Raised weekly sales in the store by 40%", false],
+    ["Raised weekly sales in the store by 3", "Raised weekly sales in the store by 3.1%", false],
+    ["Saved 40 a week on packaging material", "Saved $40 a week on packaging material", false],
+    // Marks nobody sees, and dashes with or without spaces.
+    ["Pflegedokumentation", "Pflege\u00ADdokumentation", true],
+    ["Trained new starters", "Trained new\u200B starters", true],
+    ["Shift Supervisor", "Harborview\u2014Shift Supervisor", true],
+    ["2018-2021", "2018\u20132021", true],
   ])("%j in %j is %s", (text, source, expected) => {
     expect(isInSource(text, source)).toBe(expected);
   });
@@ -81,6 +94,11 @@ describe("findStoryChecks", () => {
   it("compares a job by its title, organization and place, not by its summary", () => {
     expect(findStoryChecks([aWaitingJob()], ["Harborview, Shift Supervisor, Mar 2021"])).toEqual([]);
     expect(findStoryChecks([aWaitingJob({ title: "Store Manager" })], ["Harborview, Shift Supervisor"])[0]?.reason).toBe("reworded");
+  });
+
+  it("reads a place with or without its comma", () => {
+    expect(findStoryChecks([aWaitingJob({ location: "Tacoma, WA" })], ["Harborview, Shift Supervisor\nMar 2021, Tacoma WA"])).toEqual([]);
+    expect(findStoryChecks([aWaitingJob({ location: "Seattle, WA" })], ["Harborview, Shift Supervisor\nMar 2021, Tacoma WA"])[0]?.reason).toBe("reworded");
   });
 
   it("flags a job with neither a start nor an end date", () => {

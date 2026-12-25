@@ -2,6 +2,7 @@
 // into suggestions. Routes: GET /api/story/interview, PUT /api/story/:id/interview, POST /api/story/interview/run.
 import { Run, StoryInterview, StoryInterviewsResponse, type StoryInterviewAnswers } from "@jobgoblin/schemas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { storyRunToShow } from "@/lib/storyButton";
 import { apiFetch } from "./client";
 import { invalidateProfileData } from "./invalidate";
 import { queryKeys } from "./keys";
@@ -28,11 +29,10 @@ export function useSaveInterviewAnswers() {
   });
 }
 
-// The story run that is writing lines right now, or null. The page waits for it before it can be confirmed, so a line
-// never arrives after the person said that everything looks right.
-export function useActiveStoryRun(): Run | null {
+// The story run the page shows: the one writing lines right now, or the last one when it stopped early.
+export function useStoryRunToShow(): Run | null {
   const today = useToday();
-  return today.data?.running.find((run) => run.kind === "story" && (run.status === "queued" || run.status === "running")) ?? null;
+  return storyRunToShow(today.data?.running ?? []);
 }
 
 // "Suggest lines from my answers": the run's suggestions arrive in Your story as pending items.
