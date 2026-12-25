@@ -25,18 +25,18 @@ test.describe("As a job seeker, my resume stays truthful", () => {
     await expect(resume).toContainText("Led the migration of 12 services"); // a real "Led" is untouched
   });
 
-  test("a line I drop from Your story after the resume was made can't be approved", async ({ page, startServer }) => {
+  test("a line I leave out of Your story after the resume was made can't be approved", async ({ page, startServer }) => {
     const server = await startServer({ seed: "alex-rivera", seedOptions: { usageNoticeSeen: true } });
     await page.goto(server.url);
     await findJobsAndWaitForReview(page);
-    const droppedLine = "Built a shipment-tracking API in Python and PostgreSQL that serves 2M requests a day";
+    const leftOutLine = "Built a shipment-tracking API in Python and PostgreSQL that serves 2M requests a day";
 
-    await test.step("I drop the shipment-tracking line in Profile, Your story", async () => {
+    await test.step("I leave out the shipment-tracking line in Profile, Your story", async () => {
       await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" }).click();
       await page.getByRole("tab", { name: "Your story" }).click();
-      const drop = page.getByRole("button", { name: /^Drop: Built a shipment-tracking API/ });
-      await drop.click();
-      await expect(drop).toHaveCount(0);
+      await page.getByRole("button", { name: `Edit: ${leftOutLine}` }).click();
+      await page.getByRole("button", { name: `Leave out: ${leftOutLine}` }).click();
+      await expect(page.getByRole("button", { name: `Undo: ${leftOutLine}` })).toBeVisible();
     });
 
     await test.step("Review names the line and refuses to approve, by button or by key", async () => {
@@ -44,7 +44,7 @@ test.describe("As a job seeker, my resume stays truthful", () => {
       await openReview(page, ACME);
 
       const warning = page.getByRole("status").filter({ hasText: "This resume uses something that is no longer in Your story" });
-      await expect(warning).toContainText(droppedLine);
+      await expect(warning).toContainText(leftOutLine);
       await expect(page.getByRole("button", { name: "Approve" })).toBeDisabled();
       await expect(page.getByRole("button", { name: "Request edit" })).toBeEnabled();
 

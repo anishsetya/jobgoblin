@@ -1,6 +1,6 @@
 // Arranges the flat list of Your story items the way a resume reads: each experience or project with
 // its achievements under it, then the loose items (headlines, summaries, skills, education).
-// Dropped (rejected) items are left out; the person has decided they are never used.
+// Left-out (rejected) items are not in it, except those the page keeps in place, so Undo is where the item was.
 import type { StoryItem } from "@jobgoblin/schemas";
 
 export type StoryGroup = {
@@ -19,8 +19,8 @@ export type GroupedStory = {
   orphans: StoryItem[];
 };
 
-export function groupStory(items: StoryItem[]): GroupedStory {
-  const keptItems = items.filter((item) => item.status !== "rejected");
+export function groupStory(items: readonly StoryItem[], keptInPlace: ReadonlySet<string> = new Set()): GroupedStory {
+  const keptItems = items.filter((item) => item.status !== "rejected" || keptInPlace.has(item.id));
   const parentIds = new Set(keptItems.filter(isParentKind).map((item) => item.id));
 
   function groupsOfKind(kind: "experience" | "project"): StoryGroup[] {

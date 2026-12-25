@@ -12,13 +12,14 @@ import profile from "./en/profile.json";
 import review from "./en/review.json";
 import settings from "./en/settings.json";
 import setup from "./en/setup.json";
+import story from "./en/story.json";
 import today from "./en/today.json";
 
 void i18n.use(initReactI18next).init({
   lng: "en",
   fallbackLng: "en",
   defaultNS: "common",
-  resources: { en: { common, today, review, apply, pipeline, application, setup, profile, settings } },
+  resources: { en: { common, today, review, apply, pipeline, application, setup, story, profile, settings } },
   // React already escapes text it renders, so i18next must not escape it a second time.
   interpolation: { escapeValue: false },
   initAsync: false, // the texts are bundled, so they are ready before the first screen renders

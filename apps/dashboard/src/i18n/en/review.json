@@ -46,7 +46,7 @@
   },
   "untraced": {
     "title": "This resume uses something that is no longer in Your story",
-    "description": "You dropped or changed these lines after the resume was made, so it can't be approved:",
+    "description": "You left out or changed these lines after the resume was made, so it can't be approved:",
     "action": "Request an edit, and Jobgoblin will make a new resume from what you confirmed."
   },
   "requestEdit": {

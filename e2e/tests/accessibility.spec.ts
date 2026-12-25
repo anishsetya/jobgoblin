@@ -121,7 +121,7 @@ for (const colorScheme of SCHEMES) {
       await checkDialog("/review/" + brightpathId, () => page.getByRole("button", { name: "Request edit" }).click(), "Request an edit");
       await checkDialog("/apply/" + acmeId, () => page.getByRole("button", { name: "I submitted" }).click(), "Record that you applied");
       await checkDialog("/apps/" + acmeId, () => page.getByRole("button", { name: "Withdraw" }).click(), "Withdraw this application?");
-      await checkDialog("/profile/story", () => page.getByRole("button", { name: "Add to your story" }).click(), "Add to your story");
+      await checkDialog("/profile/story", () => page.getByRole("button", { name: "Add something missing" }).click(), "Add to your story");
       await checkDialog("/settings", async () => {
         await page.getByRole("button", { name: "Back up now" }).click();
         await page.getByRole("button", { name: /^Restore the backup from / }).first().click();
@@ -138,11 +138,10 @@ for (const colorScheme of SCHEMES) {
         { number: 2, title: "Connect Claude" },
         { number: 3, title: "Choose your folder" },
         { number: 4, title: "Add your resume" },
-        { number: 5, title: "Your story" },
-        { number: 6, title: "Tell us more" },
-        { number: 7, title: "Form answers" },
-        { number: 8, title: "Your targets" },
-        { number: 9, title: "You are ready" },
+        { number: 5, title: "Does this look right?" },
+        { number: 6, title: "Form answers" },
+        { number: 7, title: "Your targets" },
+        { number: 8, title: "You are ready" },
       ];
 
       await page.goto(server.url);
@@ -150,7 +149,7 @@ for (const colorScheme of SCHEMES) {
         await test.step(`Step ${step.number}: ${step.title}`, async () => {
           await page.goto(`${server.origin}/setup/${step.number}`);
           await expect(page.getByRole("heading", { level: 1, name: step.title })).toBeVisible();
-          if (step.number === 5) await expect(page.getByText("0 confirmed, 22 waiting for you.")).toBeVisible();
+          if (step.number === 5) await expect(page.getByRole("button", { name: "Looks right, continue" })).toBeEnabled();
           await expectNoAccessibilityViolations(page, `Setup step ${step.number}`);
         });
       }

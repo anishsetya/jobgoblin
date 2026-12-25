@@ -1,7 +1,7 @@
 // Story 1 (PRD journey steps 1 and 2; S2, S3, S4, P1-P5): "I install Jobgoblin, set it up in a few minutes, and
 // only what I confirmed is ever used."
 // The app starts empty. The test walks every step of the wizard like a first-time user: Welcome, Connect
-// Claude, folder, resume, Your story, Tell us more, Form answers, Targets, and Finish. The fake claude plays the setup run:
+// Claude, folder, resume, Your story, Form answers, Targets, and Finish. The fake claude plays the setup run:
 // it proposes the 22 items of Alex Rivera's story from her resume, as pending.
 import { expect, test } from "../support/fixtures";
 import { snap } from "../support/screenshots";
@@ -10,14 +10,14 @@ import { PASSWORD_PROTECTED_PDF, RESUME_PDF, brokenResume } from "../support/see
 const PROPOSED_ITEMS = 22;
 
 test.describe("As a first-time user, I set Jobgoblin up", () => {
-  test("eight steps and a Finish button take me from an empty profile to Today", async ({ page, startServer }) => {
+  test("eight steps take me from an empty profile to Today", async ({ page, startServer }) => {
     const server = await startServer({ seed: "none" });
     await page.goto(server.url);
 
     await test.step("1. Welcome: the app starts at the wizard because setup is not finished", async () => {
       await expect(page).toHaveURL(/\/setup\/1$/);
       await expect(page.getByRole("heading", { level: 1, name: "Welcome to Jobgoblin" })).toBeVisible();
-      await expect(page.getByText("Step 1 of 9")).toBeVisible();
+      await expect(page.getByText("Step 1 of 8")).toBeVisible();
       await snap(page, "01-setup-1-welcome");
       await page.getByRole("button", { name: "Get started" }).click();
     });
@@ -54,70 +54,54 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       await page.getByRole("button", { name: "Continue" }).click();
     });
 
-    await test.step("5. Your story: Claude proposed items, none is used until I confirm it", async () => {
-      await expect(page.getByRole("heading", { level: 1, name: "Your story" })).toBeVisible();
-      await expect(page.getByText(`0 confirmed, ${PROPOSED_ITEMS} waiting for you.`)).toBeVisible();
-      await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
-      await snap(page, "05-setup-5-story-proposed");
+    await test.step("5. Your story: it reads like my resume, and nothing is used before I say it is right", async () => {
+      await expect(page.getByRole("heading", { level: 1, name: "Does this look right?" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 3, name: "Software Engineer, Northwind Logistics" })).toBeVisible();
+      await expect(page.getByRole("region", { name: /to check$/ })).toHaveCount(0); // copied word for word
+      await snap(page, "05-setup-5-story");
     });
 
-    await test.step("5. Your story: I edit one item, which sends it back to be confirmed", async () => {
+    await test.step("5. Your story: I edit my headline", async () => {
       const headline = "Backend engineer who builds reliable APIs and the platforms they run on";
       await page.getByRole("button", { name: `Edit: ${headline}` }).click();
-      await page.getByLabel("Headline", { exact: true }).fill("Backend engineer who builds reliable, well-tested APIs and the platforms they run on");
+      await page.getByRole("textbox", { name: "Headline" }).fill("Backend engineer who builds reliable, well-tested APIs and the platforms they run on");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await expect(page.getByText("Backend engineer who builds reliable, well-tested APIs and the platforms they run on")).toBeVisible();
-      await expect(page.getByText(`0 confirmed, ${PROPOSED_ITEMS} waiting for you.`)).toBeVisible();
     });
 
-    await test.step("5. Your story: I drop one item that does not belong", async () => {
-      await page.getByRole("button", { name: "Drop: React" }).click();
-      await expect(page.getByRole("button", { name: "Drop: React" })).toHaveCount(0);
-      await expect(page.getByText(`0 confirmed, ${PROPOSED_ITEMS - 1} waiting for you.`)).toBeVisible();
+    await test.step("5. Your story: I leave out one skill that does not belong", async () => {
+      await page.getByRole("button", { name: "Leave out: React" }).click();
+      await expect(page.getByRole("button", { name: "Undo: React" })).toBeVisible();
     });
 
-    await test.step("5. Your story: I confirm everything else", async () => {
-      const confirmButtons = page.getByRole("button", { name: /^Confirm/ });
-      while ((await confirmButtons.count()) > 0) {
-        const before = await confirmButtons.count();
-        await confirmButtons.first().click();
-        await expect.poll(() => confirmButtons.count()).toBeLessThan(before);
-      }
-      await expect(page.getByText(`All done. You confirmed ${PROPOSED_ITEMS - 1} items.`)).toBeVisible();
-      await page.getByRole("button", { name: "Continue" }).click();
+    await test.step("5. Your story: I tell more about my current job and get a line from my own words", async () => {
+      await page.getByRole("button", { name: "Tell us more about this: Software Engineer, Northwind Logistics" }).click();
+      const dialog = page.getByRole("dialog", { name: "Tell us more about Software Engineer, Northwind Logistics" });
+      await dialog.getByLabel("What did you do or improve?").fill("Built the carrier rate importer in Go for 40 carriers");
+      await dialog.getByLabel("What did you use to do it?").fill("Go, Kafka");
+      await dialog.getByRole("button", { name: "Suggest lines from these answers" }).click();
+      await expect(dialog.getByText("Done. The suggested lines are waiting for you in Your story.")).toBeVisible();
+      await snap(page, "06-setup-5-tell-us-more");
+      await dialog.getByRole("button", { name: "Close" }).click();
+
+      await expect(page.getByRole("region", { name: "1 line to check" })).toContainText("Built the carrier rate importer in Go for 40 carriers");
     });
 
-    await test.step("6. Tell us more: I answer two questions about my current job and get a line from my own words", async () => {
-      await expect(page.getByRole("heading", { level: 1, name: "Tell us more" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled(); // every question is optional
-
-      const northwind = page.getByRole("region", { name: "Questions about Software Engineer, Northwind Logistics" });
-      await northwind.getByLabel("What did you do or improve?").fill("Built the carrier rate importer in Go for 40 carriers");
-      await northwind.getByLabel("What did you use to do it?").fill("Go, Kafka");
-      await northwind.getByRole("button", { name: "Save answers" }).click();
-      await expect(northwind.getByText("Saved.")).toBeVisible();
-
-      await page.getByRole("button", { name: "Suggest lines from my answers" }).click();
-      const suggestions = page.getByRole("region", { name: "1 suggestion is waiting for you" });
-      await expect(suggestions.getByText("Built the carrier rate importer in Go for 40 carriers")).toBeVisible();
-      await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled(); // a suggestion waits for my decision
-      await snap(page, "06-setup-6-tell-us-more");
-
-      await page.getByRole("button", { name: "Confirm: Built the carrier rate importer in Go for 40 carriers" }).click();
-      await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
-      await page.getByRole("button", { name: "Continue" }).click();
+    await test.step("5. Your story: one press confirms the page", async () => {
+      await page.getByRole("button", { name: "Looks right, continue" }).click();
     });
-    await test.step("7. Form answers: details from my resume are filled in; the pay I never gave is marked", async () => {
+
+    await test.step("6. Form answers: details from my resume are filled in; the pay I never gave is marked", async () => {
       await expect(page.getByRole("heading", { level: 1, name: "Form answers" })).toBeVisible();
       await expect(page.getByLabel("Full name")).toHaveValue("Alex Rivera");
       await expect(page.getByLabel("Email address")).toHaveValue("alex.rivera@example.com");
       await expect(page.getByLabel("Current employer (optional)")).toHaveValue("Northwind Logistics");
 
       await expect(page.getByText(/answers? (is|are) still needed: .*Expected base salary/)).toBeVisible();
-      await snap(page, "07-setup-7-form-answers-missing-pay");
+      await snap(page, "07-setup-6-form-answers-missing-pay");
     });
 
-    await test.step("7. Form answers: I say where I can work, and only the questions for it are asked", async () => {
+    await test.step("6. Form answers: I say where I can work, and only the questions for it are asked", async () => {
       const places = page.getByRole("group", { name: "Tick every place that fits" });
       await expect(places.getByRole("checkbox", { name: "United States" })).toBeChecked(); // where I live, from my resume
       await expect(places.getByRole("checkbox", { name: "India" })).not.toBeChecked(); // nothing is assumed
@@ -128,7 +112,7 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       await expect(page.getByRole("group", { name: "India" })).toHaveCount(0);
     });
 
-    await test.step("7. Form answers: I answer what I can and leave the pay empty", async () => {
+    await test.step("6. Form answers: I answer what I can and leave the pay empty", async () => {
       await page.getByLabel("Notice period").fill("2 weeks");
       await page.getByLabel("Earliest start date").fill("2026-12-01");
 
@@ -145,7 +129,7 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       await page.getByRole("button", { name: "Save and continue" }).click();
     });
 
-    await test.step("8. Targets: I say what I am looking for; where and how senior come from my answers", async () => {
+    await test.step("7. Targets: I say what I am looking for; where and how senior come from my answers", async () => {
       await expect(page.getByRole("heading", { level: 1, name: "Your targets" })).toBeVisible();
       await expect(page.getByText("United States, Remote jobs", { exact: true })).toBeVisible();
       await expect(page.getByText("4: your 2 years + 2", { exact: true })).toBeVisible(); // 2 years from my resume
@@ -156,7 +140,7 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
       await page.getByRole("button", { name: "Save and continue" }).click();
     });
 
-    await test.step("9. Finish: the summary is honest about the one answer still missing", async () => {
+    await test.step("8. Finish: the summary is honest about the one answer still missing", async () => {
       await expect(page.getByRole("heading", { level: 1, name: "You are ready" })).toBeVisible();
       await snap(page, "07-setup-8-finish");
       // The 21 I kept from my resume, and the line Tell us more made from my own words.
@@ -265,7 +249,7 @@ test.describe("As a first-time user, I set Jobgoblin up", () => {
 
     await test.step("Your story lists the confirmed items", async () => {
       await expect(page.getByRole("tab", { name: "Your story", selected: true })).toBeVisible();
-      await expect(page.getByText("Software Engineer", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("heading", { level: 3, name: "Software Engineer, Northwind Logistics" })).toBeVisible();
       await expect(page.getByText("Northwind Logistics").first()).toBeVisible();
     });
 

@@ -1,11 +1,13 @@
 // Your story: the experiences, projects, achievements and skills the person confirms, and the
 // resume upload that fills it in.
-// Routes: GET/POST /api/story, PUT /api/story/:id, POST /api/story/:id/confirm and /reject, POST /api/story/confirm,
-// POST /api/import-resume. Spec: ARCHITECTURE.md sections 5.2 and 11.
+// Routes: GET/POST /api/story, GET /api/story/checks, PUT /api/story/:id, POST /api/story/confirm, /reject and
+// /restore, POST /api/import-resume. Spec: ARCHITECTURE.md sections 5.2 and 11.
 import {
   type AddStoryItemRequest,
   type EditStoryItemRequest,
   ImportResumeResponse,
+  type RestoreStoryItemsRequest,
+  StoryCheck,
   StoryItem,
   type UploadKind,
 } from "@jobgoblin/schemas";
@@ -21,6 +23,13 @@ export function useStory() {
   });
 }
 
+// The waiting items that need a look before the person confirms the page, and why (#86).
+export function useStoryChecks() {
+  return useQuery({
+    queryKey: queryKeys.storyChecks(),
+    queryFn: () => apiFetch("/api/story/checks", { schema: arrayOf(StoryCheck) }),
+  });
+}
 
 export function useAddStoryItem() {
   const queryClient = useQueryClient();
@@ -44,21 +53,7 @@ export function useUpdateStoryItem() {
   });
 }
 
-function useStoryItemDecision(decision: "confirm" | "reject") {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (itemId: string) =>
-      apiFetch(`/api/story/${encodeURIComponent(itemId)}/${decision}`, { method: "POST", json: {}, schema: StoryItem }),
-    onSuccess: () => invalidateProfileData(queryClient),
-  });
-}
-
-// "Confirm": the item may now appear in resumes and fit scores.
-export function useConfirmStoryItem() {
-  return useStoryItemDecision("confirm");
-}
-
-// "Confirm all": several waiting items in one request, so the screen reloads once instead of once per item.
+// "Looks right": the given waiting items may now appear in resumes and fit scores.
 export function useConfirmStoryItems() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -68,11 +63,25 @@ export function useConfirmStoryItems() {
   });
 }
 
-// "Drop": the item is never used.
-export function useRejectStoryItem() {
-  return useStoryItemDecision("reject");
+// "Leave out": the items are never used. A job or project takes its lines with it.
+export function useRejectStoryItems() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (itemIds: string[]) =>
+      apiFetch("/api/story/reject", { method: "POST", json: { ids: itemIds }, schema: arrayOf(StoryItem) }),
+    onSuccess: () => invalidateProfileData(queryClient),
+  });
 }
 
+// "Undo" gives each left-out item the status it had; "Bring back" makes it wait to be confirmed.
+export function useRestoreStoryItems() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items: RestoreStoryItemsRequest["items"]) =>
+      apiFetch("/api/story/restore", { method: "POST", json: { items }, schema: arrayOf(StoryItem) }),
+    onSuccess: () => invalidateProfileData(queryClient),
+  });
+}
 
 // Uploads a resume (or a LinkedIn PDF) as a file. The answer is { runId }; runId is null after a LinkedIn upload alone. The setup run starts after the resume upload,
 // so the LinkedIn file, if there is one, must be uploaded first.

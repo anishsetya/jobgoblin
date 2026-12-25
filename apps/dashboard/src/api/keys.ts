@@ -10,6 +10,7 @@ export const queryKeys = {
     applicationId === undefined ? (["application"] as const) : (["application", applicationId] as const),
   profile: () => ["profile"] as const,
   story: () => ["story"] as const,
+  storyChecks: () => ["story", "checks"] as const, // refreshed together with the story
   masterResume: () => ["master-resume"] as const,
   resumeLayout: () => ["resume-layout"] as const,
   storyInterviews: () => ["story-interviews"] as const,

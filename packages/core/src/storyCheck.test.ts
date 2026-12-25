@@ -61,6 +61,13 @@ describe("findStoryChecks", () => {
     expect(checks).toEqual([{ itemId: "item-1", reason: "reworded", closestLine: ON_CALL_LINE }]);
   });
 
+  it("gives the closest line without its bullet", () => {
+    const item = aWaitingItem({ data: { text: "Led the on-call rotation and wrote 15 runbooks" } });
+
+    expect(findStoryChecks([item], [`  • ${ON_CALL_LINE}`])[0]?.closestLine).toBe(ON_CALL_LINE);
+    expect(findStoryChecks([item], [`- ${ON_CALL_LINE}`])[0]?.closestLine).toBe(ON_CALL_LINE);
+  });
+
   it("does not flag a piece of a resume line", () => {
     expect(findStoryChecks([aWaitingItem({ data: { text: "Wrote 15 runbooks" } })], [ON_CALL_LINE])).toEqual([]);
   });

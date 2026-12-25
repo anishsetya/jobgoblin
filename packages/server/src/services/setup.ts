@@ -156,7 +156,7 @@ function refuseWhileStoryIsWaiting(ctx: ServerContext): void {
   const waiting = listStoryItemsByStatus(ctx.db, "pending").length;
   if (waiting > 0) {
     const items = waiting === 1 ? "1 item in Your story is" : `${waiting} items in Your story are`;
-    throw invalid("story-waiting", `${items} still waiting. Only confirmed items are used in a resume.`, "Go back to Your story and confirm or drop each one.");
+    throw invalid("story-waiting", `${items} still waiting. Only confirmed items are used in a resume.`, "Go back to Your story, check the page, and press Looks right.");
   }
   if (listStoryItemsByStatus(ctx.db, "confirmed").length === 0) {
     throw invalid("story-empty", "Nothing in Your story is confirmed, so a resume would be empty.", "Go back to Your story and confirm what is true.");

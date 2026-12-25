@@ -9,6 +9,8 @@ import { escapeRegExp } from "./textHelpers";
 // Shorter text could match by chance once the spaces are gone ("go" in "category").
 const FEWEST_CHARACTERS_WITHOUT_SPACES = 20;
 
+const LEADING_BULLET = /^\s*[•·▪*\-\u2010-\u2015]\s+/;
+
 // Removes only differences a reader would not call a change: capitals, spaces and line breaks, kinds of dash and
 // quote, bullets, and a mark at the very end.
 export function flattenForComparison(text: string): string {
@@ -85,7 +87,7 @@ function findClosestLine(text: string, sources: readonly string[]): string | nul
   for (const line of sources.flatMap((source) => source.split("\n"))) {
     const shared = [...wordsOf(line)].filter((word) => wanted.has(word)).length;
     if (shared > mostShared) {
-      closest = line.trim();
+      closest = line.replace(LEADING_BULLET, "").trim();
       mostShared = shared;
     }
   }
