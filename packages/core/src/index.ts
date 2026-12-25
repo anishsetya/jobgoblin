@@ -9,6 +9,7 @@ export * from "./facts";
 export * from "./interviewTruth";
 export * from "./jobFilters";
 export * from "./limits";
+export * from "./knownStoryItem";
 export * from "./lostDetails";
 export * from "./masterResume";
 export * from "./redaction";

@@ -4,10 +4,11 @@
 // A story run (#54) adds to what exists: achievements under the jobs and projects it was started for (parentId),
 // better versions of their thin lines (editOf), and skills. Everything it proposes must trace to the person's
 // answers, Your story or the uploaded resume (core interviewTruth.ts).
+// A setup run that reads a resume again adds only what Your story does not hold yet (core knownStoryItem.ts).
 // A line that describes the employer instead of the person's work gets a note for the person (core storyStrength.ts).
 // Spec: ARCHITECTURE.md section 9 (propose_story_items).
 import type { ProposedStoryItem, ProposeStoryItemsOutput, StoryItem, StoryItemKind } from "@jobgoblin/schemas";
-import { describesEmployerNotWork, findUnsupportedInSuggestion, vocabularyFromStory } from "@jobgoblin/core";
+import { describesEmployerNotWork, findKnownStoryItem, findUnsupportedInSuggestion, vocabularyFromStory } from "@jobgoblin/core";
 import { getStoryItem, insertStoryItem, listLatestUploads, listStoryInterviews, listStoryItems, newId } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceProfileChange } from "./changes";
@@ -36,14 +37,17 @@ export function proposeStoryItems(
   const problems = [...findShapeProblems(ctx, items, source), ...(source.kind === "story" ? findUntracedSuggestions(ctx, items, source.roleIds) : [])];
   if (problems.length > 0) return failed(problems);
 
-  const idByTempId = new Map(items.map((item) => [item.tempId, newId()]));
+  const { idByTempId, isNew } = source.kind === "setup" ? matchWithYourStory(ctx, items) : allNew(items);
   const now = ctx.now().toISOString();
 
   const created = ctx.db.transaction(() => {
     const result: ProposeStoryItemsOutput["created"] = [];
     // Parents first, because parent_id is a foreign key.
     for (const item of parentsFirst(items)) {
-      const id = idByTempId.get(item.tempId) ?? newId();
+      const id = idByTempId.get(item.tempId);
+      if (id === undefined) continue; // a line of a job the person left out
+      result.push({ tempId: item.tempId, id });
+      if (!isNew.has(item.tempId)) continue;
       const storyItem: StoryItem = {
         id,
         kind: item.kind,
@@ -57,13 +61,39 @@ export function proposeStoryItems(
         editOf: item.editOf,
       };
       insertStoryItem(ctx.db, storyItem);
-      result.push({ tempId: item.tempId, id });
     }
     return result;
   });
 
   announceProfileChange(ctx);
   return succeeded({ created });
+}
+
+// The id each proposed item has or gets in Your story, and which of them are new. An item without an id is not added.
+type MatchedProposals = { idByTempId: Map<string, string>; isNew: Set<string> };
+
+function allNew(items: readonly ProposedStoryItem[]): MatchedProposals {
+  return { idByTempId: new Map(items.map((item) => [item.tempId, newId()])), isNew: new Set(items.map((item) => item.tempId)) };
+}
+
+// Each item of Your story answers for one proposed item, so a resume that says something twice still does so once each.
+function matchWithYourStory(ctx: ServerContext, items: readonly ProposedStoryItem[]): MatchedProposals {
+  const unmatched = new Map(listStoryItems(ctx.db).map((item) => [item.id, item]));
+  const leftOutIds = new Set([...unmatched.values()].filter((item) => item.status === "rejected").map((item) => item.id));
+  const matched: MatchedProposals = { idByTempId: new Map(), isNew: new Set() };
+
+  for (const item of parentsFirst(items)) {
+    const parentId = item.parentTempId === null ? item.parentId : (matched.idByTempId.get(item.parentTempId) ?? null);
+    const known = item.editOf === null ? findKnownStoryItem({ kind: item.kind, data: item.data, parentId }, [...unmatched.values()]) : null;
+    if (known !== null) {
+      matched.idByTempId.set(item.tempId, known.id);
+      unmatched.delete(known.id);
+    } else if (parentId === null || !leftOutIds.has(parentId)) {
+      matched.idByTempId.set(item.tempId, newId());
+      matched.isNew.add(item.tempId);
+    }
+  }
+  return matched;
 }
 
 // An edit hangs where the item it improves hangs; a new achievement under its new or existing parent.
