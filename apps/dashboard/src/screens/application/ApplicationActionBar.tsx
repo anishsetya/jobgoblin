@@ -22,7 +22,8 @@ export function ApplicationActionBar({ detail }: { detail: ApplicationDetail }) 
 
   const hasLiveApproval = approval !== null && approval.voidedAt === null && approval.usedAt === null;
   // Review is where the person approves or asks for an edit, so it stays reachable while Approve is refused
-  // (a resume that uses a line dropped from Your story still needs its Request edit).
+  // (a resume that uses a line dropped from Your story still needs its Request edit), and after approving, until
+  // the application is sent: then Open application is the main button and Review comes second.
   const hasDecisionOnReview = actions.canApprove || actions.canRequestEdit;
   const hasAnyAction =
     hasDecisionOnReview || actions.canTailor || actions.canUndoSkip || actions.canWithdraw || hasLiveApproval;
@@ -36,17 +37,17 @@ export function ApplicationActionBar({ detail }: { detail: ApplicationDetail }) 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {hasDecisionOnReview && (
+        {hasLiveApproval && (
           <Button asChild variant="go">
-            <Link to="/review/$id" params={{ id: application.id }}>
-              {t("application:actions.review")}
+            <Link to="/apply/$id" params={{ id: application.id }}>
+              {t("application:actions.openApplication")}
             </Link>
           </Button>
         )}
-        {hasLiveApproval && (
-          <Button asChild variant={hasDecisionOnReview ? "secondary" : "go"}>
-            <Link to="/apply/$id" params={{ id: application.id }}>
-              {t("application:actions.openApplication")}
+        {hasDecisionOnReview && (
+          <Button asChild variant={hasLiveApproval ? "secondary" : "go"}>
+            <Link to="/review/$id" params={{ id: application.id }}>
+              {t("application:actions.review")}
             </Link>
           </Button>
         )}

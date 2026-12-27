@@ -40,8 +40,9 @@
     "openStory": "Add a headline in Your story"
   },
   "outOfDate": {
-    "title": "This resume was made before your last change to Your story",
-    "body": "It may leave out an achievement you confirmed since, or use one you changed. Make it again to use Your story as it is now.",
+    "title": "This resume was made before Your story or Jobgoblin last changed",
+    "body": "It may leave out a job or an achievement that a new one would show. Make it again to use Your story as it is now.",
+    "bodyApproved": "It may leave out a job or an achievement that a new one would show. Making it again cancels your approval, and you review the new resume before anything is sent.",
     "action": "Make it again"
   },
   "untraced": {

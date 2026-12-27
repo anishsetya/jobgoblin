@@ -21,6 +21,7 @@ import { BIND_ADDRESS, listenOnFreePort } from "./http/listen";
 import { createLogger, type Logger } from "./logger";
 import { startRunner } from "./runner/startRunner";
 import { readSeedCompanies, seedCompaniesIfEmpty } from "./services/feeds";
+import { rebuildMasterResume } from "./services/masterResume";
 import { cancelRunsForShutdown } from "./services/runShutdown";
 import { openServerDatabase } from "./services/serverDatabase";
 
@@ -47,6 +48,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer>
 
   seedCompaniesIfEmpty(ctx);
   checkApprovedFiles(ctx);
+  refreshMasterResume(ctx);
 
   // Before the server listens, so a run queued by the very first request is picked up.
   await startRunner(ctx);
@@ -98,6 +100,17 @@ function checkApprovedFiles(ctx: ServerContext): void {
     );
   } catch (error) {
     ctx.logger.error({ err: error }, "The approved resume files could not be checked.");
+  }
+}
+
+// The main resume is built by code, so an update can build a better one from the same story. Without this it stayed
+// as the old version built it until the person next changed Your story, and tailoring started from the old one.
+function refreshMasterResume(ctx: ServerContext): void {
+  if (!getSetting(ctx.db, "setupComplete")) return; // during setup, finishSetup builds it
+  try {
+    rebuildMasterResume(ctx);
+  } catch (error) {
+    ctx.logger.error({ err: error }, "The main resume could not be rebuilt, so the saved one is used.");
   }
 }
 

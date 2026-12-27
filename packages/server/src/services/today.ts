@@ -26,6 +26,7 @@ const RECENT_RUNS_LOOKED_AT = 50;
 const ENDED_RUN_CARD_HOURS = 24; // a finished run's card stays on Today this long, unless it is dismissed
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 const NO_RESUME_YET = "No resume yet. Open it and choose Tailor a resume.";
+const NOT_MADE_AGAIN = "The new resume was not made. Open it and choose Tailor a resume to try again.";
 
 // What comes first in Needs you: a question blocks work, then reviews, then the rest.
 const KIND_ORDER: NeedsYouItem["kind"][] = [
@@ -118,7 +119,7 @@ function reviewItems(ctx: ServerContext): NeedsYouItem[] {
   const awaiting = listApplicationsByStatus(ctx.db, ["Awaiting approval"]).map((application) => {
     const fit = application.fitScore === null ? "" : `Fit ${application.fitScore}. `;
     if (isResumeOutOfDate(ctx, application, storyVersion)) {
-      return applicationItem("review", application, `${fit}Made before your last change to Your story. Make it again, or look it over.`);
+      return applicationItem("review", application, `${fit}Made before Your story or Jobgoblin last changed. Make it again, or look it over.`);
     }
     return applicationItem("review", application, `${fit}Look over the resume, then approve it.`);
   });
@@ -130,27 +131,35 @@ function reviewItems(ctx: ServerContext): NeedsYouItem[] {
 }
 
 function readyToSubmitItems(ctx: ServerContext): NeedsYouItem[] {
+  const storyVersion = currentStoryVersion(ctx);
   return listApplicationsByStatus(ctx.db, ["Approved", "Filling", "Needs your input"])
     .filter((application) => getLiveApproval(ctx.db, application.id) !== null)
     .map((application) =>
-      applicationItem("ready-to-submit", application, "Approved. Apply on the company's site, then say that you submitted it."),
+      applicationItem(
+        "ready-to-submit",
+        application,
+        isResumeOutOfDate(ctx, application, storyVersion)
+          ? "Approved, but the resume was made before Your story or Jobgoblin last changed. Open it to make the resume again, or apply with it as it is."
+          : "Approved. Apply on the company's site, then say that you submitted it.",
+      ),
     );
 }
 
 // Applications with no resume that nothing is working on. Either tailoring failed or was refused (the reason is
-// the tailor error), or a strong match was left without a resume because its run was cancelled or blocked.
+// the tailor error), or a strong match was left without a resume because its run was cancelled or blocked. A resume
+// sent back to be made again waits in Tailored, so it is listed too when its run ended without a new one.
 // While a hunt or a paste run is going, its scored jobs are about to be admitted to tailoring, so they are not
 // listed yet. An application held by a run (queued, running, or waiting for an answer) is not listed either.
 function notTailoredItems(ctx: ServerContext): NeedsYouItem[] {
-  const refused = listApplicationsByStatus(ctx.db, ["Scored", "Long shot"])
+  const refused = listApplicationsByStatus(ctx.db, ["Scored", "Long shot", "Tailored"])
     .filter((application) => application.tailorError !== null)
     .map((application) => applicationItem("not-tailored", application, application.tailorError ?? ""));
   // With no confirmed achievement no resume is made at all; Today says so once, not once per job.
   if (isAdmissionComing(ctx) || countConfirmedAchievements(ctx) === 0) return refused;
 
-  const leftWithoutResume = listApplicationsByStatus(ctx.db, ["Scored"])
+  const leftWithoutResume = listApplicationsByStatus(ctx.db, ["Scored", "Tailored"])
     .filter((application) => application.tailorError === null && findActiveRunForApplication(ctx.db, application.id) === null)
-    .map((application) => applicationItem("not-tailored", application, NO_RESUME_YET));
+    .map((application) => applicationItem("not-tailored", application, application.status === "Tailored" ? NOT_MADE_AGAIN : NO_RESUME_YET));
   return [...refused, ...leftWithoutResume];
 }
 

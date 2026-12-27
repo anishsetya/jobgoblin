@@ -1,6 +1,6 @@
 // Today's word on Your story, said once instead of once per job (#51): no confirmed achievement means no
-// resume is made at all; items still waiting never reach a resume; and resumes made before the last change to
-// Your story can be made again in one go. The counts come from the server (TodayResponse.story).
+// resume is made at all; items still waiting never reach a resume; and resumes made before Your story or
+// the resume rules last changed can be made again in one go. The counts come from the server (TodayResponse.story).
 import type { StorySummary } from "@jobgoblin/schemas";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";

@@ -6,6 +6,7 @@ import { canTransition, statusBeforeSkip } from "@jobgoblin/core";
 import { getLiveApproval } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { findRunHoldingApplication } from "./runs";
+import { TAILORABLE_STATUSES } from "./tailoring";
 
 // What the screens already know about the application's resume.
 //   resumeTraces  every line of the current resume still traces to a confirmed item in Your story (resumeTrace.ts)
@@ -30,7 +31,7 @@ export function computeActions(
     canSkip: canTransition(status, "Skipped", "person", "skip"),
     canUndoSkip: statusBeforeTheSkip !== null && canTransition(status, statusBeforeTheSkip, "person", "undo_skip"),
     canRequestEdit: canTransition(status, "Tailored", "person", "request_edit") && !hasActiveRun,
-    canTailor: (status === "Scored" || status === "Long shot") && !hasActiveRun,
+    canTailor: TAILORABLE_STATUSES.includes(status) && !hasActiveRun,
     canWithdraw: canTransition(status, "Withdrawn", "person", "withdraw"),
     canMarkSubmitted: (status === "Approved" || status === "Filling") && hasLiveApproval,
     canAsk: !hasActiveRun,

@@ -3,11 +3,25 @@
 // changed since you approved. Review it again." and "I submitted" is refused until the person approves again.
 // Threat stopped: an application going out with details the person did not approve.
 // Spec: ARCHITECTURE.md section 8.5 (last paragraph).
-import { getApplication, getJob, listLiveApprovals, voidApproval } from "@jobgoblin/storage";
+import { getApplication, getJob, getLiveApproval, listLiveApprovals, voidApproval } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { announceApplication } from "./changes";
 import { buildCurrentDataSheet } from "./dataSheets";
 import { recordHistory } from "./history";
+
+// The person asked for a new resume after approving: the approval was for the old file, so it no longer counts and
+// "I submitted" is refused until the new one is approved. Call inside the transaction that moves the application.
+export function takeBackApproval(ctx: ServerContext, applicationId: string): void {
+  const approval = getLiveApproval(ctx.db, applicationId);
+  if (approval === null) return;
+  voidApproval(ctx.db, approval.id, ctx.now().toISOString());
+  recordHistory(ctx, {
+    applicationId,
+    actor: "person",
+    type: "approval-voided",
+    detail: "You asked for a new resume after approving this one.",
+  });
+}
 
 // Returns the ids of the applications whose approval was voided.
 export function voidChangedApprovals(ctx: ServerContext): string[] {

@@ -6,10 +6,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Run } from "@jobgoblin/schemas";
-import { getRun, insertRun } from "@jobgoblin/storage";
+import { getMasterResume, getRun, insertRun, insertStoryItem, saveMasterResume, setSetting } from "@jobgoblin/storage";
 import type { StartOptions } from "./context";
 import { openServerDatabase } from "./services/serverDatabase";
-import { repoRoot, demoFeedsDir } from "./services/testSupport";
+import { alexMasterBody, demoFeedsDir, readAlexRivera, repoRoot } from "./services/testSupport";
 import { SERVER_JSON_FILE_NAME, startServer, type RunningServer } from "./startServer";
 
 const runningServers: RunningServer[] = [];
@@ -108,6 +108,23 @@ describe("startServer", () => {
 
     expect(getRun(server.ctx.db, "going")).toMatchObject({ status: "interrupted", outcomeMessage: "This run was interrupted", pid: null });
     expect(getRun(server.ctx.db, "waiting")?.status).toBe("waiting");
+  });
+
+  it("rebuilds the main resume, so an update's better one is used without a change to Your story", async () => {
+    const appDataDir = appDataDirectory();
+    const { storyItems } = readAlexRivera();
+    const earlierDb = openServerDatabase({ appDataDir, resourcesDir: repoRoot(), now: () => new Date() });
+    for (const item of storyItems) insertStoryItem(earlierDb, item);
+    const full = alexMasterBody();
+    const asAnOlderVersionBuiltIt = { ...full, sections: { ...full.sections, projects: [] } };
+    saveMasterResume(earlierDb, asAnOlderVersionBuiltIt, "2026-10-31T09:00:00.000Z");
+    setSetting(earlierDb, "setupComplete", true);
+    earlierDb.close();
+
+    const server = await started(appDataDir);
+
+    expect(full.sections.projects.length).toBeGreaterThan(0);
+    expect(getMasterResume(server.ctx.db)?.body.sections.projects.length).toBeGreaterThan(0);
   });
 
   it("refuses a demo job board folder without companies.json in one plain line, before it creates anything", async () => {

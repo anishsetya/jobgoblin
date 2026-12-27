@@ -203,7 +203,7 @@ export const ApplicationDetail = z.object({
   storyItems: z.array(StoryItem), // the items the resume cites, plus the items the fit matched
   untracedLines: z.array(UntracedResumeLine), // empty unless Your story changed after the resume was made
   draftReport: DraftReport.nullable(), // what the server noticed about the current draft (page fill, notes)
-  resumeOutOfDate: z.boolean(), // awaiting approval, and made before the last change to Your story
+  resumeOutOfDate: z.boolean(), // not sent yet, and made before Your story or the resume rules last changed
   headerGaps: z.array(ResumeHeaderGap), // empty unless the header lacks a location, a link or a headline
   tailorNote: TailorRunNote.nullable(), // what the latest tailor run said, when it said anything
   dataSheet: DataSheet.nullable(),

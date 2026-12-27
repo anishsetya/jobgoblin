@@ -2,7 +2,7 @@
 // limit), and on the person's request (Tailor on a long shot, Request edit on a resume under review).
 // Spec: ARCHITECTURE.md section 8.3 and decision D15.
 import type { Application, RemakeResumesResponse, Run } from "@jobgoblin/schemas";
-import { admitInScoreOrder, checkLimits, type AdmissionCandidate, type LimitSettings, type OtherApplication } from "@jobgoblin/core";
+import { admitInScoreOrder, canTransition, checkLimits, type AdmissionCandidate, type LimitSettings, type OtherApplication } from "@jobgoblin/core";
 import {
   getJob,
   getSettings,
@@ -11,6 +11,7 @@ import {
   updateApplicationFields,
 } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
+import { takeBackApproval } from "./approvalVoiding";
 import { announceApplication, saveChangesSoon } from "./changes";
 import { recordHistory } from "./history";
 import { loadApplicationOrFail, loadJobOfApplication } from "./loaders";
@@ -91,11 +92,15 @@ function limitSettings(ctx: ServerContext): LimitSettings {
 // On the person's request
 // ---------------------------------------------------------------------------------------------
 
-// "Tailor" on a Scored application or a long shot. The limits are checked first, so the person is told
-// at once instead of after a run.
+// Where "Tailor a resume" may start. Tailored is here for a resume that was sent back to be made again when the run
+// then failed or was cancelled: without it the application could only be withdrawn.
+export const TAILORABLE_STATUSES: readonly Application["status"][] = ["Scored", "Long shot", "Tailored"];
+
+// "Tailor" on a Scored application, a long shot, or a resume whose remake never finished. The limits are checked
+// first, so the person is told at once instead of after a run.
 export function requestTailor(ctx: ServerContext, applicationId: string): Run {
   const application = loadApplicationOrFail(ctx, applicationId);
-  if (application.status !== "Scored" && application.status !== "Long shot") {
+  if (!TAILORABLE_STATUSES.includes(application.status)) {
     throw conflict("not-tailorable", `A resume can't be made while this application is "${application.status}".`, "Open it from Pipeline.");
   }
   refuseWithoutConfirmedAchievements(ctx);
@@ -129,16 +134,22 @@ function refuseIfOverLimits(ctx: ServerContext, application: Application): void 
   }
 }
 
-// "Request edit" on a resume that is awaiting approval: it goes back to Tailored and a run makes a new draft
+// A resume can be made again until it is sent: while it awaits approval, or approved and not yet submitted.
+function canBeMadeAgain(application: Application): boolean {
+  return canTransition(application.status, "Tailored", "person", "request_edit");
+}
+
+// "Request edit" on a resume that has not been sent: it goes back to Tailored and a run makes a new draft
 // that follows the person's note.
 export function requestEdit(ctx: ServerContext, applicationId: string, note: string): Run {
   const application = loadApplicationOrFail(ctx, applicationId);
-  if (application.status !== "Awaiting approval") {
-    throw conflict("not-editable", "Only a resume that is waiting for your approval can be edited.", "Open it from Pipeline.");
+  if (!canBeMadeAgain(application)) {
+    throw conflict("not-editable", "Only a resume you have not sent yet can be edited.", "Open it from Pipeline.");
   }
   refuseWithoutConfirmedAchievements(ctx);
 
   const run = ctx.db.transaction(() => {
+    takeBackApproval(ctx, applicationId);
     moveApplication(ctx, {
       application,
       to: "Tailored",
@@ -163,22 +174,23 @@ export const REMAKE_NOTE =
   "Your story changed since this resume was made. Make it again from Your story as it is now: record a new plan, " +
   "and use the achievements that are confirmed now.";
 
-// "Make it again" on Review, or "Make them again" on Today: resumes awaiting approval go back to Tailored and one
-// tailor run makes each again. With no ids, every resume made before the last change to Your story (#51).
+// "Make it again" on one resume, or "Make them again" on Today: the resumes go back to Tailored and one tailor run
+// makes each again. With no ids, every out-of-date resume awaiting approval (#51); an approved one only by its id.
 export function remakeResumes(ctx: ServerContext, applicationIds?: readonly string[]): RemakeResumesResponse {
   const applications =
     applicationIds === undefined
       ? listOutOfDateApplications(ctx)
       : applicationIds.map((applicationId) => loadApplicationOrFail(ctx, applicationId));
   const remakeable = applications.filter(
-    (application) => application.status === "Awaiting approval" && findRunHoldingApplication(ctx, application.id) === null,
+    (application) => canBeMadeAgain(application) && findRunHoldingApplication(ctx, application.id) === null,
   );
   if (remakeable.length === 0) return { runId: null, count: 0 };
   refuseWithoutConfirmedAchievements(ctx);
 
   const run = ctx.db.transaction(() => {
     for (const application of remakeable) {
-      moveApplication(ctx, { application, to: "Tailored", actor: "person", via: "request_edit", detail: "Made again after a change to Your story" });
+      takeBackApproval(ctx, application.id);
+      moveApplication(ctx, { application, to: "Tailored", actor: "person", via: "request_edit", detail: "Resume made again" });
     }
     return insertQueuedRun(ctx, {
       kind: "tailor",
