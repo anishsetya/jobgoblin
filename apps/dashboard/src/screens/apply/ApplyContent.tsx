@@ -15,6 +15,7 @@ import { DataSheetTable } from "@/components/DataSheetTable";
 import { EmptyState } from "@/components/EmptyState";
 import { QuestionAnswerForm } from "@/components/QuestionAnswerForm";
 import { ResumeFileCard } from "@/components/ResumeFileCard";
+import { ResumeOutOfDateNotice } from "@/components/ResumeOutOfDateNotice";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SubmittedDialog } from "@/components/SubmittedDialog";
 import { Button } from "@/components/ui/Button";
@@ -39,7 +40,9 @@ export function ApplyContent({ detail }: { detail: ApplicationDetail }) {
     />
   );
 
-  if (approval === null) {
+  // No approval yet, or the person sent the resume back after approving it: the new one is not approved yet.
+  const wasSentBack = approval !== null && approval.voidedAt !== null && application.status !== "Approved";
+  if (approval === null || wasSentBack) {
     return (
       <div className="space-y-6">
         {header}
@@ -91,6 +94,13 @@ export function ApplyContent({ detail }: { detail: ApplicationDetail }) {
             {t("apply:seeApplication")}
           </Link>
         </p>
+      )}
+
+      {detail.resumeOutOfDate && (
+        <ResumeOutOfDateNotice
+          detail={detail}
+          onMadeAgain={() => void navigate({ to: "/apps/$id", params: { id: application.id } })}
+        />
       )}
 
       <p className="max-w-reading text-muted">{t("apply:intro")}</p>

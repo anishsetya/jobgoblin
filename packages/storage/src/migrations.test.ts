@@ -119,6 +119,45 @@ describe("migrations", () => {
     expect(() => after.sqlite.exec("INSERT INTO story_items (id, kind, parent_id, status, data, keywords, created_at, updated_at) VALUES ('bad', 'win', 'missing', 'confirmed', '{}', '[]', 'x', 'x')")).toThrow();
     after.close();
   });
+
+  describe("0007, a summary paragraph saved as the headline", () => {
+    const PARAGRAPH =
+      "Backend engineer building reliable services for logistics teams. Led the tracking API from design to production and cut " +
+      "its latency 40%. Strong in Python, PostgreSQL and the platforms they run on.";
+
+    // The story items after 0007, starting from a database at 0006 that holds the given [id, kind, status, text] rows.
+    function kindsAfterUpgrade(rows: [id: string, kind: string, status: string, text: string][]): Record<string, unknown> {
+      const appDataDir = makeTempDir();
+      const names = fs.readdirSync(defaultMigrationsDir()).filter((name) => /^\d{4}_.+\.sql$/.test(name) && Number(name.slice(0, 4)) <= 6);
+      const upToSix = Object.fromEntries(names.map((name) => [name, fs.readFileSync(path.join(defaultMigrationsDir(), name), "utf8")]));
+      const before = openDatabase({ appDataDir, migrationsDir: makeMigrationsDir(upToSix), backupBeforeMigrate: () => undefined });
+      const insert = before.sqlite.prepare("INSERT INTO story_items (id, kind, status, data, keywords, created_at, updated_at) VALUES (?, ?, ?, ?, '[]', 'x', 'x')");
+      for (const [id, kind, status, text] of rows) insert.run(id, kind, status, JSON.stringify({ text }));
+      before.close();
+
+      const after = openDatabase({ appDataDir, migrationsDir: defaultMigrationsDir(), backupBeforeMigrate: () => undefined });
+      const kinds = Object.fromEntries(after.sqlite.prepare("SELECT id, kind FROM story_items").all().map((row) => [String(row.id), row.kind]));
+      after.close();
+      return kinds;
+    }
+
+    it("becomes the summary, while a real headline stays", () => {
+      expect(kindsAfterUpgrade([["long", "headline", "confirmed", PARAGRAPH]])).toEqual({ long: "summary" });
+      expect(kindsAfterUpgrade([["short", "headline", "confirmed", "Backend Engineer · APIs and data"]])).toEqual({ short: "headline" });
+    });
+
+    it("leaves a long headline that is one line of phrases, as LinkedIn has them", () => {
+      const phrases = Array.from({ length: 12 }, (_, index) => `Speciality ${index}`).join(" | ");
+      expect(phrases.length).toBeGreaterThan(160);
+      expect(kindsAfterUpgrade([["phrases", "headline", "confirmed", phrases]])).toEqual({ phrases: "headline" });
+    });
+
+    it("leaves everything as it is for someone who already has a summary", () => {
+      const rows: [string, string, string, string][] = [["long", "headline", "confirmed", PARAGRAPH], ["sum", "summary", "confirmed", "Engineer who ships."]];
+      expect(kindsAfterUpgrade(rows)).toEqual({ long: "headline", sum: "summary" });
+    });
+  });
+
   it("does not ask for a backup when the database is brand new", () => {
     const backupBeforeMigrate = vi.fn();
 

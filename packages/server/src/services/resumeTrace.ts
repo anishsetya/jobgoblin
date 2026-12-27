@@ -11,7 +11,7 @@ import { textsOf } from "./resumeChecks";
 
 // Every place on the resume that no longer traces, once each, in the order the resume shows them.
 export function findUntracedLines(ctx: ServerContext, body: ResumeBody): UntracedResumeLine[] {
-  const storyItems = listStoryItems(ctx.db);
+  const storyItems = withHeadlineAsItWas(listStoryItems(ctx.db), body);
   const errors = traceResume(body, storyItems);
   if (errors.length === 0) return [];
 
@@ -22,6 +22,14 @@ export function findUntracedLines(ctx: ServerContext, body: ResumeBody): Untrace
     if (!isListed) lines.push({ path: error.path, text: textAt.get(error.path) ?? error.path });
   }
   return lines;
+}
+
+// Migration 0007 turned a paragraph saved as a headline into a summary. A resume made before that still cites it as
+// its headline. The words are the person's own and still confirmed, so the resume traces; it is offered to be made
+// again as out of date (storyState.ts) instead of telling the person they dropped a line they never touched.
+function withHeadlineAsItWas(storyItems: readonly StoryItem[], body: ResumeBody): StoryItem[] {
+  const isMovedHeadline = (item: StoryItem): boolean => item.kind === "summary" && item.id === body.headline?.src;
+  return storyItems.map((item) => (isMovedHeadline(item) ? { ...item, kind: "headline" } : item));
 }
 
 // The words a person recognises for each place on the resume: the line itself for the headline, bullets and

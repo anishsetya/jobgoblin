@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getApplication, listRunTasks, listRunsByStatus, listStoryItems } from "@jobgoblin/storage";
+import { getApplication, getLiveApproval, listHistoryEvents, listRunTasks, listRunsByStatus, listStoryItems, updateRun } from "@jobgoblin/storage";
 import type { ServerContext } from "../context";
 import { getApplicationDetail } from "./applicationDetail";
+import { approveApplication } from "./approvals";
+import { submitResumeDraft } from "./resumes";
+import { cancelRun } from "./runLifecycle";
 import { addStoryItem, confirmStoryItems, editStoryItem, rejectStoryItem } from "./story";
 import { admitAfterHuntOrPaste, remakeResumes, requestTailor } from "./tailoring";
 import { getToday } from "./today";
-import { aScoredApplication, anApplicationAwaitingApproval, closeTestContexts, createTestContext } from "./testSupport";
+import { aScoredApplication, alexMasterBody, anApplicationAwaitingApproval, closeTestContexts, createTestContext } from "./testSupport";
 
 afterEach(closeTestContexts);
 
@@ -67,7 +70,7 @@ describe("a resume made before a change to Your story", () => {
     expect(getApplicationDetail(ctx, applicationId).resumeOutOfDate).toBe(true);
     const today = getToday(ctx);
     expect(today.story.outOfDateResumes).toBe(1);
-    expect(today.needsYou.find((item) => item.kind === "review")?.detail).toContain("Made before your last change to Your story");
+    expect(today.needsYou.find((item) => item.kind === "review")?.detail).toContain("Made before Your story or Jobgoblin last changed");
   });
 
   it("does not count an item that only went back to waiting and came back the same", async () => {
@@ -101,6 +104,87 @@ describe("a resume made before a change to Your story", () => {
     await anApplicationAwaitingApproval(ctx);
 
     expect(remakeResumes(ctx)).toEqual({ runId: null, count: 0 });
+  });
+});
+
+// What a person who updated Jobgoblin has: a draft whose fingerprint was made under the older resume rules.
+function madeUnderOlderRules(ctx: ServerContext, applicationId: string): void {
+  ctx.db.sqlite.prepare("UPDATE draft_reports SET story_version = 'older-rules' WHERE application_id = ?").run(applicationId);
+}
+
+async function anApprovedApplication(ctx: ServerContext): Promise<string> {
+  const applicationId = await anApplicationAwaitingApproval(ctx);
+  const dataSheetHash = getApplicationDetail(ctx, applicationId).dataSheetHash ?? "";
+  await approveApplication(ctx, { applicationId, dataSheetHash, submitMode: "manual" });
+  // The answers run approving queues has finished, as it has by the time the person comes back.
+  for (const run of listRunsByStatus(ctx.db, ["queued"])) updateRun(ctx.db, run.id, { status: "done", endedAt: ctx.now().toISOString() });
+  return applicationId;
+}
+
+describe("a resume made before an update changed the resume rules", () => {
+  it("is out of date although Your story is the same", async () => {
+    const ctx = createTestContext();
+    const applicationId = await anApplicationAwaitingApproval(ctx);
+    madeUnderOlderRules(ctx, applicationId);
+
+    expect(getApplicationDetail(ctx, applicationId).resumeOutOfDate).toBe(true);
+    expect(remakeResumes(ctx).count).toBe(1);
+  });
+
+  it("is named on an approved application, but Make them again leaves the approval alone", async () => {
+    const ctx = createTestContext();
+    const applicationId = await anApprovedApplication(ctx);
+    madeUnderOlderRules(ctx, applicationId);
+
+    expect(getApplicationDetail(ctx, applicationId).resumeOutOfDate).toBe(true);
+    expect(getToday(ctx).needsYou.find((item) => item.kind === "ready-to-submit")?.detail).toContain("Open it to make the resume again");
+    expect(remakeResumes(ctx)).toEqual({ runId: null, count: 0 });
+    expect(getLiveApproval(ctx.db, applicationId)).not.toBeNull();
+  });
+
+  it("can be made again after approval, which takes the approval back until the new one is approved", async () => {
+    const ctx = createTestContext();
+    const applicationId = await anApprovedApplication(ctx);
+
+    expect(remakeResumes(ctx, [applicationId]).count).toBe(1);
+
+    expect(getApplication(ctx.db, applicationId)?.status).toBe("Tailored");
+    expect(getLiveApproval(ctx.db, applicationId)).toBeNull();
+    expect(getApplicationDetail(ctx, applicationId).actions.canMarkSubmitted).toBe(false);
+    expect(listHistoryEvents(ctx.db, applicationId).map((event) => event.type)).toContain("approval-voided");
+
+    const draft = await submitResumeDraft(ctx, { applicationId, body: alexMasterBody() });
+    expect(draft.ok).toBe(true);
+    expect(getApplicationDetail(ctx, applicationId).actions.canApprove).toBe(true);
+  });
+});
+
+describe("a resume sent back whose run ends without a new one", () => {
+  it("is on Today with a way to try again, instead of being left in Tailored", async () => {
+    const ctx = createTestContext();
+    const applicationId = await anApplicationAwaitingApproval(ctx);
+    const { runId } = remakeResumes(ctx, [applicationId]);
+    expect(getToday(ctx).needsYou).toEqual([]);
+
+    await cancelRun(ctx, runId ?? "");
+
+    expect(getToday(ctx).needsYou).toMatchObject([{ kind: "not-tailored", id: applicationId, detail: expect.stringContaining("was not made") }]);
+    expect(getApplicationDetail(ctx, applicationId).actions.canTailor).toBe(true);
+    requestTailor(ctx, applicationId);
+    expect(listRunsByStatus(ctx.db, ["queued"])).toHaveLength(1);
+  });
+});
+
+describe("a paragraph that used to be the headline and is now the summary", () => {
+  it("does not make an older resume say the person dropped a line", async () => {
+    const ctx = createTestContext();
+    const applicationId = await anApplicationAwaitingApproval(ctx);
+
+    ctx.db.sqlite.prepare("UPDATE story_items SET kind = 'summary' WHERE kind = 'headline'").run();
+
+    const detail = getApplicationDetail(ctx, applicationId);
+    expect(detail.untracedLines).toEqual([]);
+    expect(detail.resumeOutOfDate).toBe(true);
   });
 });
 

@@ -223,9 +223,9 @@
   "storyNotice": {
     "onHoldTitle": "No resumes are being made yet",
     "onHold": "None of your achievements is confirmed, so a resume would show only job titles and skills. Confirm what is true in Your story, and the jobs you found get resumes after your next search.",
-    "outOfDateTitle_one": "1 resume was made before your last change to Your story",
-    "outOfDateTitle_other": "{{count}} resumes were made before your last change to Your story",
-    "outOfDate": "They may leave out what you confirmed since. Making them again uses Your story as it is now.",
+    "outOfDateTitle_one": "1 resume was made before Your story or Jobgoblin last changed",
+    "outOfDateTitle_other": "{{count}} resumes were made before Your story or Jobgoblin last changed",
+    "outOfDate": "They may leave out a job or an achievement that a new one would show. Making them again uses Your story as it is now.",
     "remakeAll_one": "Make it again",
     "remakeAll_other": "Make all {{count}} again"
   },

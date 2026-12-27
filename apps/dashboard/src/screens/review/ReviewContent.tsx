@@ -145,7 +145,7 @@ export function ReviewContent({ detail }: { detail: ApplicationDetail }) {
         <div className="min-w-0 space-y-6">
           <FitSummary fit={fit} storyItems={storyItems} resume={resume?.body ?? null} />
           <StoryWaitingNotice />
-          {detail.resumeOutOfDate && <ResumeOutOfDateNotice applicationId={application.id} />}
+          {detail.resumeOutOfDate && <ResumeOutOfDateNotice detail={detail} />}
           <TailorNoteCard note={detail.tailorNote} />
           <ResumeDiffSummary diff={diff} storyItems={storyItems} />
           <DraftNotesCard report={detail.draftReport} headerGaps={detail.headerGaps} />

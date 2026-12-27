@@ -4,8 +4,8 @@ import type { HistoryEvent, HistoryEventType } from "@jobgoblin/schemas";
 import { useTranslation } from "react-i18next";
 import { formatMoment } from "@/lib/format";
 
-// For these events the detail text is something the person or Claude wrote, so it is worth showing.
-const EVENTS_WITH_SHOWN_DETAIL: readonly HistoryEventType[] = ["note", "question-asked", "question-answered"];
+// For these events the detail says something the line above it does not, so it is worth showing.
+const EVENTS_WITH_SHOWN_DETAIL: readonly HistoryEventType[] = ["note", "question-asked", "question-answered", "approval-voided"];
 
 export function HistoryList({ events }: { events: HistoryEvent[] }) {
   const { t } = useTranslation();

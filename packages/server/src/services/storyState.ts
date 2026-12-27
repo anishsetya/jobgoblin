@@ -28,14 +28,19 @@ export function currentStoryVersion(ctx: ServerContext): string {
   return storyVersionOf(listStoryItems(ctx.db));
 }
 
-// A draft is out of date when Your story's confirmed items changed after it was made. Drafts made before
-// reports existed have no fingerprint, so nothing can be said about them and they count as current.
+// A resume is out of date when Your story's confirmed items, or the rules resumes are made by, changed after it was
+// made (core storyVersion.ts). An approved one counts too until it is sent: it is the file the person is about to use.
+// Drafts made before reports existed have no fingerprint, so nothing can be said about them and they count as current.
+const NOT_SENT_YET: readonly Application["status"][] = ["Awaiting approval", "Approved"];
+
 export function isResumeOutOfDate(ctx: ServerContext, application: Application, storyVersion: string): boolean {
-  if (application.status !== "Awaiting approval" || application.resumeVersion === null) return false;
+  if (!NOT_SENT_YET.includes(application.status) || application.resumeVersion === null) return false;
   const report = getDraftReport(ctx.db, application.id, application.resumeVersion);
   return report !== null && report.storyVersion !== storyVersion;
 }
 
+// The ones "Make them again" may take in one go. Approved ones are left out: taking an approval back is a decision
+// the person makes for one application at a time.
 export function listOutOfDateApplications(ctx: ServerContext): Application[] {
   const storyVersion = currentStoryVersion(ctx);
   return listApplicationsByStatus(ctx.db, ["Awaiting approval"]).filter((application) =>

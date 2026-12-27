@@ -120,6 +120,8 @@ The tailored resume can only reword your confirmed items. The app refuses change
 
 The status becomes **Applied** and a follow-up date is set (7 days by default). If you change your contact details after approving, the app asks you to review again so the sent data always matches what you approved.
 
+**If a resume is out of date.** When Your story changes, or an update to Jobgoblin improves how resumes are made, resumes you have not sent yet say so. Choose **Make it again** on the resume, or **Make all again** on Today. You can do this after approving too: your approval is cancelled, and you review the new resume before you send it.
+
 ## 5. Pipeline and application pages
 
 - **Pipeline:** a board by stage (To review, Ready to apply, Applied, Interviewing, Offer, Closed) or a list. It has search and filters, and overdue follow-ups show in amber.

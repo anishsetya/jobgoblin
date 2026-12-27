@@ -223,7 +223,7 @@ StorySummary = { waiting, confirmedAchievements, outOfDateResumes }   // see 8.3
 PipelineRow = Application + { overdue: boolean, location, region }
 ApplicationActions = { canApprove, canSkip, canUndoSkip, canRequestEdit, canTailor, canWithdraw, canMarkSubmitted, canAsk }   // booleans computed by the server with core
 AnswersState = "waiting-for-approval" | "being-written" | "waiting-for-answer" | "written" | "no-questions" | "not-written"   // see 8.5
-ApplicationDetail = { application, job, fit, resume: ResumeVersion | null, resumeHeader: ResumeHeader | null, versions: ApplicationResume[], diff: ResumeDiff | null, storyItems: StoryItem[] /* items the resume cites plus items the fit matched */, untracedLines: { path, text }[] /* resume lines whose item was dropped or changed since the draft */, draftReport: DraftReport | null, resumeOutOfDate: boolean /* awaiting approval and made before the last change to Your story */, headerGaps: ("location" | "linkedin" | "github" | "headline")[], tailorNote: { note, request: "edit" | "remake" | null, editNote, endedAt } | null /* the latest tailor run's own note, shown on Review (#32) */, dataSheet: DataSheet | null, dataSheetHash: string | null, approval: Approval | null, answers: Answer[], answersState: AnswersState, submission: Submission | null, questions: Question[], history: HistoryEvent[], askResults: { question, answer, at }[], allowedStatusMoves: ApplicationStatus[], actions: ApplicationActions }
+ApplicationDetail = { application, job, fit, resume: ResumeVersion | null, resumeHeader: ResumeHeader | null, versions: ApplicationResume[], diff: ResumeDiff | null, storyItems: StoryItem[] /* items the resume cites plus items the fit matched */, untracedLines: { path, text }[] /* resume lines whose item was dropped or changed since the draft */, draftReport: DraftReport | null, resumeOutOfDate: boolean /* not sent yet, and made before Your story or the resume rules last changed */, headerGaps: ("location" | "linkedin" | "github" | "headline")[], tailorNote: { note, request: "edit" | "remake" | null, editNote, endedAt } | null /* the latest tailor run's own note, shown on Review (#32) */, dataSheet: DataSheet | null, dataSheetHash: string | null, approval: Approval | null, answers: Answer[], answersState: AnswersState, submission: Submission | null, questions: Question[], history: HistoryEvent[], askResults: { question, answer, at }[], allowedStatusMoves: ApplicationStatus[], actions: ApplicationActions }
 ApproveRequest = { dataSheetHash, submitMode: "manual" }
 SubmittedRequest = { proofType, proof, attachedSha256: string | null, confirmDifferentFile?: boolean }
 StatusChangeRequest = { to, followUpOn?: string | null, note?: string }
@@ -279,7 +279,7 @@ No file or network access. Rule failures the caller must show are returned as va
 | `masterResume.ts` | `buildMasterResume(storyItems, { preferences, demand })` and `fitMasterToPage(storyItems, options, measure)`: confirmed items only, minus the person's hidden ones; achievements ranked by evidence (`storyStrength.ts`: a number, an ownership verb, named tools, must-haves the hunt saw; a line describing the employer last), skills by how often achievements and must-haves name them; the person's order and pins first; experiences newest first (up to 10 achievements each), up to 3 projects (4 each) ranked by their strongest line, up to 20 skills, all education. `fitMasterToPage` drops the weakest unpinned lines (never a job's strongest, never below 8 skills) until the real template says one page |
 | `softwareWork.ts` | `showsSoftwareWork(items)`: true when the story names 3 or more known technologies; only then is a missing GitHub link pointed out |
 | `storyStrength.ts` | `achievementStrength(item, demand)`, `skillWeight(skill, confirmed, demand)`, `describesEmployerNotWork(text)` |
-| `storyVersion.ts` | `storyVersionOf(storyItems)`: a fingerprint of the confirmed items, stored with each draft |
+| `storyVersion.ts` | `storyVersionOf(storyItems)`: a fingerprint of the confirmed items and of `RESUME_RULES_VERSION`, stored with each draft. Raise that number when an update changes what a good resume looks like, so older drafts are offered **Make it again** |
 | `resumeDiff.ts` | `diffAgainstMaster(tailored, master)` → `ResumeDiff` |
 | `jobFilters.ts` | `dedupeKey(company, title, location)`, `classifyRegion(location)`, `isRemoteLocation(location)`, `homeRegionOf(location)`, `regionName(code)`, `yearsLimitFor(profile)`, `codeFilterTargetsFor(profile)`, `codeFilter(posting, targets)` → `{ passes: true } | { passes: false, reason }` (roles to avoid by title, years required above the limit, outside the places chosen, on-site outside the cities chosen). Places: none chosen passes everything; a job in a chosen country passes, on-site or remote; a remote job also passes when `REMOTE` is chosen and it names no country, or when `REMOTE` is the only choice; an on-site job in a chosen city passes. Cities: with cities chosen, an on-site job must name one as a whole word; remote jobs always pass. Reasons name places in words ("United States"), never codes |
 | `redaction.ts` | `redactContactDetails(text)` → `{ redacted, found: Partial<ContactSection> }` (D10) |
@@ -294,7 +294,7 @@ No file or network access. Rule failures the caller must show are returned as va
 | Scored | Skipped (low fit), Long shot | server | record_fit |
 | Scored, Long shot | Tailored | run | submit_resume_draft |
 | Tailored | Awaiting approval | server | submit_resume_draft |
-| Awaiting approval | Tailored | person | request_edit |
+| Awaiting approval, Approved | Tailored | person | request_edit |
 | Awaiting approval | Skipped | person | skip |
 | Awaiting approval | Approved | person | approve |
 | Approved | Filling | extension | extension |
@@ -320,7 +320,7 @@ openDatabase({ appDataDir, migrationsDir, backupBeforeMigrate: (db) => void }): 
 ```
 
 - WAL mode and foreign keys on; `BEGIN IMMEDIATE … COMMIT`, rollback on throw. Transactions are synchronous: do async work (rendering, fetching) before or after, never inside.
-- Migrations: `migrations/0001_initial.sql` onwards, tracked with `PRAGMA user_version`; a backup runs before migrating an existing database; a database newer than the app refuses to open with "Update Jobgoblin to open your data."
+- Migrations: `migrations/0001_initial.sql` onwards, tracked with `PRAGMA user_version`; `0007` turns a summary paragraph that setup once saved as the headline into a `summary` item; a backup runs before migrating an existing database; a database newer than the app refuses to open with "Update Jobgoblin to open your data."
 - `CHECK (status IN (...))` lists are written literally in SQL; a test compares them with `ApplicationStatus.options` and `RunStatus.options`.
 - Triggers block `UPDATE` and `DELETE` on `history_events`.
 
@@ -331,7 +331,7 @@ Tables:
 | `profile` | section PK, data JSON, updated_at (all seven sections, including targets and rules) |
 | `story_items` | id PK, kind, parent_id, status, data JSON, keywords JSON, created_at, updated_at, note, edit_of |
 | `story_interviews` | item_id PK (experience or project), answers JSON, updated_at |
-| `master_resume` | id = 1, body JSON, updated_at; rebuilt when setup finishes, on every change to Your story or the preferences, and after a hunt |
+| `master_resume` | id = 1, body JSON, updated_at; rebuilt when setup finishes, on every change to Your story or the preferences, after a hunt, and when the server starts (an update may build a better one from the same story) |
 | `master_preferences` | id = 1, data JSON (`MasterPreferences`), updated_at |
 | `uploads` | id, kind (resume, linkedin), file_name, redacted_text, uploaded_at |
 | `companies` | id, name, ats, slug, status |
@@ -411,12 +411,13 @@ For every part of `ResumeBody`:
 
 - After a hunt or paste run ends, `admitInScoreOrder` picks Scored applications with band apply or stretch; admitted ones get one tailor run, refused ones get `tailor_error` with the plain cap message (Needs you kind `not-tailored`).
 - A Scored application that no active run holds and no active hunt or paste run may still admit (its tailor run was cancelled, failed or blocked) is also `not-tailored`, with "No resume yet. Open it and choose Tailor a resume." Retrying the stopped tailor run picks it up too.
-- `POST /api/apps/:id/tailor` (person) accepts Scored or Long shot, runs `checkLimits` first (ApiError `cap`), logs a `tailor-requested` event, and queues a tailor run.
-- `POST /api/apps/:id/request-edit { note }` moves Awaiting approval → Tailored (person, via request_edit) and queues a tailor run with `input.editNote`.
+- `POST /api/apps/:id/tailor` (person) accepts Scored, Long shot, or Tailored (a resume sent back whose run ended without a new one), runs `checkLimits` first (ApiError `cap`), logs a `tailor-requested` event, and queues a tailor run.
+- `POST /api/apps/:id/request-edit { note }` moves Awaiting approval or Approved → Tailored (person, via request_edit) and queues a tailor run with `input.editNote`. A live approval is taken back first (`takeBackApproval`, history event `approval-voided`), so "I submitted" is refused until the new resume is approved.
 - An application may sit in only one active (queued, running or waiting) run at a time.
 - **No confirmed achievement, no tailoring** (services/storyState.ts): with none, a resume would have no bullets. Admission after a hunt queues nothing and gives no job a note of its own, Tailor, Request edit and remake refuse with 
 o-achievements, and Today says it once (TodayResponse.story).
-- **Stale resumes**: each accepted draft stores core.storyVersionOf(storyItems), a fingerprint of the confirmed items, in draft_reports. A resume awaiting approval whose fingerprint differs from Your story now is esumeOutOfDate; Review offers **Make it again** and Today **Make all N again** (POST /api/resumes/remake), which move each back to Tailored (via request_edit) and queue one tailor run with an edit note saying Your story changed.
+- **Stale resumes**: each accepted draft stores `core.storyVersionOf(storyItems)`, a fingerprint of the confirmed items and the resume rules, in `draft_reports`. A resume that is not sent yet (Awaiting approval or Approved) whose fingerprint differs from the one now is `resumeOutOfDate`. Review and Open application offer **Make it again**, and Today **Make all N again** (`POST /api/resumes/remake`), which move each back to Tailored (via request_edit) and queue one tailor run with an edit note. Today's button takes only resumes awaiting approval: an approved one is made again by its id, because that takes the approval back.
+- **A remake that ends without a resume** (failed, cancelled or blocked) leaves the application in Tailored. Today lists it as `not-tailored`, and Tailor a resume starts again.
 
 ### 8.4 Submit a draft (`server/services/resumes.ts`)
 

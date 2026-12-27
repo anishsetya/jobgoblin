@@ -19,6 +19,7 @@ const EVERY_ALLOWED_MOVE: Move[] = [
   ["Long shot", "Tailored", "run", "submit_resume_draft"],
   ["Tailored", "Awaiting approval", "server", "submit_resume_draft"],
   ["Awaiting approval", "Tailored", "person", "request_edit"],
+  ["Approved", "Tailored", "person", "request_edit"],
   ["Awaiting approval", "Skipped", "person", "skip"],
   ["Scored", "Skipped", "person", "skip"],
   ["Awaiting approval", "Approved", "person", "approve"],

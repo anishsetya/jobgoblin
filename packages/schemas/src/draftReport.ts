@@ -50,7 +50,7 @@ export const RestoreStoryItemsRequest = z.object({
 export type RestoreStoryItemsRequest = z.infer<typeof RestoreStoryItemsRequest>;
 
 // POST /api/resumes/remake: make resumes again from Your story as it is now. With no ids, every resume
-// awaiting approval that was made before the last change to Your story.
+// awaiting approval that was made before Your story or the resume rules last changed. An approved one needs its id.
 export const RemakeResumesRequest = z.object({
   applicationIds: z.array(z.string().min(1)).optional(),
 });

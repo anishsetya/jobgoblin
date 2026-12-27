@@ -42,7 +42,8 @@ const SPEC_ROWS: readonly SpecRow[] = [
   // Tailoring. A Long shot is tailored only after the person clicks Tailor; the service checks that.
   { from: ["Scored", "Long shot"], to: ["Tailored"], actors: ["run"], via: "submit_resume_draft" },
   { from: ["Tailored"], to: ["Awaiting approval"], actors: ["server"], via: "submit_resume_draft" },
-  { from: ["Awaiting approval"], to: ["Tailored"], actors: ["person"], via: "request_edit" },
+  // An approved resume that was not sent yet can be sent back too; the service takes its approval back first.
+  { from: ["Awaiting approval", "Approved"], to: ["Tailored"], actors: ["person"], via: "request_edit" },
 
   // The person's decisions on the Review screen. A scored job can also be dismissed before it is tailored.
   { from: ["Scored", "Awaiting approval"], to: ["Skipped"], actors: ["person"], via: "skip" },

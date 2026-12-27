@@ -115,6 +115,10 @@ async function recordPlan(
   return { failure: failedBecauseOf(secondReply.errors) };
 }
 
+// "Make it again" carries a note from the server (REMAKE_NOTE in the server's tailoring.ts), not a wish of the person's,
+// so nothing is taken off the page for it.
+const REMAKE_NOTE_START = /^Your story changed since this resume was made\./;
+
 // The master resume with the must-have bullets first, and one bullet less when the person asked for an edit.
 function buildHonestDraft(
   context: GetTailoringContextOutput,
@@ -126,7 +130,8 @@ function buildHonestDraft(
 
   const reordered = putMustHavesFirst(context.master, context.mustHaves);
   const draft = shouldReword ? rewordFirstBulletThatCan(reordered) : reordered;
-  return editNote === null ? draft : dropLastBulletOfFirstEntry(draft);
+  const isEditRequest = editNote !== null && !REMAKE_NOTE_START.test(editNote);
+  return isEditRequest ? dropLastBulletOfFirstEntry(draft) : draft;
 }
 
 // Submits the draft. If the server refuses parts of it, drops exactly those parts and submits once more.
